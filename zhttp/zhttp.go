@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 
+	"github.com/Oudwins/zog"
 	"github.com/Oudwins/zog/parsers/zjson"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/zconst"
@@ -144,3 +145,25 @@ func form(data url.Values, tag *string) p.DataProvider {
 // func params(data url.Values) p.DataProvider {
 // 	return form(data)
 // }
+
+type Parsable interface {
+	Parse(data any, dest any, options ...zog.ExecOption) p.ZogIssueList
+}
+
+type HttpParserSchema struct {
+	s Parsable
+}
+
+func HttpParser(s Parsable) *HttpParserSchema {
+	return &HttpParserSchema{s}
+}
+
+func (h *HttpParserSchema) Parse(r *http.Request, dest any, options ...zog.ExecOption) p.ZogIssueList {
+	fn := Request(r)
+	data, err := fn()
+	if err != nil {
+		return p.ZogIssueList{}
+	}
+
+	return h.s.Parse(data, dest, options...)
+}
