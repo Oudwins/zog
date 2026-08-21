@@ -17,4 +17,8 @@ docs-dev:
 
 .PHONY: schema-gen
 schema-gen:
-	go run ./cmd/zssschema-gen/main.go -version "$(VERSION)"
+	go run ./cmd/gen/zssschema -version "$(VERSION)"
+
+.PHONY: metadata-gen
+metadata-gen:
+	go generate meta.go
