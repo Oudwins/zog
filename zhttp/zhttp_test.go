@@ -392,7 +392,7 @@ func TestParseJsonWithEmptyObject(t *testing.T) {
 }
 
 func TestParseDeeplyNestedJson(t *testing.T) {
-	schema := z.Struct(z.Shape{
+	schema := HttpParser(z.Struct(z.Shape{
 		"name": z.String().Required(),
 		"nested1": z.Struct(z.Shape{
 			"name": z.String().Required(),
@@ -400,7 +400,7 @@ func TestParseDeeplyNestedJson(t *testing.T) {
 				"name": z.String().Required(),
 			})),
 		}),
-	})
+	}))
 	type User struct {
 		Name    string `json:"name"`
 		Nested1 struct {
@@ -416,7 +416,7 @@ func TestParseDeeplyNestedJson(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 
 	user := User{}
-	errs := schema.Parse(Request(req), &user)
+	errs := schema.Parse(req, &user)
 	assert.Nil(t, errs)
 	assert.Equal(t, "John", user.Name)
 	assert.Equal(t, "nested1", user.Nested1.Name)
@@ -522,13 +522,13 @@ func TestOptionalParse(t *testing.T) {
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	paginationSchema := z.Struct(z.Shape{
+	paginationSchema := HttpParser(z.Struct(z.Shape{
 		"page":     z.Int64().Default(5).GTE(1),
 		"pageSize": z.Int64().Default(10).GTE(1),
-	})
+	}))
 
 	var pagination PaginationPagePageSize
-	errs := paginationSchema.Parse(Request(req), &pagination)
+	errs := paginationSchema.Parse(req, &pagination)
 	assert.Nil(t, errs)
 	assert.Equal(t, int64(5), pagination.Page)
 	assert.Equal(t, int64(10), pagination.PageSize)
