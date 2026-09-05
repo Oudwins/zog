@@ -58,14 +58,7 @@ func (v *PointerSchema) process(ctx *p.SchemaCtx) {
 	// Companion code to this codde is in struct.go > process
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.schema.getType())
 	defer subCtx.Free()
-	if fn, ok := ctx.Data.(p.DpFactory); ok {
-		val, err := fn()
-		if err != nil {
-			ctx.AddIssue(subCtx.IssueFromUnknownError(err))
-			return
-		}
-		ctx.Data = val
-	}
+
 	_, isEmptyStruct := ctx.Data.(*p.EmptyDataProvider)
 	// End of messy code
 

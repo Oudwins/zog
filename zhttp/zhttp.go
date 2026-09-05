@@ -162,7 +162,10 @@ func (h *HttpParserSchema) Parse(r *http.Request, dest any, options ...zog.ExecO
 	fn := Request(r)
 	data, err := fn()
 	if err != nil {
-		return p.ZogIssueList{}
+		// TODO
+		// This needs a bit more thought because we need to support exec options that manipulate how issues are created for example
+		// We are not formatting the response here
+		return p.ZogIssueList{p.NewZogIssue().SetCode(zconst.IssueCodeInvalidJSON).SetError(err).SetValue(data)}
 	}
 
 	return h.s.Parse(data, dest, options...)
