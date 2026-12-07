@@ -533,3 +533,24 @@ func TestOptionalParse(t *testing.T) {
 	assert.Equal(t, int64(5), pagination.Page)
 	assert.Equal(t, int64(10), pagination.PageSize)
 }
+
+func TestRequestStrictRejectsUnknownQueryParams(t *testing.T) {
+	type Query struct {
+		Name string `zog:"name"`
+	}
+	schema := z.Struct(z.Shape{
+		"name": z.String(),
+	}).Strict()
+	req, err := http.NewRequest("GET", "/test?name=a&extra=1", nil)
+	if err != nil {
+		t.Fatalf("Error creating request: %v", err)
+	}
+	var q Query
+
+	errs := schema.Parse(Request(req), &q)
+
+	assert.Equal(t, map[string][]string{
+		zconst.ISSUE_KEY_ROOT: {"unrecognized keys: [extra]"},
+	}, z.Issues.Flatten(errs))
+	assert.Equal(t, "a", q.Name)
+}

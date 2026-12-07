@@ -279,6 +279,30 @@ func TestFromZSSUsesFieldMetaPropertyNames(t *testing.T) {
 	assert.Equal(t, []string{"email_address", "full_name"}, schema["required"])
 }
 
+func TestFromZSSConvertsStrictStruct(t *testing.T) {
+	doc := zsscore.ZSSDocument{Root: &zsscore.ZSSSchema{Kind: zconst.TypeStruct, Fields: map[string]*zsscore.ZSSSchema{
+		"name": {Kind: zconst.TypeString},
+	}, Strict: &zsscore.ZSSTest{ID: zconst.IssueCodeUnrecognizedKeys, Params: map[string]any{}}}}
+
+	schema, err := zjsonschema.FromZSS(doc, zjsonschema.Options{})
+	require.NoError(t, err)
+	requireValidJSONSchema(t, schema)
+
+	assert.Equal(t, false, schema["additionalProperties"])
+}
+
+func TestFromZSSConvertsNonStrictStruct(t *testing.T) {
+	doc := zsscore.ZSSDocument{Root: &zsscore.ZSSSchema{Kind: zconst.TypeStruct, Fields: map[string]*zsscore.ZSSSchema{
+		"name": {Kind: zconst.TypeString},
+	}}}
+
+	schema, err := zjsonschema.FromZSS(doc, zjsonschema.Options{})
+	require.NoError(t, err)
+	requireValidJSONSchema(t, schema)
+
+	assert.NotContains(t, schema, "additionalProperties")
+}
+
 func TestFromZSSReturnsErrors(t *testing.T) {
 	_, err := zjsonschema.FromZSS(zsscore.ZSSDocument{}, zjsonschema.Options{})
 	assert.Error(t, err)

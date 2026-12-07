@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/Oudwins/zog"
+	zss "github.com/Oudwins/zog/pkgs/zss/core"
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -309,4 +311,35 @@ func TestStructShapeWithCustomMessages(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestStructShapeStrict(t *testing.T) {
+	type User struct {
+		Name string
+	}
+	s := zog.Struct(zog.Shape{
+		"name": zog.String(),
+	}).Strict(zog.Message("no extra keys"))
+	doc := zog.EXPERIMENTAL_TO_ZSS[User](s)
+
+	assertDocumentBasics(t, doc)
+	assert.Equal(t, &zss.ZSSTest{
+		ID:        zconst.IssueCodeUnrecognizedKeys,
+		Message:   "no extra keys",
+		IssuePath: nil,
+		Params:    map[string]any{},
+	}, doc.Root.Strict)
+}
+
+func TestStructShapeWithoutStrict(t *testing.T) {
+	type User struct {
+		Name string
+	}
+	s := zog.Struct(zog.Shape{
+		"name": zog.String(),
+	})
+	doc := zog.EXPERIMENTAL_TO_ZSS[User](s)
+
+	assertDocumentBasics(t, doc)
+	assert.Nil(t, doc.Root.Strict)
 }

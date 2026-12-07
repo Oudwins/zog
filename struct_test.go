@@ -387,3 +387,116 @@ func TestStructGetType(t *testing.T) {
 	})
 	assert.Equal(t, zconst.TypeStruct, s.getType())
 }
+
+type strictObj struct {
+	Name string `zog:"name"`
+	Age  int    `zog:"age"`
+}
+
+func TestStructStrictRejectsUnknownKeys(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+		"age":  Int(),
+	}).Strict()
+	var dest strictObj
+
+	data := map[string]any{"name": "a", "age": 1, "foo": 1, "bar": 2}
+	errs := schema.Parse(data, &dest)
+
+	assert.Equal(t, ZogIssueList{
+		&ZogIssue{
+			Code:    zconst.IssueCodeUnrecognizedKeys,
+			Path:    nil,
+			Value:   data,
+			Dtype:   zconst.TypeStruct,
+			Params:  map[string]any{zconst.IssueCodeUnrecognizedKeys: []string{"bar", "foo"}},
+			Message: "unrecognized keys: [bar foo]",
+			Err:     nil,
+		},
+	}, errs)
+	assert.Equal(t, strictObj{Name: "a", Age: 1}, dest)
+}
+
+func TestStructStrictAcceptsKnownKeys(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+		"age":  Int(),
+	}).Strict()
+	var dest strictObj
+
+	errs := schema.Parse(map[string]any{"name": "a", "age": 1}, &dest)
+
+	assert.Empty(t, errs)
+	assert.Equal(t, strictObj{Name: "a", Age: 1}, dest)
+}
+
+func TestStructWithoutStrictIgnoresUnknownKeys(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+		"age":  Int(),
+	})
+	var dest strictObj
+
+	errs := schema.Parse(map[string]any{"name": "a", "age": 1, "foo": 1}, &dest)
+
+	assert.Empty(t, errs)
+	assert.Equal(t, strictObj{Name: "a", Age: 1}, dest)
+}
+
+func TestStructStrictCustomMessage(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+	}).Strict(Message("extra keys forbidden"))
+	var dest strictObj
+
+	errs := schema.Parse(map[string]any{"name": "a", "foo": 1}, &dest)
+
+	assert.Len(t, errs, 1)
+	assert.Equal(t, "extra keys forbidden", errs[0].Message)
+}
+
+func TestStructStrictNestedPaths(t *testing.T) {
+	type item struct {
+		ID string `zog:"id"`
+	}
+	type outer struct {
+		Inner *strictObj `zog:"inner"`
+		Items []item     `zog:"items"`
+	}
+	schema := Struct(Shape{
+		"inner": Ptr(Struct(Shape{
+			"name": String(),
+			"age":  Int(),
+		}).Strict()),
+		"items": Slice(Struct(Shape{
+			"ID": String(),
+		}).Strict()),
+	})
+	var dest outer
+
+	errs := schema.Parse(map[string]any{
+		"inner": map[string]any{"name": "a", "x": 1},
+		"items": []any{
+			map[string]any{"id": "1"},
+			map[string]any{"id": "2", "y": 1},
+		},
+		"outerExtra": 1,
+	}, &dest)
+
+	assert.Equal(t, map[string][]string{
+		"inner":    {"unrecognized keys: [x]"},
+		"items[1]": {"unrecognized keys: [y]"},
+	}, Issues.Flatten(errs))
+}
+
+func TestStructStrictDoesNotAffectValidate(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+	}).Strict()
+	dest := strictObj{Name: "a", Age: 1}
+
+	errs := schema.Validate(&dest)
+
+	assert.Empty(t, errs)
+	assert.Equal(t, strictObj{Name: "a", Age: 1}, dest)
+}

@@ -3,6 +3,7 @@ package zog
 import (
 	"fmt"
 	"reflect"
+	"sort"
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
@@ -16,6 +17,7 @@ type StructSchema struct {
 	processors []p.ZProcessor[any]
 	// defaultVal     any
 	required *p.Test[any]
+	strict   *p.Test[any]
 	// catch          any
 }
 
@@ -103,6 +105,11 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 	}
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.getType())
 	defer subCtx.Free()
+	// Input keys the shape knows, only collected for strict schemas
+	var knownKeys map[string]bool
+	if v.strict != nil {
+		knownKeys = make(map[string]bool, len(v.schema))
+	}
 	for key, processor := range v.schema {
 		originalKey := key
 		if key[0] >= 'a' && key[0] <= 'z' {
@@ -120,6 +127,9 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		destPtr := structVal.FieldByName(key).Addr().Interface()
 
 		subValue, fieldKey := dataProv.GetByField(fieldMeta, originalKey)
+		if knownKeys != nil {
+			knownKeys[fieldKey] = true
+		}
 		subCtx.Data = subValue
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
@@ -127,6 +137,16 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		subCtx.Exit = false
 		processor.process(subCtx)
 		subCtx.Path.Pop()
+	}
+
+	if v.strict != nil {
+		underlying := dataProv.GetUnderlying()
+		if keys := getUnrecognizedKeys(underlying, knownKeys); len(keys) > 0 {
+			// Copy so the issue params never touch the shared test
+			test := *v.strict
+			test.Params = map[string]any{zconst.IssueCodeUnrecognizedKeys: keys}
+			ctx.AddIssue(ctx.IssueFromTest(&test, underlying))
+		}
 	}
 
 	for _, processor := range v.processors {
@@ -138,6 +158,26 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		}
 	}
 
+}
+
+// Returns the sorted keys of a string-keyed map that are not in knownKeys
+func getUnrecognizedKeys(data any, knownKeys map[string]bool) []string {
+	refVal := reflect.ValueOf(data)
+	if !refVal.IsValid() || refVal.Kind() != reflect.Map || refVal.Type().Key().Kind() != reflect.String {
+		return nil
+	}
+
+	keys := []string{}
+	iter := refVal.MapRange()
+	for iter.Next() {
+		key := iter.Key().String()
+		if !knownKeys[key] {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+
+	return keys
 }
 
 // Validate a struct pointer given the struct schema. Usage:
@@ -236,6 +276,18 @@ func (v *StructSchema) Required(options ...TestOption) *StructSchema {
 // Deprecated: structs are not required or optional. They pass through to the fields. If you want to say that an entire struct may not exist you should use z.Ptr(z.Struct(...))
 // marks field as optional
 func (v *StructSchema) Optional() *StructSchema {
+	return v
+}
+
+// Rejects input keys that are not in the shape, like Zod's .strict(). Only applies to Parse with map-like data (maps, zhttp, zjson)
+func (v *StructSchema) Strict(options ...TestOption) *StructSchema {
+	t := p.Test[any]{
+		IssueCode: zconst.IssueCodeUnrecognizedKeys,
+	}
+	for _, opt := range options {
+		opt(&t)
+	}
+	v.strict = &t
 	return v
 }
 

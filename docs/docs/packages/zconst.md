@@ -37,6 +37,8 @@ const (
 	IssueCodeEQ       ZogIssueCode = "eq"             // number, time, string
 	IssueCodeOneOf    ZogIssueCode = "one_of_options" // string or number
 
+	IssueCodeUnrecognizedKeys ZogIssueCode = "unrecognized_keys" // struct
+
 	IssueCodeMin      ZogIssueCode = "min"       // string, slice
 	IssueCodeMax      ZogIssueCode = "max"       // string, slice
 	IssueCodeLen      ZogIssueCode = "len"       // string, slice

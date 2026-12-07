@@ -287,6 +287,7 @@ func (s *StructSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:       zconst.TypeStruct,
 		Required:   toZSSRequired(s.required, zconst.TypeStruct),
+		Strict:     toZSSStrict(s.strict),
 		Processors: processorsToZSS(rvP, zconst.TypeStruct),
 		Fields:     toZSSFields(s.schema, ctx),
 		FieldMeta:  toZSSFieldMeta(s.schema, ctx.currentType),
@@ -390,6 +391,14 @@ func toZSSRequired(test any, dtype zconst.ZogType) *zss.ZSSTest {
 	j := toZSSTest(test.(internals.TestInterface), dtype)
 	(*j).ID = zconst.ZogProcessorRequired
 	return j
+}
+
+func toZSSStrict(test *internals.Test[any]) *zss.ZSSTest {
+	if test == nil {
+		return nil
+	}
+
+	return toZSSTest(test, zconst.TypeStruct)
 }
 
 func processorsToZSS(l reflect.Value, dtype zconst.ZogType) []zss.ZSSProcessor {
