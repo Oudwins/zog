@@ -91,6 +91,8 @@ var Map zconst.LangMap = map[zconst.ZogType]map[zconst.ZogIssueCode]string{
 		zconst.IssueCodeRequired: "tələb olunur",
 		zconst.IssueCodeNotNil:   "boş olmamalıdır",
 		zconst.IssueCodeFallback: "struktur yanlışdır",
+		// STRICT
+		zconst.IssueCodeUnrecognizedKeys: "tanınmayan açarlar: {{unrecognized_keys}}",
 		// JSON
 		zconst.IssueCodeInvalidJSON: "JSON formatı yanlışdır",
 		// ZHTTP ISSUES

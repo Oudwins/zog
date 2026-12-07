@@ -9,6 +9,7 @@ import (
 // Merge combines two or more schemas into a new schema.
 // It performs a shallow merge, meaning:
 //   - Fields with the same key from later schemas override earlier ones
+//   - Strict comes from the last schema
 //   - Modifying nested schemas may affect the original schemas
 //
 // Parameters:
@@ -24,6 +25,7 @@ func (v *StructSchema) Merge(other *StructSchema, others ...*StructSchema) *Stru
 	new := &StructSchema{
 		processors: make([]p.ZProcessor[any], 0, totalProcessors),
 		required:   other.required,
+		strict:     other.strict,
 		schema:     Shape{},
 	}
 
@@ -38,6 +40,7 @@ func (v *StructSchema) Merge(other *StructSchema, others ...*StructSchema) *Stru
 	maps.Copy(new.schema, other.schema)
 	for _, s := range others {
 		maps.Copy(new.schema, s.schema)
+		new.strict = s.strict
 	}
 
 	return new
@@ -49,6 +52,7 @@ func (v *StructSchema) cloneShallow() *StructSchema {
 	new := &StructSchema{
 		processors: v.processors,
 		required:   v.required,
+		strict:     v.strict,
 		schema:     v.schema,
 	}
 	return new
