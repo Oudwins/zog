@@ -2,6 +2,7 @@ package zog
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"sort"
 
@@ -144,7 +145,10 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		if keys := getUnrecognizedKeys(underlying, knownKeys); len(keys) > 0 {
 			// Copy so the issue params never touch the shared test
 			test := *v.strict
-			test.Params = map[string]any{zconst.IssueCodeUnrecognizedKeys: keys}
+			params := map[string]any{}
+			maps.Copy(params, v.strict.Params)
+			params[zconst.IssueCodeUnrecognizedKeys] = keys
+			test.Params = params
 			ctx.AddIssue(ctx.IssueFromTest(&test, underlying))
 		}
 	}

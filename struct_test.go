@@ -455,6 +455,19 @@ func TestStructStrictCustomMessage(t *testing.T) {
 	assert.Equal(t, "extra keys forbidden", errs[0].Message)
 }
 
+func TestStructStrictKeepsCustomParams(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+	}).Strict(Params(map[string]any{"hint": "x"}))
+	var dest strictObj
+
+	firstErrs := schema.Parse(map[string]any{"name": "a", "foo": 1}, &dest)
+	secondErrs := schema.Parse(map[string]any{"name": "a", "bar": 1}, &dest)
+
+	assert.Equal(t, map[string]any{"hint": "x", zconst.IssueCodeUnrecognizedKeys: []string{"foo"}}, firstErrs[0].Params)
+	assert.Equal(t, map[string]any{"hint": "x", zconst.IssueCodeUnrecognizedKeys: []string{"bar"}}, secondErrs[0].Params)
+}
+
 func TestStructStrictNestedPaths(t *testing.T) {
 	type item struct {
 		ID string `zog:"id"`
