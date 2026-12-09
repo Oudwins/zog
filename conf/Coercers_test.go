@@ -1,6 +1,8 @@
 package conf
 
 import (
+	"fmt"
+	"math"
 	"testing"
 	"time"
 
@@ -31,6 +33,52 @@ func TestBoolCoercer(t *testing.T) {
 	b, err = Coercers.Bool(false)
 	assert.False(t, b.(bool))
 	assert.Nil(t, err)
+}
+
+func TestBoolCoercerIntegers(t *testing.T) {
+	tests := []struct {
+		input any
+		want  bool
+	}{
+		{int(0), false}, {int(1), true},
+		{int8(0), false}, {int8(1), true},
+		{int16(0), false}, {int16(1), true},
+		{int32(0), false}, {int32(1), true},
+		{int64(0), false}, {int64(1), true},
+		{uint(0), false}, {uint(1), true},
+		{uint8(0), false}, {uint8(1), true},
+		{uint16(0), false}, {uint16(1), true},
+		{uint32(0), false}, {uint32(1), true},
+		{uint64(0), false}, {uint64(1), true},
+	}
+
+	for _, test := range tests {
+		t.Run(fmt.Sprintf("%T/%v", test.input, test.input), func(t *testing.T) {
+			got, err := Coercers.Bool(test.input)
+			assert.NoError(t, err)
+			assert.Equal(t, test.want, got)
+		})
+	}
+
+	invalid := []any{
+		int(-1), int(2), int(math.MinInt), int(math.MaxInt),
+		int8(-1), int8(2), int8(math.MinInt8), int8(math.MaxInt8),
+		int16(-1), int16(2), int16(math.MinInt16), int16(math.MaxInt16),
+		int32(-1), int32(2), int32(math.MinInt32), int32(math.MaxInt32),
+		int64(-1), int64(2), int64(math.MinInt64), int64(math.MaxInt64),
+		uint(2), uint(math.MaxUint),
+		uint8(2), uint8(math.MaxUint8),
+		uint16(2), uint16(math.MaxUint16),
+		uint32(2), uint32(math.MaxUint32),
+		uint64(2), uint64(math.MaxUint64),
+	}
+	for _, input := range invalid {
+		t.Run(fmt.Sprintf("%T/%v", input, input), func(t *testing.T) {
+			got, err := Coercers.Bool(input)
+			assert.Error(t, err)
+			assert.Nil(t, got)
+		})
+	}
 }
 
 func TestStringCoercer(t *testing.T) {

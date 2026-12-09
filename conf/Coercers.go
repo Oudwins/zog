@@ -60,11 +60,15 @@ var DefaultCoercers = struct {
 				}
 				return boolVal, nil
 			}
-		case int, int64, int32, int16, int8, uint, uint64, uint32, uint16, uint8:
-			if v == 0 {
-				return false, nil
-			} else if v == 1 {
-				return true, nil
+		case int, int64, int32, int16, int8:
+			n := reflect.ValueOf(v).Int()
+			if n == 0 || n == 1 {
+				return n == 1, nil
+			}
+		case uint, uint64, uint32, uint16, uint8:
+			n := reflect.ValueOf(v).Uint()
+			if n == 0 || n == 1 {
+				return n == 1, nil
 			}
 		default:
 			return nil, fmt.Errorf("input data is an unsupported type to coerce to bool: %v", data)
