@@ -29,6 +29,16 @@ func TimeCoercerFactory(format func(data string) (time.Time, error)) CoercerFunc
 	}
 }
 
+func intToBool[T int | int64 | int32 | int16 | int8 | uint | uint64 | uint32 | uint16 | uint8](v T) (any, error) {
+	switch v {
+	case 0:
+		return false, nil
+	case 1:
+		return true, nil
+	}
+	return nil, fmt.Errorf("input data is an unsupported type to coerce to bool: %v", v)
+}
+
 // takes in an original value and attempts to coerce it into another type. Returns an error if the coercion fails.
 type CoercerFunc = func(original any) (value any, err error)
 
@@ -60,21 +70,29 @@ var DefaultCoercers = struct {
 				}
 				return boolVal, nil
 			}
-		case int, int64, int32, int16, int8:
-			n := reflect.ValueOf(v).Int()
-			if n == 0 || n == 1 {
-				return n == 1, nil
-			}
-		case uint, uint64, uint32, uint16, uint8:
-			n := reflect.ValueOf(v).Uint()
-			if n == 0 || n == 1 {
-				return n == 1, nil
-			}
+		case int:
+			return intToBool(v)
+		case int64:
+			return intToBool(v)
+		case int32:
+			return intToBool(v)
+		case int16:
+			return intToBool(v)
+		case int8:
+			return intToBool(v)
+		case uint:
+			return intToBool(v)
+		case uint64:
+			return intToBool(v)
+		case uint32:
+			return intToBool(v)
+		case uint16:
+			return intToBool(v)
+		case uint8:
+			return intToBool(v)
 		default:
 			return nil, fmt.Errorf("input data is an unsupported type to coerce to bool: %v", data)
 		}
-
-		return nil, fmt.Errorf("input data is an unsupported type to coerce to bool: %v", data)
 	},
 	String: func(data any) (any, error) {
 		switch v := data.(type) {
