@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.1](https://github.com/Oudwins/zog/compare/v0.23.0...v0.23.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* coerce boolean values from all integer types ([#237](https://github.com/Oudwins/zog/issues/237)) ([f165674](https://github.com/Oudwins/zog/commit/f16567476deef2aa3646e5fa054d87a9e286ab04))
+
 ## [0.23.0](https://github.com/Oudwins/zog/compare/v0.22.2...v0.23.0) (2026-08-30)
 
 
