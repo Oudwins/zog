@@ -15,16 +15,8 @@
                 "properties": {
                   "children": {
                     "items": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/$defs/schema1"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "$ref": "#/$defs/schema1"
                     },
-                    "minItems": 2,
                     "type": "array"
                   },
                   "kind": {
@@ -791,14 +783,7 @@
                   },
                   "fields": {
                     "additionalProperties": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/$defs/schema1"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "$ref": "#/$defs/schema1"
                     },
                     "type": "object"
                   },
@@ -911,6 +896,34 @@
                       "object",
                       "null"
                     ]
+                  },
+                  "strict": {
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "issuePath": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "params": {
+                        "additionalProperties": {},
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "message"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
                   }
                 },
                 "type": "object"
@@ -918,14 +931,7 @@
               {
                 "properties": {
                   "element": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/schema1"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "$ref": "#/$defs/schema1"
                   },
                   "goTypes": {
                     "items": {
@@ -982,6 +988,9 @@
                     ]
                   }
                 },
+                "required": [
+                  "element"
+                ],
                 "type": "object"
               },
               {
@@ -1056,14 +1065,7 @@
               {
                 "properties": {
                   "element": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/schema1"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "$ref": "#/$defs/schema1"
                   },
                   "goTypes": {
                     "items": {
@@ -1092,19 +1094,15 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "element"
+                ],
                 "type": "object"
               },
               {
                 "properties": {
                   "element": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/schema1"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "$ref": "#/$defs/schema1"
                   },
                   "goTypes": {
                     "items": {
@@ -1133,6 +1131,9 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "element"
+                ],
                 "type": "object"
               },
               {
@@ -1278,16 +1279,8 @@
           "properties": {
             "children": {
               "items": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/schema1"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "$ref": "#/$defs/schema1"
               },
-              "minItems": 2,
               "type": "array"
             },
             "kind": {
@@ -2054,14 +2047,7 @@
             },
             "fields": {
               "additionalProperties": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/schema1"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "$ref": "#/$defs/schema1"
               },
               "type": "object"
             },
@@ -2174,6 +2160,34 @@
                 "object",
                 "null"
               ]
+            },
+            "strict": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "issuePath": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "params": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              },
+              "required": [
+                "id",
+                "message"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
             }
           },
           "type": "object"
@@ -2181,14 +2195,7 @@
         {
           "properties": {
             "element": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/schema1"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "$ref": "#/$defs/schema1"
             },
             "goTypes": {
               "items": {
@@ -2245,6 +2252,9 @@
               ]
             }
           },
+          "required": [
+            "element"
+          ],
           "type": "object"
         },
         {
@@ -2319,14 +2329,7 @@
         {
           "properties": {
             "element": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/schema1"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "$ref": "#/$defs/schema1"
             },
             "goTypes": {
               "items": {
@@ -2355,19 +2358,15 @@
               "type": "string"
             }
           },
+          "required": [
+            "element"
+          ],
           "type": "object"
         },
         {
           "properties": {
             "element": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/schema1"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "$ref": "#/$defs/schema1"
             },
             "goTypes": {
               "items": {
@@ -2396,6 +2395,9 @@
               "type": "string"
             }
           },
+          "required": [
+            "element"
+          ],
           "type": "object"
         },
         {
@@ -2536,16 +2538,8 @@
           "properties": {
             "children": {
               "items": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/schema1"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "$ref": "#/$defs/schema1"
               },
-              "minItems": 2,
               "type": "array"
             },
             "kind": {
@@ -3312,14 +3306,7 @@
             },
             "fields": {
               "additionalProperties": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/schema1"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "$ref": "#/$defs/schema1"
               },
               "type": "object"
             },
@@ -3432,6 +3419,34 @@
                 "object",
                 "null"
               ]
+            },
+            "strict": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "issuePath": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "params": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              },
+              "required": [
+                "id",
+                "message"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
             }
           },
           "type": "object"
@@ -3439,14 +3454,7 @@
         {
           "properties": {
             "element": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/schema1"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "$ref": "#/$defs/schema1"
             },
             "goTypes": {
               "items": {
@@ -3503,6 +3511,9 @@
               ]
             }
           },
+          "required": [
+            "element"
+          ],
           "type": "object"
         },
         {
@@ -3577,14 +3588,7 @@
         {
           "properties": {
             "element": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/schema1"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "$ref": "#/$defs/schema1"
             },
             "goTypes": {
               "items": {
@@ -3613,19 +3617,15 @@
               "type": "string"
             }
           },
+          "required": [
+            "element"
+          ],
           "type": "object"
         },
         {
           "properties": {
             "element": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/schema1"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "$ref": "#/$defs/schema1"
             },
             "goTypes": {
               "items": {
@@ -3654,6 +3654,9 @@
               "type": "string"
             }
           },
+          "required": [
+            "element"
+          ],
           "type": "object"
         },
         {

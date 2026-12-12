@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Oudwins/zog/pkgs/internals/tutils"
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -318,4 +319,115 @@ func TestStructExtend(t *testing.T) {
 	assert.Nil(t, errs)
 	assert.Equal(t, o.Name, "world")
 	assert.Equal(t, o.Age, 20)
+}
+
+func TestStructOmitKeepsStrict(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+		"age":  Int(),
+	}).Strict().Omit("age")
+	var dest strictObj
+
+	errs := schema.Parse(map[string]any{"name": "a", "age": 1}, &dest)
+
+	assert.Equal(t, map[string][]string{
+		zconst.ISSUE_KEY_ROOT: {"unrecognized keys: [age]"},
+	}, Issues.Flatten(errs))
+}
+
+func TestStructPickKeepsStrict(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+		"age":  Int(),
+	}).Strict().Pick("name")
+	var dest strictObj
+
+	errs := schema.Parse(map[string]any{"name": "a", "age": 1}, &dest)
+
+	assert.Equal(t, map[string][]string{
+		zconst.ISSUE_KEY_ROOT: {"unrecognized keys: [age]"},
+	}, Issues.Flatten(errs))
+}
+
+func TestStructExtendKeepsStrict(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+	}).Strict().Extend(Shape{
+		"age": Int(),
+	})
+	var dest strictObj
+
+	errs := schema.Parse(map[string]any{"name": "a", "age": 1, "foo": 1}, &dest)
+
+	assert.Equal(t, map[string][]string{
+		zconst.ISSUE_KEY_ROOT: {"unrecognized keys: [foo]"},
+	}, Issues.Flatten(errs))
+}
+
+func TestStructMergeUsesOtherStrict(t *testing.T) {
+	nameSchema := Struct(Shape{
+		"name": String(),
+	})
+	ageSchema := Struct(Shape{
+		"age": Int(),
+	}).Strict()
+	var dest strictObj
+
+	errs := nameSchema.Merge(ageSchema).Parse(map[string]any{"name": "a", "age": 1, "foo": 1}, &dest)
+
+	assert.Equal(t, map[string][]string{
+		zconst.ISSUE_KEY_ROOT: {"unrecognized keys: [foo]"},
+	}, Issues.Flatten(errs))
+}
+
+func TestStructMergeIgnoresBaseStrict(t *testing.T) {
+	nameSchema := Struct(Shape{
+		"name": String(),
+	}).Strict()
+	ageSchema := Struct(Shape{
+		"age": Int(),
+	})
+	var dest strictObj
+
+	errs := nameSchema.Merge(ageSchema).Parse(map[string]any{"name": "a", "age": 1, "foo": 1}, &dest)
+
+	assert.Empty(t, errs)
+	assert.Equal(t, strictObj{Name: "a", Age: 1}, dest)
+}
+
+func TestStructMergeUsesLastStrict(t *testing.T) {
+	nameSchema := Struct(Shape{
+		"name": String(),
+	})
+	ageSchema := Struct(Shape{
+		"age": Int(),
+	})
+	lastSchema := Struct(Shape{
+		"name": String(),
+	}).Strict()
+	var dest strictObj
+
+	errs := nameSchema.Merge(ageSchema, lastSchema).Parse(map[string]any{"name": "a", "age": 1, "foo": 1}, &dest)
+
+	assert.Equal(t, map[string][]string{
+		zconst.ISSUE_KEY_ROOT: {"unrecognized keys: [foo]"},
+	}, Issues.Flatten(errs))
+}
+
+func TestStructMergeIgnoresMiddleStrict(t *testing.T) {
+	nameSchema := Struct(Shape{
+		"name": String(),
+	})
+	ageSchema := Struct(Shape{
+		"age": Int(),
+	}).Strict()
+	lastSchema := Struct(Shape{
+		"name": String(),
+	})
+	var dest strictObj
+
+	errs := nameSchema.Merge(ageSchema, lastSchema).Parse(map[string]any{"name": "a", "age": 1, "foo": 1}, &dest)
+
+	assert.Empty(t, errs)
+	assert.Equal(t, strictObj{Name: "a", Age: 1}, dest)
 }
