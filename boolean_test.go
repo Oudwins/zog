@@ -29,6 +29,26 @@ func TestBoolParse(t *testing.T) {
 			expected: false,
 		},
 		{
+			name:     "Signed integer zero",
+			data:     int64(0),
+			expected: false,
+		},
+		{
+			name:     "Signed integer one",
+			data:     int64(1),
+			expected: true,
+		},
+		{
+			name:     "Unsigned integer zero",
+			data:     uint64(0),
+			expected: false,
+		},
+		{
+			name:     "Unsigned integer one",
+			data:     uint64(1),
+			expected: true,
+		},
+		{
 			name:      "Invalid value",
 			data:      "invalid",
 			expectErr: true,
