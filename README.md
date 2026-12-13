@@ -139,6 +139,9 @@ import (
 )
 
 data, issue := zjson.Decode(bytes.NewReader(jsonBytes))
+if issue != nil {
+	// invalid json, don't run the schema
+}
 err := userSchema.Parse(data, &user)
 ```
 
