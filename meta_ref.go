@@ -8,9 +8,10 @@ import (
 func newSchemaMetaRef[T any](s *T) schemaMetaRef {
 	key := weak.Make(s)
 	return schemaMetaRef{
-		key: key,
-		onCollect: func(cleanup func(key any)) {
-			runtime.AddCleanup(s, cleanup, any(key))
+		key:   key,
+		owner: s,
+		onCollect: func(cleanup func(key any)) runtime.Cleanup {
+			return runtime.AddCleanup(s, cleanup, any(key))
 		},
 	}
 }
