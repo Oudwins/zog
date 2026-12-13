@@ -1,9 +1,11 @@
 package zog
 
 import (
+	"fmt"
 	"sync"
 	"testing"
 
+	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/require"
 )
@@ -97,32 +99,38 @@ func TestDefaultZogMetaRegistryConcurrentUse(t *testing.T) {
 // schemaWithoutMetaRef implements ZogSchema through an embedded interface, so it has no generated metaRef method.
 type schemaWithoutMetaRef struct{ ZogSchema }
 
-func TestDefaultZogMetaRegistrySchemaWithoutMetaRef(t *testing.T) {
-	registry := NewMetaRegistry()
-	inner := String()
-	schema := &schemaWithoutMetaRef{inner}
-
-	registry.Add(schema, SchemaMetadata{"a": 1})
-	require.Equal(t, SchemaMetadata{"a": 1}, registry.Get(schema))
-	require.False(t, registry.Has(inner))
-	registry.Remove(schema)
-	require.False(t, registry.Has(schema))
-}
-
 // embeddedSchema inherits the embedded schema's methods, including metaRef.
 type embeddedSchema struct{ *StringSchema[string] }
 
-func TestDefaultZogMetaRegistryEmbeddedSchema(t *testing.T) {
-	registry := NewMetaRegistry()
+// embeddedSchemaValue cannot be a map key because of its slice field.
+type embeddedSchemaValue struct {
+	*StringSchema[string]
+	tags []string
+}
+
+func TestDefaultZogMetaRegistryRejectsNonZogSchemas(t *testing.T) {
+	for name, schema := range map[string]ZogSchema{
+		"embedded interface":    &schemaWithoutMetaRef{String()},
+		"embedded schema":       &embeddedSchema{String()},
+		"embedded schema value": embeddedSchemaValue{String(), nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			registry := NewMetaRegistry()
+			message := fmt.Sprintf(p.PanicMetaUnsupportedSchema, schema)
+			require.PanicsWithValue(t, message, func() { registry.Add(schema, SchemaMetadata{"a": 1}) })
+			require.PanicsWithValue(t, message, func() { registry.Get(schema) })
+			require.PanicsWithValue(t, message, func() { registry.Has(schema) })
+			require.PanicsWithValue(t, message, func() { registry.Remove(schema) })
+		})
+	}
+}
+
+func TestEmbeddedSchemaMetadataMethods(t *testing.T) {
 	inner := String()
 	outer := &embeddedSchema{inner}
-
-	registry.Add(outer, SchemaMetadata{zconst.MetaKeyID: "outer"})
-	registry.Add(inner, SchemaMetadata{zconst.MetaKeyID: "inner"})
-	require.Equal(t, SchemaMetadata{zconst.MetaKeyID: "outer"}, registry.Get(outer))
-	require.Equal(t, SchemaMetadata{zconst.MetaKeyID: "inner"}, registry.Get(inner))
-	require.Equal(t, outer, registry.GetByID("outer"))
-	require.Equal(t, inner, registry.GetByID("inner"))
+	outer.Describe("description")
+	require.Equal(t, "description", inner.Description())
+	require.Equal(t, "description", outer.Description())
 }
 
 type schemaWithMetadata[S ZogSchema] interface {
