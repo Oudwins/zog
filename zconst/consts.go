@@ -244,5 +244,9 @@ func ErrorMissingStructField(fieldName string, path string, dtype ZogType, value
 type ZogMetaKey = string
 
 const (
+	MetaKeyID          ZogMetaKey = "id"
+	MetaKeyTitle       ZogMetaKey = "title"
 	MetaKeyDescription ZogMetaKey = "description"
+	MetaKeyDeprecated  ZogMetaKey = "deprecated"
+	MetaKeyExamples    ZogMetaKey = "examples"
 )
