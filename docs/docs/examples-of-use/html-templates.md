@@ -22,7 +22,7 @@ schema := z.Struct(z.Shape{
 
 func handleSignup(w http.ResponseWriter, r *http.Request) {
 	var signupFormData = SignupFormData{}
-	errs := schema.Parse(zhttp.Request(r), &signupFormData)
+	errs := zhttp.HttpParser(schema).Parse(r, &signupFormData)
 
 	if errs != nil {
 		www.Render(signupFormTempl(&signupFormData, errs))

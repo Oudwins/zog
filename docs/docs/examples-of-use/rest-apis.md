@@ -8,7 +8,7 @@ Zog providers two helper functions called `z.Issues.SanitizeMap(issueMap)` and `
 
 ```go
 // If you want to use Parse
-errs := schema.Parse(zhttp.Request(r), &userFormData)
+errs := zhttp.HttpParser(schema).Parse(r, &userFormData)
 // if you want to use Validate
 userFormData := unmarshalUserFormData(r.body) // any way you want to unmarshal is fine
 errs := schema.Validate(&userFormData)

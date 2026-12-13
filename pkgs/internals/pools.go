@@ -49,6 +49,9 @@ var KeyTrackerPool = sync.Pool{
 	},
 }
 
+// Holds *zog.SchemaUnwrapper. It has no New func because internals cannot import zog, zog allocates when the pool is empty
+var SchemaUnwrapperPool = sync.Pool{}
+
 func NewStringBuilder() *strings.Builder {
 	sb := StringBuilderPool.Get().(*strings.Builder)
 	sb.Reset()
@@ -97,6 +100,7 @@ func ClearPools() {
 			return &KeyTracker{}
 		},
 	}
+	SchemaUnwrapperPool = sync.Pool{}
 }
 
 func Clear() {

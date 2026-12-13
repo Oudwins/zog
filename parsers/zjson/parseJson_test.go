@@ -2,10 +2,12 @@ package zjson
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 
 	z "github.com/Oudwins/zog"
+	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -21,7 +23,7 @@ func TestDecodeOmitEmpty(t *testing.T) {
 	body := strings.NewReader(`{"other":"x"}`)
 
 	var u User
-	errs := schema.Parse(Decode(body), &u)
+	errs := schema.Parse(mustDecode(t, body), &u)
 	assert.NotEmpty(t, errs)
 	assert.Equal(t, []string{"email"}, errs[0].Path)
 }
@@ -40,7 +42,7 @@ func TestDecodeRespectsJSONTagOnInitialismField(t *testing.T) {
 	body := bytes.NewReader([]byte(`{"path":"/bin/x","sessionId":"XYZ-123"}`))
 
 	var payload SessionCreateRequest
-	errs := schema.Parse(Decode(body), &payload)
+	errs := schema.Parse(mustDecode(t, body), &payload)
 	assert.Empty(t, errs)
 	assert.Equal(t, "/bin/x", payload.Path)
 	assert.Equal(t, "XYZ-123", payload.SessionID)
@@ -72,7 +74,7 @@ func TestDecodeNonEmptyBodyUsesTaggedIssuePaths(t *testing.T) {
 			})
 
 			var person Person
-			errs := schema.Parse(Decode(strings.NewReader(`{"other":true}`)), &person)
+			errs := schema.Parse(mustDecode(t, strings.NewReader(`{"other":true}`)), &person)
 			if assert.NotEmpty(t, errs) {
 				assert.Equal(t, []string{tt.expectedPath}, errs[0].Path)
 			}
@@ -90,7 +92,7 @@ func TestDecodeEmptyBodyRespectsJSONTag(t *testing.T) {
 	})
 
 	var u User
-	errs := schema.Parse(Decode(strings.NewReader(`{}`)), &u)
+	errs := schema.Parse(mustDecode(t, strings.NewReader(`{}`)), &u)
 	assert.NotEmpty(t, errs)
 	assert.Equal(t, []string{"full_name"}, errs[0].Path)
 }
@@ -104,10 +106,16 @@ func TestDecodeStrictUsesJSONTags(t *testing.T) {
 	}).Strict()
 	var u User
 
-	errs := schema.Parse(Decode(strings.NewReader(`{"email_address":"a@b.c","other":1}`)), &u)
+	errs := schema.Parse(mustDecode(t, strings.NewReader(`{"email_address":"a@b.c","other":1}`)), &u)
 
 	if assert.Len(t, errs, 1) {
 		assert.Equal(t, "unrecognized keys: [other]", errs[0].Message)
 	}
 	assert.Equal(t, "a@b.c", u.Email)
+}
+
+func mustDecode(t *testing.T, r io.Reader) p.DataProvider {
+	dp, issue := Decode(r)
+	assert.Nil(t, issue)
+	return dp
 }

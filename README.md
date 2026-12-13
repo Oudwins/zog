@@ -128,7 +128,7 @@ import (
 	zhttp "github.com/Oudwins/zog/zhttp"
 )
 
-err := userSchema.Parse(zhttp.Request(r), &user)
+err := zhttp.HttpParser(userSchema).Parse(r, &user)
 ```
 
 If you are receiving json some other way you can use the [zjson package](https://zog.dev/packages/zjson)
@@ -138,7 +138,12 @@ import (
 	zjson "github.com/Oudwins/zog/zjson"
 )
 
-err := userSchema.Parse(zjson.Decode(bytes.NewReader(jsonBytes)), &user)
+data, issue := zjson.Decode(bytes.NewReader(jsonBytes))
+if issue != nil {
+	// invalid json, don't run the schema
+	return
+}
+err := userSchema.Parse(data, &user)
 ```
 
 #### **5. Or to validate your environment variables**
