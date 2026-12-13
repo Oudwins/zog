@@ -2,7 +2,6 @@ package zog
 
 import (
 	"sync"
-	"sync/atomic"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
@@ -13,19 +12,15 @@ type lazySchema struct {
 	innerSchema ZogSchema
 	fn          func() ZogSchema
 	once        sync.Once
-	// lazyResolutions value when this schema was resolved, 0 if unresolved
-	resolvedAt atomic.Uint64
+	// built from self(updater): exported as its own def, since the updater may differ from (or mutate) the root
+	edited bool
 }
 
 var _ ZogSchema = &lazySchema{}
 
-// orders lazy schema resolutions so ZSS export can tell which ones happened during a pass
-var lazyResolutions atomic.Uint64
-
 func (l *lazySchema) get() ZogSchema {
 	l.once.Do(func() {
 		l.innerSchema = l.fn()
-		l.resolvedAt.Store(lazyResolutions.Add(1))
 	})
 	return l.innerSchema
 }
@@ -39,12 +34,12 @@ func (l *lazySchema) validate(ctx *p.SchemaCtx) {
 func (l *lazySchema) getType() zconst.ZogType  { return l.get().getType() }
 func (l *lazySchema) setCoercer(c CoercerFunc) { l.get().setCoercer(c) }
 func (l *lazySchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
-	inner := l.get()
-	// resolved during this pass (through any path, e.g. getType): its updater may have mutated schemas already exported
-	if l.resolvedAt.Load() > ctx.passStart {
-		*ctx.stale = true
+	inner := l.get().(ZSSSerializable)
+	if inner == ctx.root && !l.edited {
+		ref := zss.ZSSRootRef
+		return &zss.ZSSSchema{Ref: &ref}
 	}
-	return ctx.refFor(inner.(ZSSSerializable), ctx.currentType)
+	return ctx.refFor(inner, ctx.currentType)
 }
 
 func lazy(fn func() ZogSchema) *lazySchema {
@@ -60,12 +55,14 @@ type RecursiveSchemaBuilder[T ZogSchema] func(self RecursiveSchema[T]) T
 func EXPERIMENTAL_RECURSIVE[T ZogSchema](build RecursiveSchemaBuilder[T]) T {
 	var self T
 	var lazyBuilder RecursiveSchema[T] = func(updaters ...RecursiveSchemaUpdater[T]) ZogSchema {
-		return lazy(func() ZogSchema {
+		l := lazy(func() ZogSchema {
 			if len(updaters) > 0 {
 				return updaters[0](self)
 			}
 			return self
 		})
+		l.edited = len(updaters) > 0
+		return l
 	}
 	self = build(lazyBuilder)
 	return self

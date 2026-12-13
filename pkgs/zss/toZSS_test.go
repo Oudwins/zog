@@ -592,6 +592,17 @@ func assertRootRecursive(t *testing.T, doc zss.ZSSDocument) *zss.ZSSSchema {
 	return doc.Root
 }
 
+// self(updater) is exported as its own def, since the updater may change the schema
+func assertUpdaterDef(t *testing.T, doc zss.ZSSDocument) *zss.ZSSSchema {
+	t.Helper()
+	assert.Len(t, doc.Defs, 1)
+	def := doc.Defs[zss.ZSSDefKeyFromKey(1)]
+	if assert.NotNil(t, def) {
+		assert.Equal(t, "ptr", string(def.Kind))
+	}
+	return def
+}
+
 func assertZSSRootRef(t *testing.T, schema *zss.ZSSSchema) {
 	t.Helper()
 	if assert.NotNil(t, schema) && assert.NotNil(t, schema.Ref) {
@@ -681,8 +692,9 @@ func TestToJsonRecursiveUpdaterOriginalUsesSameRef(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertRootRecursive(t, d)
-	assertZSSRootRef(t, def.Element.Fields["self"])
+	def := assertUpdaterDef(t, d)
+	assertZSSRef(t, d.Root.Element.Fields["self"], 1)
+	assertZSSRef(t, def.Element.Fields["self"], 1)
 }
 
 func TestToJsonRecursiveUpdaterModifiedTerminates(t *testing.T) {
@@ -696,8 +708,9 @@ func TestToJsonRecursiveUpdaterModifiedTerminates(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertRootRecursive(t, d)
-	assertZSSRootRef(t, def.Element.Fields["children"].Element)
+	def := assertUpdaterDef(t, d)
+	assertZSSRef(t, d.Root.Element.Fields["children"].Element, 1)
+	assertZSSRef(t, def.Element.Fields["children"].Element, 1)
 }
 
 func TestToJsonMultipleRecursiveSchemasCreateSeparateDefs(t *testing.T) {
@@ -952,30 +965,6 @@ func TestToJsonRunsDefaultFuncOncePerExport(t *testing.T) {
 	calls := 0
 	s := zog.Struct(zog.Shape{"name": zog.String().DefaultFunc(func() string {
 		calls++
-		return "x"
-	})})
-
-	zog.EXPERIMENTAL_TO_ZSS[User](s)
-	assert.Equal(t, 1, calls)
-}
-
-func TestToJsonIgnoresUnrelatedLazyResolutions(t *testing.T) {
-	type Node struct {
-		Next *Node
-	}
-	type User struct {
-		Name string
-	}
-	calls := 0
-	s := zog.Struct(zog.Shape{"name": zog.String().DefaultFunc(func() string {
-		calls++
-		// a fresh recursive schema resolved during the outer export must not force the outer export to retry
-		if calls < 5 {
-			inner := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
-				return zog.Ptr(zog.Struct(zog.Shape{"next": self()}))
-			})
-			zog.EXPERIMENTAL_TO_ZSS[*Node](inner)
-		}
 		return "x"
 	})})
 

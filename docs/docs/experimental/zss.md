@@ -39,6 +39,7 @@ A ZSS document consists of:
 [Recursive schemas](./recursive-schemas.md) are serialized with references instead of being expanded forever:
 
 - A reference back to the root schema is `{"$ref": "#/root"}`.
+- A reference created with an updater, like `self(func(s) { return s.NotNil() })`, is stored as its own `$defs` entry so it keeps the updater's changes.
 - Any other recursive schema is stored once in the document's `$defs` and referenced as `{"$ref": "#/$defs/schema1"}`, `#/$defs/schema2`, and so on. Numbering is stable between runs.
 
 When converted to JSON Schema, `#/root` becomes `#` (the JSON Schema document root) and `$defs` references are kept as they are.
