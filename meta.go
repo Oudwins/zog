@@ -37,9 +37,15 @@ func NewMetaRegistry() ZogMetaRegistry {
 // DefaultZogMetaRegistry is safe for concurrent use. On Go 1.24+ it does not keep schemas alive, unless they are registered with an id
 // or referenced from metadata values in the same registry.
 type DefaultZogMetaRegistry struct {
-	m   map[any]SchemaMetadata
-	ids map[string]ZogSchema
-	mux sync.RWMutex
+	m    map[any]SchemaMetadata
+	ids  map[string]ZogSchema
+	mux  sync.RWMutex
+	self *metaRegistryHandle
+}
+
+// metaRegistryHandle is a heap allocated pointer back to its registry. Cleanups hold it weakly, because Go 1.24 cannot make weak pointers to registries stored in package level variables.
+type metaRegistryHandle struct {
+	r *DefaultZogMetaRegistry
 }
 
 // schemaMetaRef is how a registry identifies a schema. On Go 1.24+ key is a weak pointer and onCollect runs a cleanup once the schema is garbage collected.
