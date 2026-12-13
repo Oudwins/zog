@@ -2,6 +2,8 @@ package internals
 
 import (
 	"fmt"
+	"iter"
+	"maps"
 	"reflect"
 	"strings"
 
@@ -33,7 +35,13 @@ type DataProvider interface {
 	GetByField(field reflect.StructField, fallback string) (any, string)
 	GetNestedProvider(key string) DataProvider
 	GetUnderlying() any // returns the underlying value the dp is wrapping
+	// Len and Keys describe the input keys of map-like data. Providers that do not wrap map-like data report none
+	Len() int
+	Keys() iter.Seq[string]
 }
+
+// Keys implementation for providers that do not wrap map-like data
+func NoKeys(yield func(string) bool) {}
 
 // checks that we implement the interface
 var _ DataProvider = &MapDataProvider[string]{}
@@ -70,6 +78,14 @@ func (s *StructDataProvider) GetUnderlying() any {
 	return s.value.Interface()
 }
 
+func (s *StructDataProvider) Len() int {
+	return 0
+}
+
+func (s *StructDataProvider) Keys() iter.Seq[string] {
+	return NoKeys
+}
+
 type MapDataProvider[T any] struct {
 	M   map[string]T
 	tag *string
@@ -96,6 +112,14 @@ func (m *MapDataProvider[T]) GetNestedProvider(key string) DataProvider {
 
 func (m *MapDataProvider[T]) GetUnderlying() any {
 	return m.M
+}
+
+func (m *MapDataProvider[T]) Len() int {
+	return len(m.M)
+}
+
+func (m *MapDataProvider[T]) Keys() iter.Seq[string] {
+	return maps.Keys(m.M)
 }
 
 func NewMapDataProvider[T any](m map[string]T, tag *string) DataProvider {
@@ -134,6 +158,14 @@ func (e *EmptyDataProvider) GetNestedProvider(key string) DataProvider {
 
 func (e *EmptyDataProvider) GetUnderlying() any {
 	return e.Underlying
+}
+
+func (e *EmptyDataProvider) Len() int {
+	return 0
+}
+
+func (e *EmptyDataProvider) Keys() iter.Seq[string] {
+	return NoKeys
 }
 
 func TryNewAnyDataProvider(val any) (DataProvider, error) {

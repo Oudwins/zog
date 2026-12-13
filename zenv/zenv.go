@@ -1,6 +1,7 @@
 package zenv
 
 import (
+	"iter"
 	"os"
 	"reflect"
 	"strings"
@@ -40,4 +41,12 @@ func NewDataProvider() *envDataProvider {
 
 func (e *envDataProvider) GetUnderlying() any {
 	return nil
+}
+
+func (e *envDataProvider) Len() int {
+	return 0
+}
+
+func (e *envDataProvider) Keys() iter.Seq[string] {
+	return p.NoKeys
 }

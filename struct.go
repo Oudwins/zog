@@ -2,9 +2,7 @@ package zog
 
 import (
 	"fmt"
-	"maps"
 	"reflect"
-	"sort"
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
@@ -106,19 +104,14 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 	}
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.getType())
 	defer subCtx.Free()
-	// Input keys the shape knows, only collected for strict schemas
-	var knownKeys map[string]bool
+	var tracker *keyTracker
 	if v.strict != nil {
-		knownKeys = make(map[string]bool, len(v.schema))
+		tracker = newKeyTracker(dataProv)
+		dataProv = tracker
 	}
 	for key, processor := range v.schema {
 		originalKey := key
-		if key[0] >= 'a' && key[0] <= 'z' {
-			var b [32]byte // Use a size that fits your max key length
-			copy(b[:], key)
-			b[0] -= 32
-			key = string(b[:len(key)])
-		}
+		key = structFieldName(key)
 
 		fieldMeta, ok := structVal.Type().FieldByName(key)
 		if !ok {
@@ -128,9 +121,6 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		destPtr := structVal.FieldByName(key).Addr().Interface()
 
 		subValue, fieldKey := dataProv.GetByField(fieldMeta, originalKey)
-		if knownKeys != nil {
-			knownKeys[fieldKey] = true
-		}
 		subCtx.Data = subValue
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
@@ -140,17 +130,9 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		subCtx.Path.Pop()
 	}
 
-	if v.strict != nil {
-		underlying := dataProv.GetUnderlying()
-		if keys := getUnrecognizedKeys(underlying, knownKeys); len(keys) > 0 {
-			// Copy so the issue params never touch the shared test
-			test := *v.strict
-			params := map[string]any{}
-			maps.Copy(params, v.strict.Params)
-			params[zconst.IssueCodeUnrecognizedKeys] = keys
-			test.Params = params
-			ctx.AddIssue(ctx.IssueFromTest(&test, underlying))
-		}
+	if tracker != nil {
+		v.checkStrict(ctx, structVal.Type(), tracker)
+		tracker.Free()
 	}
 
 	for _, processor := range v.processors {
@@ -164,24 +146,15 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 
 }
 
-// Returns the sorted keys of a string-keyed map that are not in knownKeys
-func getUnrecognizedKeys(data any, knownKeys map[string]bool) []string {
-	refVal := reflect.ValueOf(data)
-	if !refVal.IsValid() || refVal.Kind() != reflect.Map || refVal.Type().Key().Kind() != reflect.String {
-		return nil
+// Returns the struct field name for a shape key by uppercasing its first letter
+func structFieldName(key string) string {
+	if key[0] >= 'a' && key[0] <= 'z' {
+		var b [32]byte // Use a size that fits your max key length
+		copy(b[:], key)
+		b[0] -= 32
+		return string(b[:len(key)])
 	}
-
-	keys := []string{}
-	iter := refVal.MapRange()
-	for iter.Next() {
-		key := iter.Key().String()
-		if !knownKeys[key] {
-			keys = append(keys, key)
-		}
-	}
-	sort.Strings(keys)
-
-	return keys
+	return key
 }
 
 // Validate a struct pointer given the struct schema. Usage:

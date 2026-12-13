@@ -513,3 +513,29 @@ func TestStructStrictDoesNotAffectValidate(t *testing.T) {
 	assert.Empty(t, errs)
 	assert.Equal(t, strictObj{Name: "a", Age: 1}, dest)
 }
+
+func TestStructStrictNullKnownKeyWithUnknownKey(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+		"age":  Int(),
+	}).Strict()
+	var dest strictObj
+
+	errs := schema.Parse(map[string]any{"name": nil, "age": 1, "foo": 1}, &dest)
+
+	assert.Equal(t, map[string][]string{
+		zconst.ISSUE_KEY_ROOT: {"unrecognized keys: [foo]"},
+	}, Issues.Flatten(errs))
+}
+
+func TestStructStrictAcceptsNullKnownKey(t *testing.T) {
+	schema := Struct(Shape{
+		"name": String(),
+		"age":  Int(),
+	}).Strict()
+	var dest strictObj
+
+	errs := schema.Parse(map[string]any{"name": nil, "age": 1}, &dest)
+
+	assert.Empty(t, errs)
+}
