@@ -27,6 +27,7 @@ func TestZogSchemas(t *testing.T) {
 		"StringSchema[T]",
 		"StructSchema",
 		"TimeSchema",
+		"UnionSchema",
 		"lazySchema",
 	}
 	if !reflect.DeepEqual(schemas, want) {
