@@ -210,6 +210,8 @@ go run github.com/Oudwins/zog/cmd/zog ssg -from ../models -type User -output use
 
 Use `-from` to keep the model package independent of Zog. Its model and referenced field types must be accessible from the destination package. Named nested types, embedded fields, pointers, slices and maps retain their declared types. An embedded field appears once under its Go name. Generate nested shapes separately if you need them.
 
+If a field uses an anonymous interface with an unexported method such as `interface{ seal() }`, generate the shape in the model package or give the interface an exported name. Go treats unexported methods declared in different packages as distinct.
+
 Declare models in files that build on every platform. The generator rejects files with build tags or platform suffixes such as `user_linux.go` or `user_amd64.go`. Move the struct to a shared file like `user.go` and keep platform-specific methods in separate files. Anonymous struct fields, generic target declarations, target aliases and fields named `For` are unsupported.
 
 ```go

@@ -23,6 +23,13 @@ func TestSSGUsage(t *testing.T) {
 	}
 }
 
+func TestSSGInterfaceFields(t *testing.T) {
+	require.True(t, accessibleType("interface{ seal() }", false))
+	require.True(t, accessibleType("interface{ model.Sealed; Open() }", true))
+	require.False(t, accessibleType("interface{ seal() }", true))
+	require.False(t, accessibleType("[]map[string]interface{ seal() }", true))
+}
+
 func TestSSGConsumer(t *testing.T) {
 	root, err := filepath.Abs("../..")
 	require.NoError(t, err)
