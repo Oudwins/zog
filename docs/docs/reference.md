@@ -89,7 +89,7 @@ z.UintLike[T]()
 z.BoolLike[T]()
 
 // Complex Types. Calling .Parse() on these will return ZogIssueList (same as primitives). Each issue has a Path field ([]string) indicating where the issue occurred. Root-level issues have a nil Path.
-z.Struct(UserShape{Name: z.String()}) // see Structs for the shape definition
+z.Struct(UserShape{Name: z.String()}) // see Structs for generation
 z.Slice(z.String())
 z.Ptr(z.String()) // pointer to string
 z.Boxed[B, T](schema, unboxFunc, boxFunc) // boxed type wrapper
@@ -184,29 +184,19 @@ z.Time(z.Time.Format(time.RFC3339)) // If input is a string, it will be parsed a
 
 #### Structs
 
-A typed shape embeds `z.ZShapeFor[T]` to bind it to its destination model. Give each field the same name as the model field and use `z.SchemaFor[F]` for its Go type `F`.
+Give each model a generation directive, then run `go generate ./...`. Install the CLI dependency with `go get github.com/Oudwins/zog/cmd/zog` in the same module so the tool and library share a version.
 
 ```go
+//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 type Address struct {
     City string `zog:"city"`
 }
 
+//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 type User struct {
     Name string     `zog:"name"`
     Home Address    `zog:"home"`
     Past []*Address `zog:"past"`
-}
-
-type AddressShape struct {
-    z.ZShapeFor[Address]
-    City z.SchemaFor[string]
-}
-
-type UserShape struct {
-    z.ZShapeFor[User]
-    Name z.SchemaFor[string]
-    Home z.SchemaFor[Address]
-    Past z.SchemaFor[[]*Address]
 }
 
 var address = z.Struct(AddressShape{City: z.String().Required()})
@@ -219,7 +209,18 @@ var user = z.Struct(UserShape{
 
 Go infers `*z.StructSchema[User]` from `UserShape`. Both `user.Parse(data, &u)` and `user.Validate(&u)` expect a `*User`. A misspelled field, `Name: z.Int()` or a missing `z.Ptr` inside `Past` fails to compile. Omit fields you don't want to process. To make a nested struct optional, use a pointer field and `z.Ptr(address)`.
 
-Tags stay on the model. By default a typed field uses its exact Go name as the input key. Set a `zog` tag or a provider-specific tag such as `json` to change it.
+The generator writes `zog_User_gen.go` beside the directive. It embeds `z.ZShapeFor[User]` in `UserShape` and uses `z.SchemaFor[T]` for each exported field of type `T`. Commit the output and regenerate after model changes. Tags stay on the model. By default a generated field uses its exact Go name as the input key. Set a `zog` tag or a provider-specific tag such as `json` to change it.
+
+To select models explicitly, run the command in the package where the shapes belong. This also works for models produced by another generator.
+
+```sh
+go run github.com/Oudwins/zog/cmd/zog ssg -type User,Address -output shapes_gen.go
+go run github.com/Oudwins/zog/cmd/zog ssg -from ../models -type User -output users_gen.go
+```
+
+Use `-from` to keep the model package independent of Zog. Its model and referenced field types must be accessible from the destination package. Named nested types, embedded fields, pointers, slices and maps retain their declared types. An embedded field appears once under its Go name. Generate nested shapes separately if you need them.
+
+Declare models in files that build on every platform. The generator rejects files with build tags or platform suffixes such as `user_linux.go` or `user_amd64.go`. Move the struct to a shared file like `user.go` and keep platform-specific methods in separate files. Anonymous struct fields, generic target declarations, target aliases and fields named `ZShapeFor` are unsupported.
 
 ```go
 names := user.Pick("Name")
