@@ -64,3 +64,24 @@ func TestValidateExperimentalRecursiveUnion(t *testing.T) {
 	v.Next.Name = "leaf"
 	require.Empty(t, s.Validate(&v))
 }
+
+func TestValidateStructTypedRecursiveUpdater(t *testing.T) {
+	s := z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[treeNode]) *z.StructSchema[treeNode] {
+		child := self(func(s *z.StructSchema[treeNode]) *z.StructSchema[treeNode] {
+			return s.Extend(treeNodeShape{Name: z.String().Required()})
+		})
+		return z.Struct(treeNodeShape{Next: z.Ptr(child)})
+	})
+	v := treeNode{Next: &treeNode{}}
+	require.Contains(t, z.Issues.Flatten(s.Validate(&v)), "Next.Name")
+	v.Next.Name = "leaf"
+	require.Empty(t, s.Validate(&v))
+}
+
+func TestValidateRecursivePointerSelf(t *testing.T) {
+	s := treePointer()
+	v := &treeNode{Next: &treeNode{Name: "x"}}
+	require.Contains(t, z.Issues.Flatten(s.Validate(&v)), "Next.Name")
+	v.Next.Name = "leaf"
+	require.Empty(t, s.Validate(&v))
+}

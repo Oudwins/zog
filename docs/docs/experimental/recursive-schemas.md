@@ -35,7 +35,7 @@ var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[Node]) *z.Struc
 
 `self()` carries the `Node` destination through `z.Ptr` and `z.Slice`. Both `nodeSchema.Parse(input, &node)` and `nodeSchema.Validate(&node)` take a `*Node`.
 
-To change the rules for a child, pass an updater to `self`. It receives the concrete schema, so methods like `Strict` are available. Copy it before changing the rules to keep the root unchanged.
+To change the rules for a child, pass an updater to `self`. It receives the concrete schema, so methods like `Strict` are available. A shallow copy is enough to set `Strict` on the child alone. It still shares nested schemas and may share the backing array for rules. Use `Extend` to copy a struct schema before appending tests or transforms.
 
 ```go
 child := self(func(s *z.StructSchema[Node]) *z.StructSchema[Node] {
@@ -85,15 +85,14 @@ The `self` parameter is a function that returns a schema representing the recurs
 
 ### Updating Recursive Schemas
 
-You can modify the recursive schema using updater functions. This is mostly intended to be used to clone a schema and apply additional constraints to it. If you make changes to the schema without cloning it you can land on undefined behavior land. Which maybe means this API should change and clone automatically for you.
+An updater receives the original schema. To change it for a child only, return a separate schema.
 
 ```go
 var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.PointerSchema]) *z.PointerSchema {
     return z.Ptr(z.Struct(z.Shape{
         "value": z.Int().Required(),
         "self": self(func(original *z.PointerSchema) *z.PointerSchema {
-            // Modify the original schema
-            return original
+            return z.Ptr(z.Struct(z.Shape{"value": z.Int().GT(0).Required()}))
         }),
     }))
 })
