@@ -44,16 +44,13 @@ type ZSSSerializeCtx struct {
 	defNames    map[ZSSSerializable]int
 	nextDef     *int
 	currentType reflect.Type
-	// set when a lazy recursive schema is resolved for the first time during this export
-	lazyResolved *bool
 }
 
 func newZSSSerializeCtx() *ZSSSerializeCtx {
 	return &ZSSSerializeCtx{
-		defs:         map[string]*zss.ZSSSchema{},
-		defNames:     map[ZSSSerializable]int{},
-		nextDef:      new(int),
-		lazyResolved: new(bool),
+		defs:     map[string]*zss.ZSSSchema{},
+		defNames: map[ZSSSerializable]int{},
+		nextDef:  new(int),
 	}
 }
 
@@ -83,12 +80,13 @@ func (ctx *ZSSSerializeCtx) refFor(schema ZSSSerializable, typ reflect.Type) *zs
 
 func EXPERIMENTAL_TO_ZSS[T any](s ZSSSerializable) zss.ZSSDocument {
 	for {
+		resolutions := lazyResolutions.Load()
 		ctx := newZSSSerializeCtx()
 		ctx.root = s
 		ctx.currentType = reflect.TypeOf((*T)(nil)).Elem()
 		j := s.toZSS(ctx)
 		// recursive updaters that ran during this pass can mutate schemas (e.g. the root) exported before the update, so export again
-		if *ctx.lazyResolved {
+		if lazyResolutions.Load() != resolutions {
 			continue
 		}
 		return zss.ZSSDocument{

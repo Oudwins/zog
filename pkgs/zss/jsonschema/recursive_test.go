@@ -103,3 +103,21 @@ func TestFromZSSRecursiveRootKeepsUpdaterConstraints(t *testing.T) {
 	require.Error(t, resolved.Validate(instance(t, `{"children":[null]}`)))
 	require.NoError(t, resolved.Validate(instance(t, `{"children":[{"children":[]}]}`)))
 }
+
+func TestFromZSSRecursiveUpdaterResolvedViaGetTypeKeepsConstraints(t *testing.T) {
+	type Node struct {
+		Children []*Node
+	}
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.StructSchema]) *zog.StructSchema {
+		return zog.Struct(zog.Shape{
+			"children": zog.Slice(zog.Ptr(self(func(original *zog.StructSchema) *zog.StructSchema { return original.Strict() }))),
+		})
+	})
+
+	schema, err := zjsonschema.FromZSS(zog.EXPERIMENTAL_TO_ZSS[Node](s), zjsonschema.Options{})
+	require.NoError(t, err)
+	resolved := resolveJSONSchema(t, schema)
+
+	require.Error(t, resolved.Validate(instance(t, `{"children":[{"extra":1}]}`)))
+	require.NoError(t, resolved.Validate(instance(t, `{"children":[{"children":[]}]}`)))
+}
