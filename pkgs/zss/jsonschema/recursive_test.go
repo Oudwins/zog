@@ -85,3 +85,21 @@ func TestFromZSSMultipleRecursiveSchemasValidateNestedData(t *testing.T) {
 	require.Error(t, resolved.Validate(instance(t, `{"a":{"name":"x","nextA":{"name":2}}}`)))
 	require.Error(t, resolved.Validate(instance(t, `{"b":{"count":1,"nextB":{"count":"2"}}}`)))
 }
+
+func TestFromZSSRecursiveRootKeepsUpdaterConstraints(t *testing.T) {
+	type Node struct {
+		Next *Node
+	}
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+		return zog.Ptr(zog.Struct(zog.Shape{
+			"next": self(func(original *zog.PointerSchema) *zog.PointerSchema { return original.NotNil() }),
+		}))
+	})
+
+	schema, err := zjsonschema.FromZSS(zog.EXPERIMENTAL_TO_ZSS[*Node](s), zjsonschema.Options{})
+	require.NoError(t, err)
+	resolved := resolveJSONSchema(t, schema)
+
+	require.Error(t, resolved.Validate(instance(t, `{"next":null}`)))
+	require.NoError(t, resolved.Validate(instance(t, `{"next":{"next":{}}}`)))
+}

@@ -79,9 +79,12 @@ func (ctx *ZSSSerializeCtx) refFor(schema ZSSSerializable, typ reflect.Type) *zs
 }
 
 func EXPERIMENTAL_TO_ZSS[T any](s ZSSSerializable) zss.ZSSDocument {
+	typ := reflect.TypeOf((*T)(nil)).Elem()
+	// resolve lazy recursive schemas first: their updaters can mutate schemas (e.g. the root) that would otherwise be exported before the update
+	s.toZSS(newZSSSerializeCtx().withType(typ))
 	ctx := newZSSSerializeCtx()
 	ctx.root = s
-	ctx.currentType = reflect.TypeOf((*T)(nil)).Elem()
+	ctx.currentType = typ
 	j := s.toZSS(ctx)
 	return zss.ZSSDocument{
 		URI:  zss.ZSS_VERSION_LATEST,
