@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.24.0](https://github.com/Oudwins/zog/compare/v0.23.0...v0.24.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* schema-first HTTP request parsing with zhttp.HttpParser ([#239](https://github.com/Oudwins/zog/issues/239))
+
+### Features
+
+* add Strict() to struct schemas ([#234](https://github.com/Oudwins/zog/issues/234)) ([cab0ce5](https://github.com/Oudwins/zog/commit/cab0ce53883a42e5a70ab61fbf6dd52e29ecdb2a))
+* schema-first HTTP request parsing with zhttp.HttpParser ([#239](https://github.com/Oudwins/zog/issues/239)) ([5534072](https://github.com/Oudwins/zog/commit/5534072a5ebdc7a014cf3c666743e83e1c01fcb1))
+
+
+### Bug Fixes
+
+* coerce boolean values from all integer types ([#237](https://github.com/Oudwins/zog/issues/237)) ([f165674](https://github.com/Oudwins/zog/commit/f16567476deef2aa3646e5fa054d87a9e286ab04))
+
 ## [0.23.0](https://github.com/Oudwins/zog/compare/v0.22.2...v0.23.0) (2026-08-30)
 
 
