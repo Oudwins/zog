@@ -50,10 +50,12 @@ func TestSSGConsumer(t *testing.T) {
 	write("left/item.go", "package model\ntype Item struct{ ID int }")
 	write("right/item.go", "package model\ntype Item struct{ ID int }")
 	write("clash/item.go", "package UserShape\ntype First struct{}\ntype User struct{ ID int }")
+	write("items/item.go", "package string\ntype Item struct{ ID int }")
 	write("models/user.go", `package models
 import (
  l "example.com/app/left"
  r "example.com/app/right"
+ items "example.com/app/items"
 )
 //go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 // User is a user.
@@ -61,6 +63,8 @@ type User struct {
  Name, Email string
  Left l.Item
  Right []*r.Item
+ Item items.Item
+ Manager *User
  hidden int
 }
 `)
@@ -73,7 +77,9 @@ import (
 //go:generate go run github.com/Oudwins/zog/cmd/zog ssg -from ./right -type Item
 //go:generate go run github.com/Oudwins/zog/cmd/zog ssg -from ./clash -type First,User
 var item = z.Struct(ItemShape{ID:z.Int()})
-var user = z.Struct(models.UserShape{Name:z.String(), Right:z.Slice(z.Ptr(item))}).Strict()
+var user = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructSchema[models.User] {
+ return z.Struct(models.UserShape{Name:z.String(), Right:z.Slice(z.Ptr(item)), Manager:z.Ptr(self())}).Strict()
+})
 var _ *z.StructSchema[models.User] = user
 var _ *z.StructSchema[model.Item] = item
 `)
@@ -110,9 +116,14 @@ var _ = models.UserShape{Name:z.Int()}
 var _ = models.UserShape{Right:z.Slice(item)}
 var _ = user.Validate(new(int))
 var _ = user.Parse(nil,new(int))
+var _ = z.EXPERIMENTAL_UNION(user, item)
+var _ = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructSchema[models.User] {
+ _ = self(func(s *z.UnionSchema[models.User]) *z.UnionSchema[models.User] { return s })
+ return user
+})
 `)
 	errors := runGo(true, "test", ".")
-	for _, phrase := range []string{"Nmae", "z.Int()", "z.Slice(item)", "user.Validate", "user.Parse"} {
+	for _, phrase := range []string{"Nmae", "z.Int()", "z.Slice(item)", "user.Validate", "user.Parse", "EXPERIMENTAL_UNION", "argument to self"} {
 		require.Contains(t, errors, phrase)
 	}
 	require.NoError(t, os.Remove(filepath.Join(dir, "bad.go")))

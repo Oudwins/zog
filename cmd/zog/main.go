@@ -173,7 +173,7 @@ func generate(src, dst *packages.Package, names []string, header string) ([]byte
 	}
 	reserve := func(base string) string {
 		alias := base
-		for i := 2; used[alias]; i++ {
+		for i := 2; used[alias] || types.Universe.Lookup(alias) != nil; i++ {
 			alias = base + strconv.Itoa(i)
 		}
 		used[alias] = true
