@@ -10,12 +10,13 @@ import (
 	"strings"
 
 	"github.com/Oudwins/zog"
+	"github.com/Oudwins/zog/conf"
 	"github.com/Oudwins/zog/parsers/zjson"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/zconst"
 )
 
-type ParserFunc = func(r *http.Request) p.DpFactory
+type ParserFunc = func(r *http.Request) (p.DataProvider, *p.ZogIssue)
 
 var (
 	formTag    string = "form"
@@ -36,34 +37,28 @@ var Config = struct {
 		Query         ParserFunc
 		MultipartForm ParserFunc
 	}{
-		JSON: func(r *http.Request) p.DpFactory {
+		JSON: func(r *http.Request) (p.DataProvider, *p.ZogIssue) {
 			return zjson.Decode(r.Body)
 		},
-		Form: func(r *http.Request) p.DpFactory {
-			return func() (p.DataProvider, *p.ZogIssue) {
-				if r.Form == nil { // Check in case user already parsed the form
-					err := r.ParseForm()
-					if err != nil {
-						return nil, &p.ZogIssue{Code: zconst.IssueCodeZHTTPInvalidForm, Err: err}
-					}
+		Form: func(r *http.Request) (p.DataProvider, *p.ZogIssue) {
+			if r.Form == nil { // Check in case user already parsed the form
+				err := r.ParseForm()
+				if err != nil {
+					return nil, &p.ZogIssue{Code: zconst.IssueCodeZHTTPInvalidForm, Err: err}
 				}
-				return form(r.Form, &formTag), nil
 			}
+			return form(r.Form, &formTag), nil
 		},
-		MultipartForm: func(r *http.Request) p.DpFactory {
-			return func() (p.DataProvider, *p.ZogIssue) {
-				if r.MultipartForm == nil {
-					// See this article on why/how to correctly parse multipart form data: https://medium.com/@owlwalks/dont-parse-everything-from-client-multipart-post-golang-9280d23cd4ad
-					return nil, &p.ZogIssue{Code: zconst.IssueCodeZHTTPInvalidMultipartForm, Err: errors.New("You must parse multipart form data before using it with zhttp")}
-				}
-				return form(r.MultipartForm.Value, &formTag), nil
+		MultipartForm: func(r *http.Request) (p.DataProvider, *p.ZogIssue) {
+			if r.MultipartForm == nil {
+				// See this article on why/how to correctly parse multipart form data: https://medium.com/@owlwalks/dont-parse-everything-from-client-multipart-post-golang-9280d23cd4ad
+				return nil, &p.ZogIssue{Code: zconst.IssueCodeZHTTPInvalidMultipartForm, Err: errors.New("You must parse multipart form data before using it with zhttp")}
 			}
+			return form(r.MultipartForm.Value, &formTag), nil
 		},
-		Query: func(r *http.Request) p.DpFactory {
-			return func() (p.DataProvider, *p.ZogIssue) {
-				// This handles generic GET request from browser. We treat it as url.Values
-				return form(r.URL.Query(), &queryParam), nil
-			}
+		Query: func(r *http.Request) (p.DataProvider, *p.ZogIssue) {
+			// This handles generic GET request from browser. We treat it as url.Values
+			return form(r.URL.Query(), &queryParam), nil
 		},
 	},
 }
@@ -113,10 +108,8 @@ func (u urlDataProvider) Keys() iter.Seq[string] {
 }
 
 // Parses JSON, Form & Query data from request based on Content-Type header
-// Usage:
-// schema.Parse(zhttp.Request(r), &dest)
 // WARNING: FOR JSON PARSING DOES NOT SUPPORT JSON ARRAYS OR PRIMITIVES
-func Request(r *http.Request) p.DpFactory {
+func request(r *http.Request) (p.DataProvider, *p.ZogIssue) {
 	switch r.Method {
 	case "GET":
 		return Config.Parsers.Query(r)
@@ -146,27 +139,38 @@ func form(data url.Values, tag *string) p.DataProvider {
 // 	return form(data)
 // }
 
+// Any zog schema that can parse into a destination, i.e z.Struct(), z.Ptr(z.Struct())...
 type Parsable interface {
-	Parse(data any, dest any, options ...zog.ExecOption) p.ZogIssueList
+	Parse(data any, dest any, options ...zog.ExecOption) zog.ZogIssueList
 }
 
 type HttpParserSchema struct {
 	s Parsable
 }
 
+// Wraps a schema so it can parse an *http.Request
+// Usage:
+// zhttp.HttpParser(schema).Parse(r, &dest)
 func HttpParser(s Parsable) *HttpParserSchema {
 	return &HttpParserSchema{s}
 }
 
-func (h *HttpParserSchema) Parse(r *http.Request, dest any, options ...zog.ExecOption) p.ZogIssueList {
-	fn := Request(r)
-	data, err := fn()
-	if err != nil {
-		// TODO
-		// This needs a bit more thought because we need to support exec options that manipulate how issues are created for example
-		// We are not formatting the response here
-		return p.ZogIssueList{p.NewZogIssue().SetCode(zconst.IssueCodeInvalidJSON).SetError(err).SetValue(data)}
+// Parses JSON, Form & Query data from the request based on the Content-Type header and then parses it into dest with the wrapped schema.
+// If the request data cannot be parsed, a single root issue is returned and the schema is not run.
+func (h *HttpParserSchema) Parse(r *http.Request, dest any, options ...zog.ExecOption) zog.ZogIssueList {
+	data, issue := request(r)
+	if issue == nil {
+		return h.s.Parse(data, dest, options...)
 	}
 
-	return h.s.Parse(data, dest, options...)
+	errs := p.NewErrsList()
+	defer errs.Free()
+	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
+	defer ctx.Free()
+	for _, opt := range options {
+		opt(ctx)
+	}
+	// zhttp issue messages are defined for the struct type since request data is always an object
+	ctx.AddIssue(issue.SetDType(zconst.TypeStruct))
+	return errs.List
 }

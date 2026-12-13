@@ -189,7 +189,7 @@ var createUserSchema = z.Struct(z.Shape{
 
 func handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	var user User
-	errs := createUserSchema.Parse(zhttp.Request(r), &user)
+	errs := zhttp.HttpParser(createUserSchema).Parse(r, &user)
 	_ = errs
 }
 ```

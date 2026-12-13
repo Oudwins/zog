@@ -36,21 +36,19 @@ var (
   - struct schema -> hey this valid input
   - "string is not an object"
 */
-func Decode(r io.Reader) p.DpFactory {
-	return func() (p.DataProvider, *p.ZogIssue) {
-		closer, ok := r.(io.Closer)
-		if ok {
-			defer closer.Close()
-		}
-		var m map[string]any
-		decod := json.NewDecoder(r)
-		err := decod.Decode(&m)
-		if err != nil {
-			return nil, &p.ZogIssue{Code: zconst.IssueCodeInvalidJSON, Err: err}
-		}
-		if m == nil {
-			return nil, &p.ZogIssue{Code: zconst.IssueCodeInvalidJSON, Err: errors.New("nill json body")}
-		}
-		return p.NewMapDataProvider(m, &jsonTag), nil
+func Decode(r io.Reader) (p.DataProvider, *p.ZogIssue) {
+	closer, ok := r.(io.Closer)
+	if ok {
+		defer closer.Close()
 	}
+	var m map[string]any
+	decod := json.NewDecoder(r)
+	err := decod.Decode(&m)
+	if err != nil {
+		return nil, &p.ZogIssue{Code: zconst.IssueCodeInvalidJSON, Err: err}
+	}
+	if m == nil {
+		return nil, &p.ZogIssue{Code: zconst.IssueCodeInvalidJSON, Err: errors.New("nill json body")}
+	}
+	return p.NewMapDataProvider(m, &jsonTag), nil
 }

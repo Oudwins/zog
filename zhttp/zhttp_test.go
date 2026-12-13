@@ -44,8 +44,7 @@ func TestRequest(t *testing.T) {
 	})
 	u := User{}
 
-	dp := Request(req)
-	errs := schema.Parse(dp, &u)
+	errs := HttpParser(schema).Parse(req, &u)
 
 	assert.Equal(t, "john@doe.com", u.Email)
 	assert.Equal(t, "JohnDoe", u.Name)
@@ -89,9 +88,7 @@ func TestRequestParams(t *testing.T) {
 		"q": z.String().Required(),
 	})
 	u := User{}
-	dp := Request(req)
-	assert.Nil(t, err)
-	errs := schema.Parse(dp, &u)
+	errs := HttpParser(schema).Parse(req, &u)
 
 	assert.Equal(t, "john@doe.com", u.Email)
 	assert.Equal(t, "JohnDoe", u.Name)
@@ -137,9 +134,7 @@ func TestRequestParamsOnJsonContentType(t *testing.T) {
 		"q": z.String().Required(),
 	})
 	u := User{}
-	dp := Request(req)
-	assert.Nil(t, err)
-	errs := schema.Parse(dp, &u)
+	errs := HttpParser(schema).Parse(req, &u)
 
 	assert.Equal(t, "john@doe.com", u.Email)
 	assert.Equal(t, "JohnDoe", u.Name)
@@ -194,9 +189,7 @@ func TestRequestParamsOnDeleteMethodWithJsonContentType(t *testing.T) {
 		"q": z.String().Required(),
 	})
 	u := User{}
-	dp := Request(req)
-	assert.Nil(t, err)
-	errs := schema.Parse(dp, &u)
+	errs := HttpParser(schema).Parse(req, &u)
 
 	assert.Equal(t, "john@doe.com", u.Email)
 	assert.Equal(t, "JohnDoe", u.Name)
@@ -248,7 +241,7 @@ func TestRequestMissingFieldUsesTaggedIssuePath(t *testing.T) {
 				tt.schemaKey: z.String().Required(),
 			})
 			var person Person
-			errs := schema.Parse(Request(req), &person)
+			errs := HttpParser(schema).Parse(req, &person)
 			if assert.NotEmpty(t, errs) {
 				assert.Equal(t, []string{tt.expectedPath}, errs[0].Path)
 			}
@@ -307,8 +300,7 @@ func TestRequestContentTypeJSON(t *testing.T) {
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(jsonBody))
 	req.Header.Set("Content-Type", "application/json")
 
-	dpFactory := Request(req)
-	dp, err := dpFactory()
+	dp, err := request(req)
 	assert.Nil(t, err)
 	assert.Equal(t, "John", dp.Get("name"))
 	assert.Equal(t, float64(30), dp.Get("age"))
@@ -319,8 +311,7 @@ func TestRequestContentTypeForm(t *testing.T) {
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(formData))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
-	dpFactory := Request(req)
-	dp, err := dpFactory()
+	dp, err := request(req)
 
 	assert.Nil(t, err)
 	assert.Equal(t, "John", dp.Get("name"))
@@ -330,8 +321,7 @@ func TestRequestContentTypeForm(t *testing.T) {
 func TestRequestContentTypeDefault(t *testing.T) {
 	req, _ := http.NewRequest("GET", "/test?name=John&age=30", nil)
 
-	dpFactory := Request(req)
-	dp, err := dpFactory()
+	dp, err := request(req)
 
 	assert.Nil(t, err)
 	assert.Equal(t, "John", dp.Get("name"))
@@ -343,7 +333,7 @@ func TestParseJsonValid(t *testing.T) {
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(jsonData))
 	req.Header.Set("Content-Type", "application/json")
 
-	dp, err := Config.Parsers.JSON(req)()
+	dp, err := Config.Parsers.JSON(req)
 	assert.Nil(t, err)
 	assert.Equal(t, "John", dp.Get("name"))
 	assert.Equal(t, float64(30), dp.Get("age"))
@@ -354,7 +344,7 @@ func TestParseJsonWithComplexContentType(t *testing.T) {
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(jsonData))
 	req.Header.Set("Content-Type", "application/json; charset=utf-8")
 
-	dp, err := Config.Parsers.JSON(req)()
+	dp, err := Config.Parsers.JSON(req)
 	assert.Nil(t, err)
 	assert.Equal(t, "John", dp.Get("name"))
 	assert.Equal(t, float64(30), dp.Get("age"))
@@ -365,7 +355,7 @@ func TestParseJsonInvalid(t *testing.T) {
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(invalidJSON))
 	req.Header.Set("Content-Type", "application/json")
 
-	dp, err := Config.Parsers.JSON(req)()
+	dp, err := Config.Parsers.JSON(req)
 
 	assert.Error(t, err)
 	assert.Nil(t, dp)
@@ -377,7 +367,7 @@ func TestParseJsonWithNilValue(t *testing.T) {
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(jsonData))
 	req.Header.Set("Content-Type", "application/json")
 
-	dp, err := Config.Parsers.JSON(req)()
+	dp, err := Config.Parsers.JSON(req)
 	assert.NotNil(t, err)
 	assert.Nil(t, dp)
 }
@@ -387,7 +377,7 @@ func TestParseJsonWithEmptyObject(t *testing.T) {
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(jsonData))
 	req.Header.Set("Content-Type", "application/json")
 
-	_, err := Config.Parsers.JSON(req)()
+	_, err := Config.Parsers.JSON(req)
 	assert.Nil(t, err)
 }
 
@@ -438,7 +428,7 @@ func TestTopLevelOptionalStruct(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 
 	user := &User{}
-	errs := schema.Parse(Request(req), &user)
+	errs := HttpParser(schema).Parse(req, &user)
 	assert.Nil(t, errs)
 }
 
@@ -473,7 +463,7 @@ func TestOptionalEmailQueryParams(t *testing.T) {
 
 	var d Data
 
-	errs := schema.Parse(Request(req), &d)
+	errs := HttpParser(schema).Parse(req, &d)
 	assert.Nil(t, errs)
 }
 
@@ -488,7 +478,7 @@ func TestOptionalEmailFormData(t *testing.T) {
 
 	var d Data
 
-	errs := schema.Parse(Request(req), &d)
+	errs := HttpParser(schema).Parse(req, &d)
 	assert.Nil(t, errs)
 }
 
@@ -504,7 +494,7 @@ func TestOptionalEmailJSON(t *testing.T) {
 
 	var d Data
 
-	errs := schema.Parse(Request(req), &d)
+	errs := HttpParser(schema).Parse(req, &d)
 	assert.Nil(t, errs)
 }
 
@@ -547,10 +537,61 @@ func TestRequestStrictRejectsUnknownQueryParams(t *testing.T) {
 	}
 	var q Query
 
-	errs := schema.Parse(Request(req), &q)
+	errs := HttpParser(schema).Parse(req, &q)
 
 	assert.Equal(t, map[string][]string{
 		zconst.ISSUE_KEY_ROOT: {"unrecognized keys: [extra]"},
 	}, z.Issues.Flatten(errs))
 	assert.Equal(t, "a", q.Name)
+}
+
+func TestHttpParserRequestParseIssues(t *testing.T) {
+	tests := []struct {
+		name        string
+		body        string
+		contentType string
+		code        zconst.ZogIssueCode
+		message     string
+	}{
+		{name: "invalid json", body: `{"name":`, contentType: "application/json", code: zconst.IssueCodeInvalidJSON, message: "invalid json body"},
+		{name: "invalid form", body: "name=%zz", contentType: "application/x-www-form-urlencoded", code: zconst.IssueCodeZHTTPInvalidForm, message: "invalid form data"},
+		{name: "unparsed multipart form", body: "", contentType: "multipart/form-data", code: zconst.IssueCodeZHTTPInvalidMultipartForm},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req, err := http.NewRequest("POST", "/test", strings.NewReader(tt.body))
+			if !assert.NoError(t, err) {
+				return
+			}
+			req.Header.Set("Content-Type", tt.contentType)
+
+			var d Data
+			errs := HttpParser(schema).Parse(req, &d)
+			if assert.Len(t, errs, 1) {
+				assert.Equal(t, tt.code, errs[0].Code)
+				assert.Nil(t, errs[0].Path)
+				assert.Error(t, errs[0].Err)
+				if tt.message != "" {
+					assert.Equal(t, tt.message, errs[0].Message)
+				}
+			}
+		})
+	}
+}
+
+func TestHttpParserRequestParseIssueUsesExecOptions(t *testing.T) {
+	req, _ := http.NewRequest("POST", "/test", strings.NewReader(`{"name":`))
+	req.Header.Set("Content-Type", "application/json")
+
+	var d Data
+	errs := HttpParser(schema).Parse(req, &d,
+		z.WithCtxValue("msg", "custom"),
+		z.WithIssueFormatter(func(e *z.ZogIssue, ctx z.Ctx) {
+			e.SetMessage(ctx.Get("msg").(string) + ":" + e.Code)
+		}),
+	)
+	assert.Equal(t, map[string][]string{
+		zconst.ISSUE_KEY_ROOT: {"custom:" + zconst.IssueCodeInvalidJSON},
+	}, z.Issues.Flatten(errs))
 }

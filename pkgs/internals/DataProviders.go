@@ -27,8 +27,6 @@ func GetKeyFromField(field reflect.StructField, fallback string, tag *string) st
 	return fallback
 }
 
-type DpFactory = func() (DataProvider, *ZogIssue)
-
 // This is used for parsing structs & maps
 type DataProvider interface {
 	Get(key string) any

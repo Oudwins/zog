@@ -14,14 +14,14 @@ So before reporting an issue please check these common mistakes:
 
 ```go
 payload := models.UserPayload{}
-errMap := models.UserSchema.Parse(zhttp.Request(c.Request), payload) // ❌ Incorrect: note how the "payload" is not being passed as a pointer, you must pass `&payload` as the pointer to `payload`
+errMap := zhttp.HttpParser(models.UserSchema).Parse(c.Request, payload) // ❌ Incorrect: note how the "payload" is not being passed as a pointer, you must pass `&payload` as the pointer to `payload`
 ```
 
 #### ✅ Correct usage
 
 ```go
 payload := models.UserPayload{}
-errMap := models.UserSchema.Parse(zhttp.Request(c.Request), &payload) // ✅ Correct: passing the pointer to `payload`
+errMap := zhttp.HttpParser(models.UserSchema).Parse(c.Request, &payload) // ✅ Correct: passing the pointer to `payload`
 ```
 
 ### 2. ❌ Not defining your schema properly

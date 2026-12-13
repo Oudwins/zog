@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # zjson
 
-A very small package for using Zog schemas to parse json into structs. It exports a single function `Decode` which takes in an `io.Reader` or an `io.ReaderCloser` and returns the necessary structures for Zog to parse the json into a struct. This package is used by the `zhttp` package.
+A very small package for using Zog schemas to parse json into structs. It exports a single function `Decode` which takes in an `io.Reader` or an `io.ReaderCloser` and returns a data provider Zog can parse into a struct, or a `ZogIssue` if the json is invalid. This package is used by the `zhttp` package.
 
 ```go
 import (
@@ -25,7 +25,11 @@ type User struct {
 
 func ParseJson(json []byte) {
 	var user User
-	errs := userSchema.Parse(zjson.Decode(bytes.NewReader(json)), &user)
+	data, issue := zjson.Decode(bytes.NewReader(json))
+	if issue != nil {
+		// handle invalid json
+	}
+	errs := userSchema.Parse(data, &user)
 
 	if errs != nil {
 		// handle errors
@@ -40,4 +44,4 @@ func ParseJson(json []byte) {
 
 ## Behaviour on unmarshal errors
 
-If the json is not valid, a top-level `ZogIssue` will be generated with the `IssueCodeInvalidJSON` issue code and the schema will not be run.
+If the json is not valid, `Decode` returns a `ZogIssue` with the `IssueCodeInvalidJSON` issue code and the original error in its `Err` field. Since the schema has not run yet, the issue has no message. If you want issues for invalid json formatted like any other issue, use the [zhttp package](https://zog.dev/packages/zhttp).
