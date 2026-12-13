@@ -92,7 +92,7 @@ func TestFromZSSRecursiveRootKeepsUpdaterConstraints(t *testing.T) {
 	}
 	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
-			"children": zog.Slice(self(func(original *zog.PointerSchema) *zog.PointerSchema { return original.NotNil() })),
+			"children": zog.Slice(self(func(original *zog.PointerSchema) *zog.PointerSchema { c := *original; return c.NotNil() })),
 		}))
 	})
 
@@ -110,7 +110,7 @@ func TestFromZSSRecursiveUpdaterResolvedViaGetTypeKeepsConstraints(t *testing.T)
 	}
 	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.StructSchema]) *zog.StructSchema {
 		return zog.Struct(zog.Shape{
-			"children": zog.Slice(zog.Ptr(self(func(original *zog.StructSchema) *zog.StructSchema { return original.Strict() }))),
+			"children": zog.Slice(zog.Ptr(self(func(original *zog.StructSchema) *zog.StructSchema { c := *original; return c.Strict() }))),
 		})
 	})
 
