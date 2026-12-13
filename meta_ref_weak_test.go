@@ -45,3 +45,11 @@ func TestDroppedMetaRegistryWithIDCanBeCollected(t *testing.T) {
 		return registry.Value() == nil
 	}, 5*time.Second, 10*time.Millisecond)
 }
+
+var packageLevelMetaRegistry DefaultZogMetaRegistry
+
+func TestPackageLevelMetaRegistry(t *testing.T) {
+	schema := String()
+	packageLevelMetaRegistry.Add(schema, SchemaMetadata{"a": 1})
+	require.Equal(t, SchemaMetadata{"a": 1}, packageLevelMetaRegistry.Get(schema))
+}
