@@ -40,6 +40,13 @@ schema.Parse(map[string]any{"name": "zog"}, &User{}) // this will panic even if 
 schema.Validate(&User2{})                            // This will panic because the structure does not match the schema
 ```
 
+Schema metadata ids are also checked when they are set. Zog panics if a `zconst.MetaKeyID` value is not a string, or if the id already belongs to another schema in the same registry:
+
+```go
+z.String().Meta(zconst.MetaKeyID, "email")
+z.String().Meta(zconst.MetaKeyID, "email") // panics: "email" is already registered to another schema
+```
+
 ### Type Cast Errors
 
 There are multiple ways in which a type cast error can occur. For example:
