@@ -32,6 +32,16 @@ A ZSS document consists of:
   - `Key` / `Value`: Map key and value schemas
   - `GoTypes`: Go type metadata (when exhaustive metadata is enabled)
   - `Required`, `DefaultValue`, `CatchValue`: Schema constraints and defaults
+  - `Ref`: A reference to another schema in the document (see [Recursive schemas](#recursive-schemas))
+
+### Recursive schemas
+
+[Recursive schemas](./recursive-schemas.md) are serialized with references instead of being expanded forever:
+
+- A reference back to the root schema is `{"$ref": "#/root"}`.
+- Any other recursive schema is stored once in the document's `$defs` and referenced as `{"$ref": "#/$defs/schema1"}`, `#/$defs/schema2`, and so on. Numbering is stable between runs.
+
+When converted to JSON Schema, `#/root` becomes `#` (the JSON Schema document root) and `$defs` references are kept as they are.
 
 ## Usage
 
