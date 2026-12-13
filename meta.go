@@ -4,6 +4,7 @@ package zog
 
 import (
 	"maps"
+	"runtime"
 	"sync"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
@@ -33,7 +34,8 @@ func NewMetaRegistry() ZogMetaRegistry {
 	return &DefaultZogMetaRegistry{}
 }
 
-// DefaultZogMetaRegistry is safe for concurrent use. On Go 1.24+ it does not keep schemas alive, unless they are registered with an id.
+// DefaultZogMetaRegistry is safe for concurrent use. On Go 1.24+ it does not keep schemas alive, unless they are registered with an id
+// or referenced from metadata values in the same registry.
 type DefaultZogMetaRegistry struct {
 	m   map[any]SchemaMetadata
 	ids map[string]ZogSchema
@@ -74,7 +76,7 @@ func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
 	if !ok {
 		current = SchemaMetadata{}
 		r.m[ref.key] = current
-		ref.onCollect(r.collect)
+		ref.onCollect(r.collector())
 	}
 	if hasID {
 		if old, ok := current[zconst.MetaKeyID].(string); ok {
@@ -98,6 +100,7 @@ func (r *DefaultZogMetaRegistry) Get(s ZogSchema) SchemaMetadata {
 	key := metaRefFor(s).key
 	r.mux.RLock()
 	defer r.mux.RUnlock()
+	defer runtime.KeepAlive(s)
 	return maps.Clone(r.m[key])
 }
 
@@ -105,6 +108,7 @@ func (r *DefaultZogMetaRegistry) Has(s ZogSchema) bool {
 	key := metaRefFor(s).key
 	r.mux.RLock()
 	defer r.mux.RUnlock()
+	defer runtime.KeepAlive(s)
 	_, ok := r.m[key]
 	return ok
 }

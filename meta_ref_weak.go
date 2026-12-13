@@ -16,3 +16,13 @@ func newSchemaMetaRef[T any](s *T) schemaMetaRef {
 		},
 	}
 }
+
+// collector holds the registry weakly, so a pending cleanup does not keep the registry (and the schemas in its id map) alive.
+func (r *DefaultZogMetaRegistry) collector() func(key any) {
+	registry := weak.Make(r)
+	return func(key any) {
+		if r := registry.Value(); r != nil {
+			r.collect(key)
+		}
+	}
+}
