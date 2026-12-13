@@ -139,30 +139,20 @@ func form(data url.Values, tag *string) p.DataProvider {
 // 	return form(data)
 // }
 
-// Any zog schema that can parse into a destination, i.e z.Struct(), z.Ptr(z.Struct())...
-type Parsable interface {
-	Parse(data any, dest any, options ...zog.ExecOption) zog.ZogIssueList
-}
-
 type HttpParserSchema struct {
-	s Parsable
+	s zog.ZogSchema
 }
 
 // Wraps a schema so it can parse an *http.Request
 // Usage:
 // zhttp.HttpParser(schema).Parse(r, &dest)
-func HttpParser(s Parsable) *HttpParserSchema {
+func HttpParser(s zog.ZogSchema) *HttpParserSchema {
 	return &HttpParserSchema{s}
 }
 
 // Parses JSON, Form & Query data from the request based on the Content-Type header and then parses it into dest with the wrapped schema.
 // If the request data cannot be parsed, a single root issue is returned and the schema is not run.
 func (h *HttpParserSchema) Parse(r *http.Request, dest any, options ...zog.ExecOption) zog.ZogIssueList {
-	data, issue := request(r)
-	if issue == nil {
-		return h.s.Parse(data, dest, options...)
-	}
-
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -170,7 +160,19 @@ func (h *HttpParserSchema) Parse(r *http.Request, dest any, options ...zog.ExecO
 	for _, opt := range options {
 		opt(ctx)
 	}
-	// zhttp issue messages are defined for the struct type since request data is always an object
-	ctx.AddIssue(issue.SetDType(zconst.TypeStruct))
+	u := zog.EXPERIMENTAL_UNWRAP(h.s)
+	defer u.Free()
+
+	data, issue := request(r)
+	if issue != nil {
+		ctx.AddIssue(issue.SetDType(u.GetType()))
+		return errs.List
+	}
+
+	path := p.NewPathBuilder()
+	defer path.Free()
+	sctx := ctx.NewSchemaCtx(data, dest, path, u.GetType())
+	defer sctx.Free()
+	u.Process(sctx)
 	return errs.List
 }

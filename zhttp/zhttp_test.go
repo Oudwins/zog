@@ -595,3 +595,15 @@ func TestHttpParserRequestParseIssueUsesExecOptions(t *testing.T) {
 		zconst.ISSUE_KEY_ROOT: {"custom:" + zconst.IssueCodeInvalidJSON},
 	}, z.Issues.Flatten(errs))
 }
+
+func TestHttpParserRequestParseIssueUsesWrappedSchemaType(t *testing.T) {
+	req, _ := http.NewRequest("POST", "/test", strings.NewReader(`{"name":`))
+	req.Header.Set("Content-Type", "application/json")
+
+	var d *Data
+	errs := HttpParser(z.Ptr(schema)).Parse(req, &d)
+	if assert.Len(t, errs, 1) {
+		assert.Equal(t, zconst.TypeStruct, errs[0].Dtype)
+		assert.Equal(t, "invalid json body", errs[0].Message)
+	}
+}
