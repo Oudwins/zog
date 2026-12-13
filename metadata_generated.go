@@ -290,6 +290,28 @@ func (s *TimeSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *T
 	return s
 }
 
+func (s *UnionSchema) Meta(k zconst.ZogMetaKey, v any) *UnionSchema {
+	GlobalMetaRegistry.Set(s, k, v)
+	return s
+}
+
+func (s *UnionSchema) MetaFunc(f func() SchemaMetadata) *UnionSchema {
+	m := f()
+	GlobalMetaRegistry.SetCopy(s, m)
+	return s
+}
+
+func (s *UnionSchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *UnionSchema {
+	r.Set(s, k, v)
+	return s
+}
+
+func (s *UnionSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *UnionSchema {
+	r, m := f()
+	r.SetCopy(s, m)
+	return s
+}
+
 func (s *lazySchema) Meta(k zconst.ZogMetaKey, v any) *lazySchema {
 	GlobalMetaRegistry.Set(s, k, v)
 	return s
