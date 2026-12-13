@@ -5,331 +5,631 @@ package zog
 import "github.com/Oudwins/zog/zconst"
 
 func (s *AnySchema) Meta(k zconst.ZogMetaKey, v any) *AnySchema {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *AnySchema) MetaFunc(f func() SchemaMetadata) *AnySchema {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *AnySchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *AnySchema {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *AnySchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *AnySchema {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *AnySchema) Describe(description string) *AnySchema {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *AnySchema) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *AnySchema) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *AnySchema) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *BoolSchema[T]) Meta(k zconst.ZogMetaKey, v any) *BoolSchema[T] {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *BoolSchema[T]) MetaFunc(f func() SchemaMetadata) *BoolSchema[T] {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *BoolSchema[T]) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *BoolSchema[T] {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *BoolSchema[T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *BoolSchema[T] {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *BoolSchema[T]) Describe(description string) *BoolSchema[T] {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *BoolSchema[T]) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *BoolSchema[T]) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *BoolSchema[T]) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *BoxedSchema[B, T]) Meta(k zconst.ZogMetaKey, v any) *BoxedSchema[B, T] {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *BoxedSchema[B, T]) MetaFunc(f func() SchemaMetadata) *BoxedSchema[B, T] {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *BoxedSchema[B, T]) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *BoxedSchema[B, T] {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *BoxedSchema[B, T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *BoxedSchema[B, T] {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *BoxedSchema[B, T]) Describe(description string) *BoxedSchema[B, T] {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *BoxedSchema[B, T]) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *BoxedSchema[B, T]) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *BoxedSchema[B, T]) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *CustomSchema) Meta(k zconst.ZogMetaKey, v any) *CustomSchema {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *CustomSchema) MetaFunc(f func() SchemaMetadata) *CustomSchema {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *CustomSchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *CustomSchema {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *CustomSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *CustomSchema {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *CustomSchema) Describe(description string) *CustomSchema {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *CustomSchema) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *CustomSchema) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *CustomSchema) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *Custom[T]) Meta(k zconst.ZogMetaKey, v any) *Custom[T] {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *Custom[T]) MetaFunc(f func() SchemaMetadata) *Custom[T] {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *Custom[T]) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *Custom[T] {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *Custom[T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *Custom[T] {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *Custom[T]) Describe(description string) *Custom[T] {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *Custom[T]) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *Custom[T]) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *Custom[T]) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *MapSchema[K, V]) Meta(k zconst.ZogMetaKey, v any) *MapSchema[K, V] {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *MapSchema[K, V]) MetaFunc(f func() SchemaMetadata) *MapSchema[K, V] {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *MapSchema[K, V]) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *MapSchema[K, V] {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *MapSchema[K, V]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *MapSchema[K, V] {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *MapSchema[K, V]) Describe(description string) *MapSchema[K, V] {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *MapSchema[K, V]) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *MapSchema[K, V]) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *MapSchema[K, V]) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *NumberSchema[T]) Meta(k zconst.ZogMetaKey, v any) *NumberSchema[T] {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *NumberSchema[T]) MetaFunc(f func() SchemaMetadata) *NumberSchema[T] {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *NumberSchema[T]) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *NumberSchema[T] {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *NumberSchema[T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *NumberSchema[T] {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *NumberSchema[T]) Describe(description string) *NumberSchema[T] {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *NumberSchema[T]) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *NumberSchema[T]) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *NumberSchema[T]) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *PointerSchema) Meta(k zconst.ZogMetaKey, v any) *PointerSchema {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *PointerSchema) MetaFunc(f func() SchemaMetadata) *PointerSchema {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *PointerSchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *PointerSchema {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *PointerSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *PointerSchema {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *PointerSchema) Describe(description string) *PointerSchema {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *PointerSchema) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *PointerSchema) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *PointerSchema) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *PreprocessSchema[F, T]) Meta(k zconst.ZogMetaKey, v any) *PreprocessSchema[F, T] {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *PreprocessSchema[F, T]) MetaFunc(f func() SchemaMetadata) *PreprocessSchema[F, T] {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *PreprocessSchema[F, T]) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *PreprocessSchema[F, T] {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *PreprocessSchema[F, T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *PreprocessSchema[F, T] {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *PreprocessSchema[F, T]) Describe(description string) *PreprocessSchema[F, T] {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *PreprocessSchema[F, T]) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *PreprocessSchema[F, T]) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *PreprocessSchema[F, T]) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *SliceSchema) Meta(k zconst.ZogMetaKey, v any) *SliceSchema {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *SliceSchema) MetaFunc(f func() SchemaMetadata) *SliceSchema {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *SliceSchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *SliceSchema {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *SliceSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *SliceSchema {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *SliceSchema) Describe(description string) *SliceSchema {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *SliceSchema) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *SliceSchema) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *SliceSchema) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *StringSchema[T]) Meta(k zconst.ZogMetaKey, v any) *StringSchema[T] {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *StringSchema[T]) MetaFunc(f func() SchemaMetadata) *StringSchema[T] {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *StringSchema[T]) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *StringSchema[T] {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *StringSchema[T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *StringSchema[T] {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *StringSchema[T]) Describe(description string) *StringSchema[T] {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *StringSchema[T]) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *StringSchema[T]) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *StringSchema[T]) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *StructSchema) Meta(k zconst.ZogMetaKey, v any) *StructSchema {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *StructSchema) MetaFunc(f func() SchemaMetadata) *StructSchema {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *StructSchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *StructSchema {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *StructSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *StructSchema {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *StructSchema) Describe(description string) *StructSchema {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *StructSchema) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *StructSchema) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *StructSchema) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *TimeSchema) Meta(k zconst.ZogMetaKey, v any) *TimeSchema {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *TimeSchema) MetaFunc(f func() SchemaMetadata) *TimeSchema {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *TimeSchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *TimeSchema {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *TimeSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *TimeSchema {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *TimeSchema) Describe(description string) *TimeSchema {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *TimeSchema) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *TimeSchema) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *TimeSchema) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *UnionSchema) Meta(k zconst.ZogMetaKey, v any) *UnionSchema {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *UnionSchema) MetaFunc(f func() SchemaMetadata) *UnionSchema {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *UnionSchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *UnionSchema {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *UnionSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *UnionSchema {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
 }
 
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *UnionSchema) Describe(description string) *UnionSchema {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *UnionSchema) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *UnionSchema) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *UnionSchema) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
+}
+
 func (s *lazySchema) Meta(k zconst.ZogMetaKey, v any) *lazySchema {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *lazySchema) MetaFunc(f func() SchemaMetadata) *lazySchema {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *lazySchema) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *lazySchema {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *lazySchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *lazySchema {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
+}
+
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *lazySchema) Describe(description string) *lazySchema {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *lazySchema) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *lazySchema) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *lazySchema) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
 }

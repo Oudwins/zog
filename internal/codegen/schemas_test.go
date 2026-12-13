@@ -56,7 +56,12 @@ type Promoted struct{ ZogSchema }
 		t.Fatal(err)
 	}
 
-	schemas, err := ZogSchemas(dir)
+	stale := "package zog\n\nfunc (*Valid) stale() { missing() }\n"
+	if err := os.WriteFile(filepath.Join(dir, "generated.go"), []byte(stale), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	schemas, err := ZogSchemas(dir, "generated.go")
 	if err != nil {
 		t.Fatal(err)
 	}
