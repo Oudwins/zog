@@ -19,6 +19,15 @@ schema.Catch(value)      // sets catch value for field
 schema.CatchFunc(fn)     // sets catch value for field using a function
 schema.Transform(func(valPtr *T or any, ctx z.Ctx) (any, error)) // adds a transformation function to the schema. This is useful for things like trimming strings, etc.
 
+// METADATA METHODS (see Advanced > Metadata)
+schema.Meta(key, value)        // sets a metadata key in z.GlobalMetaRegistry
+schema.MetaFunc(fn)            // merges the metadata returned by fn into z.GlobalMetaRegistry
+schema.Describe(description)   // sets the description in z.GlobalMetaRegistry
+schema.Description()           // returns the description from z.GlobalMetaRegistry
+schema.GetMeta()               // returns a copy of the metadata from z.GlobalMetaRegistry
+schema.Registry(r, key, value) // sets a metadata key in registry r
+schema.RegistryFunc(fn)        // fn returns a registry and the metadata to merge into it
+
 // VALIDATION METHODS
 schema.Parse(data, destPtr) // parses the data into the destination
 schema.Validate(dataPtr)    // validates the data structure directly. This is a pointer to a struct, slice, string, int, etc...
