@@ -4,6 +4,9 @@ import "fmt"
 
 const (
 	PanicTypeCastCoercer = "Zog Panic: Type Cast Error\n Current context: %s\n Expected coercer return value to correspond with type defined in schema. But it does not. Expected type: *%T, got: %T\nFor more information see: https://zog.dev/panics#type-cast-errors"
+	PanicMetaIDType      = "Zog Panic: Schema Definition Error\n Schema metadata id must be a string, got: %T\nFor more information see: https://zog.dev/panics#schema-definition-errors"
+	PanicMetaDuplicateID = "Zog Panic: Schema Definition Error\n Schema metadata id %q is already registered to another schema in this registry\nFor more information see: https://zog.dev/panics#schema-definition-errors"
+	PanicMetaUnsupportedSchema = "Zog Panic: Schema Definition Error\n Schema metadata is only supported on zog schema types, got: %T. If your type embeds a zog schema, register the embedded schema instead\nFor more information see: https://zog.dev/panics#schema-definition-errors"
 )
 
 func Panicf(format string, args ...any) {

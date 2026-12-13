@@ -8,7 +8,7 @@ test-cover:
 	@CGO_ENABLED=1 gotestsum -- -race -covermode=atomic -coverprofile="profile.cov" ./... && go tool cover -func=profile.cov | grep -v "100.0%"
 
 lint:
-	@go run github.com/golangci/golangci-lint/cmd/golangci-lint@v1.63.4 run
+	@go run github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8 run
 
 docs-install:
 	cd ./docs && npm i
@@ -17,4 +17,8 @@ docs-dev:
 
 .PHONY: schema-gen
 schema-gen:
-	go run ./cmd/zssschema-gen/main.go -version "$(VERSION)"
+	go run ./cmd/gen/zssschema -version "$(VERSION)"
+
+.PHONY: metadata-gen
+metadata-gen:
+	go generate meta.go
