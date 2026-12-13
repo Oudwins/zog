@@ -28,6 +28,7 @@ func ParseJson(json []byte) {
 	data, issue := zjson.Decode(bytes.NewReader(json))
 	if issue != nil {
 		// handle invalid json
+		return
 	}
 	errs := userSchema.Parse(data, &user)
 
