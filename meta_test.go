@@ -94,28 +94,125 @@ func TestDefaultZogMetaRegistryConcurrentUse(t *testing.T) {
 	require.Contains(t, registry.Get(schema), "i")
 }
 
-func TestSchemaMetadataFluentMethods(t *testing.T) {
-	schema := String().
-		Meta(zconst.MetaKeyTitle, "title").
-		MetaFunc(func() SchemaMetadata { return SchemaMetadata{"global": "value"} }).
-		Describe("global description")
+// schemaWithoutMetaRef implements ZogSchema through an embedded interface, so it has no generated metaRef method.
+type schemaWithoutMetaRef struct{ ZogSchema }
 
-	require.Equal(t, "global description", schema.Description())
-	require.Equal(t, SchemaMetadata{
-		zconst.MetaKeyTitle:       "title",
-		"global":                  "value",
-		zconst.MetaKeyDescription: "global description",
-	}, schema.GetMeta())
-	require.Empty(t, String().Description())
-	require.Nil(t, String().GetMeta())
-
+func TestDefaultZogMetaRegistrySchemaWithoutMetaRef(t *testing.T) {
 	registry := NewMetaRegistry()
-	schema.
-		Registry(registry, zconst.MetaKeyDescription, "registry description").
-		RegistryFunc(func() (ZogMetaRegistry, SchemaMetadata) {
-			return registry, SchemaMetadata{"registry": "value"}
-		})
+	inner := String()
+	schema := &schemaWithoutMetaRef{inner}
 
-	require.Equal(t, SchemaMetadata{zconst.MetaKeyDescription: "registry description", "registry": "value"}, registry.Get(schema))
-	require.Equal(t, "global description", schema.Description())
+	registry.Add(schema, SchemaMetadata{"a": 1})
+	require.Equal(t, SchemaMetadata{"a": 1}, registry.Get(schema))
+	require.False(t, registry.Has(inner))
+	registry.Remove(schema)
+	require.False(t, registry.Has(schema))
+}
+
+type schemaWithMetadata[S ZogSchema] interface {
+	ZogSchema
+	Meta(k zconst.ZogMetaKey, v any) S
+	MetaFunc(f func() SchemaMetadata) S
+	Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) S
+	RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) S
+	Describe(description string) S
+	Description() string
+	GetMeta() SchemaMetadata
+}
+
+func TestSchemaMetadataMethods(t *testing.T) {
+	t.Run("AnySchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *AnySchema { return EXPERIMENTAL_ANY() }) })
+	t.Run("BoolSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *BoolSchema[bool] { return Bool() }) })
+	t.Run("BoxedSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *BoxedSchema[*string, string] {
+			return Boxed[*string, string](String(), nil, nil)
+		})
+	})
+	t.Run("CustomSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *CustomSchema { return Use(nil) }) })
+	t.Run("Custom", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *Custom[string] {
+			return CustomFunc(func(*string, Ctx) bool { return true })
+		})
+	})
+	t.Run("MapSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *MapSchema[string, int] {
+			return EXPERIMENTAL_MAP[string, int](String(), Int())
+		})
+	})
+	t.Run("NumberSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *NumberSchema[int] { return Int() }) })
+	t.Run("PointerSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *PointerSchema { return Ptr(String()) }) })
+	t.Run("PreprocessSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *PreprocessSchema[string, string] {
+			return Preprocess(func(data string, _ Ctx) (string, error) { return data, nil }, String())
+		})
+	})
+	t.Run("SliceSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *SliceSchema { return Slice(String()) }) })
+	t.Run("StringSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *StringSchema[string] { return String() }) })
+	t.Run("StructSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *StructSchema { return Struct(Shape{"name": String()}) })
+	})
+	t.Run("TimeSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *TimeSchema { return Time() }) })
+	t.Run("UnionSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *UnionSchema { return EXPERIMENTAL_UNION([]ZogSchema{String(), Int()}) })
+	})
+	t.Run("lazySchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *lazySchema { return lazy(func() ZogSchema { return String() }) })
+	})
+}
+
+func testSchemaMetadataMethods[S schemaWithMetadata[S]](t *testing.T, newSchema func() S) {
+	t.Run("Meta", func(t *testing.T) {
+		schema := newSchema()
+		require.Equal(t, schema, schema.Meta(zconst.MetaKeyTitle, "title").Meta("other", 1))
+		require.Equal(t, SchemaMetadata{zconst.MetaKeyTitle: "title", "other": 1}, GlobalMetaRegistry.Get(schema))
+	})
+
+	t.Run("MetaFunc", func(t *testing.T) {
+		schema := newSchema()
+		require.Equal(t, schema, schema.MetaFunc(func() SchemaMetadata { return SchemaMetadata{"a": 1, "b": 2} }))
+		require.Equal(t, SchemaMetadata{"a": 1, "b": 2}, GlobalMetaRegistry.Get(schema))
+	})
+
+	t.Run("Registry", func(t *testing.T) {
+		schema := newSchema()
+		registry := NewMetaRegistry()
+		require.Equal(t, schema, schema.Registry(registry, zconst.MetaKeyTitle, "title"))
+		require.Equal(t, SchemaMetadata{zconst.MetaKeyTitle: "title"}, registry.Get(schema))
+		require.False(t, GlobalMetaRegistry.Has(schema))
+	})
+
+	t.Run("RegistryFunc", func(t *testing.T) {
+		schema := newSchema()
+		registry := NewMetaRegistry()
+		require.Equal(t, schema, schema.RegistryFunc(func() (ZogMetaRegistry, SchemaMetadata) {
+			return registry, SchemaMetadata{"a": 1}
+		}))
+		require.Equal(t, SchemaMetadata{"a": 1}, registry.Get(schema))
+		require.False(t, GlobalMetaRegistry.Has(schema))
+	})
+
+	t.Run("Describe", func(t *testing.T) {
+		schema := newSchema()
+		require.Equal(t, schema, schema.Describe("description"))
+		require.Equal(t, SchemaMetadata{zconst.MetaKeyDescription: "description"}, GlobalMetaRegistry.Get(schema))
+	})
+
+	t.Run("Description", func(t *testing.T) {
+		schema := newSchema()
+		require.Empty(t, schema.Description())
+		schema.Meta(zconst.MetaKeyDescription, 1)
+		require.Empty(t, schema.Description())
+		schema.Describe("description")
+		require.Equal(t, "description", schema.Description())
+	})
+
+	t.Run("GetMeta", func(t *testing.T) {
+		schema := newSchema()
+		require.Nil(t, schema.GetMeta())
+		schema.Meta("a", 1)
+		meta := schema.GetMeta()
+		require.Equal(t, SchemaMetadata{"a": 1}, meta)
+		meta["a"] = 2
+		require.Equal(t, SchemaMetadata{"a": 1}, schema.GetMeta())
+	})
 }
