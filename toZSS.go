@@ -3,6 +3,7 @@ package zog
 import (
 	"maps"
 	"reflect"
+	"slices"
 
 	"github.com/Oudwins/zog/conf"
 	"github.com/Oudwins/zog/pkgs/internals"
@@ -309,9 +310,10 @@ func (s *Custom[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 
 func toZSSFields(m Shape, ctx *ZSSSerializeCtx) map[string]*zss.ZSSSchema {
 	out := map[string]*zss.ZSSSchema{}
-	for k, v := range m {
+	// sorted so recursive $defs are numbered deterministically
+	for _, k := range slices.Sorted(maps.Keys(m)) {
 		field, _ := fieldTypeForShapeKey(ctx.currentType, k)
-		out[k] = v.toZSS(ctx.withType(field.Type))
+		out[k] = m[k].toZSS(ctx.withType(field.Type))
 	}
 	return out
 }

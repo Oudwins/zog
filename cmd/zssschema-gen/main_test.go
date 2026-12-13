@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Oudwins/zog"
+	googlejsonschema "github.com/google/jsonschema-go/jsonschema"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -90,4 +92,38 @@ func TestRunRequiresVersion(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, "-version is required", err.Error())
 	assert.Empty(t, stdout.String())
+}
+
+func TestGeneratedSchemaValidatesRecursiveZSSDocument(t *testing.T) {
+	type Node struct {
+		Value    string
+		Children []*Node
+	}
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+		return zog.Ptr(zog.Struct(zog.Shape{
+			"value":    zog.String(),
+			"children": zog.Slice(self()),
+		}))
+	})
+	doc := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
+	require.NotEmpty(t, doc.Defs)
+
+	schema, err := generate(schemaID(defaultBaseURL, "0.0.1"), "0.0.1")
+	require.NoError(t, err)
+	schemaJSON, err := json.Marshal(schema)
+	require.NoError(t, err)
+	var parsed googlejsonschema.Schema
+	require.NoError(t, json.Unmarshal(schemaJSON, &parsed))
+	resolved, err := parsed.Resolve(nil)
+	require.NoError(t, err)
+
+	docJSON, err := json.Marshal(doc)
+	require.NoError(t, err)
+	var instance any
+	require.NoError(t, json.Unmarshal(docJSON, &instance))
+	require.NoError(t, resolved.Validate(instance))
+
+	var badDef any
+	require.NoError(t, json.Unmarshal([]byte(`{"$schema":"https://zog.dev/zss/0.0.1/schema.json","root":{"$ref":"#/$defs/schema1"},"$defs":{"schema1":{"kind":"ptr","element":{"kind":"money"}}}}`), &badDef))
+	require.Error(t, resolved.Validate(badDef))
 }
