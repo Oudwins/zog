@@ -29,7 +29,7 @@ func main() {
 }
 
 func generate(root string) ([]byte, error) {
-	schemas, err := codegen.ZogSchemas(root, defaultOutput)
+	schemas, err := codegen.ListZogSchemaTypesInDir(root, defaultOutput)
 	if err != nil {
 		return nil, err
 	}

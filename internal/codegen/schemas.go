@@ -10,9 +10,9 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// ZogSchemas returns the concrete schema receiver types declared in dir.
+// ListZogSchemaTypesInDir returns the concrete schema receiver types declared in dir.
 // Files in ignore are loaded as empty files, so a stale generated file cannot break the type check.
-func ZogSchemas(dir string, ignore ...string) ([]string, error) {
+func ListZogSchemaTypesInDir(dir string, ignore ...string) ([]string, error) {
 	overlay := map[string][]byte{}
 	for _, name := range ignore {
 		path, err := filepath.Abs(filepath.Join(dir, name))

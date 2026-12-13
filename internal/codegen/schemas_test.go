@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestZogSchemas(t *testing.T) {
-	schemas, err := ZogSchemas("../..")
+func TestListZogSchemaTypesInDir(t *testing.T) {
+	schemas, err := ListZogSchemaTypesInDir("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,11 +31,11 @@ func TestZogSchemas(t *testing.T) {
 		"lazySchema",
 	}
 	if !reflect.DeepEqual(schemas, want) {
-		t.Fatalf("ZogSchemas() = %v, want %v", schemas, want)
+		t.Fatalf("ListZogSchemaTypesInDir() = %v, want %v", schemas, want)
 	}
 }
 
-func TestZogSchemasChecksMethodSets(t *testing.T) {
+func TestListZogSchemaTypesInDirChecksMethodSets(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/schemas\n\ngo 1.23\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -61,12 +61,12 @@ type Promoted struct{ ZogSchema }
 		t.Fatal(err)
 	}
 
-	schemas, err := ZogSchemas(dir, "generated.go")
+	schemas, err := ListZogSchemaTypesInDir(dir, "generated.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"Promoted", "Valid"}
 	if !reflect.DeepEqual(schemas, want) {
-		t.Fatalf("ZogSchemas() = %v, want %v", schemas, want)
+		t.Fatalf("ListZogSchemaTypesInDir() = %v, want %v", schemas, want)
 	}
 }
