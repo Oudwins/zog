@@ -13,17 +13,19 @@ type lazySchema struct {
 	innerSchema ZogSchema
 	fn          func() ZogSchema
 	once        sync.Once
+	// lazyResolutions value when this schema was resolved, 0 if unresolved
+	resolvedAt atomic.Uint64
 }
 
 var _ ZogSchema = &lazySchema{}
 
-// counts lazy schema resolutions so ZSS export can tell when recursive updaters ran during a pass
+// orders lazy schema resolutions so ZSS export can tell which ones happened during a pass
 var lazyResolutions atomic.Uint64
 
 func (l *lazySchema) get() ZogSchema {
 	l.once.Do(func() {
 		l.innerSchema = l.fn()
-		lazyResolutions.Add(1)
+		l.resolvedAt.Store(lazyResolutions.Add(1))
 	})
 	return l.innerSchema
 }
@@ -37,7 +39,12 @@ func (l *lazySchema) validate(ctx *p.SchemaCtx) {
 func (l *lazySchema) getType() zconst.ZogType  { return l.get().getType() }
 func (l *lazySchema) setCoercer(c CoercerFunc) { l.get().setCoercer(c) }
 func (l *lazySchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
-	return ctx.refFor(l.get().(ZSSSerializable), ctx.currentType)
+	inner := l.get()
+	// resolved during this pass (through any path, e.g. getType): its updater may have mutated schemas already exported
+	if l.resolvedAt.Load() > ctx.passStart {
+		*ctx.stale = true
+	}
+	return ctx.refFor(inner.(ZSSSerializable), ctx.currentType)
 }
 
 func lazy(fn func() ZogSchema) *lazySchema {

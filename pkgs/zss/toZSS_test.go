@@ -958,3 +958,27 @@ func TestToJsonRunsDefaultFuncOncePerExport(t *testing.T) {
 	zog.EXPERIMENTAL_TO_ZSS[User](s)
 	assert.Equal(t, 1, calls)
 }
+
+func TestToJsonIgnoresUnrelatedLazyResolutions(t *testing.T) {
+	type Node struct {
+		Next *Node
+	}
+	type User struct {
+		Name string
+	}
+	calls := 0
+	s := zog.Struct(zog.Shape{"name": zog.String().DefaultFunc(func() string {
+		calls++
+		// a fresh recursive schema resolved during the outer export must not force the outer export to retry
+		if calls < 5 {
+			inner := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+				return zog.Ptr(zog.Struct(zog.Shape{"next": self()}))
+			})
+			zog.EXPERIMENTAL_TO_ZSS[*Node](inner)
+		}
+		return "x"
+	})})
+
+	zog.EXPERIMENTAL_TO_ZSS[User](s)
+	assert.Equal(t, 1, calls)
+}

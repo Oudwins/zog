@@ -44,6 +44,8 @@ type ZSSSerializeCtx struct {
 	defNames    map[ZSSSerializable]int
 	nextDef     *int
 	currentType reflect.Type
+	passStart   uint64
+	stale       *bool
 }
 
 func newZSSSerializeCtx() *ZSSSerializeCtx {
@@ -51,6 +53,7 @@ func newZSSSerializeCtx() *ZSSSerializeCtx {
 		defs:     map[string]*zss.ZSSSchema{},
 		defNames: map[ZSSSerializable]int{},
 		nextDef:  new(int),
+		stale:    new(bool),
 	}
 }
 
@@ -80,13 +83,13 @@ func (ctx *ZSSSerializeCtx) refFor(schema ZSSSerializable, typ reflect.Type) *zs
 
 func EXPERIMENTAL_TO_ZSS[T any](s ZSSSerializable) zss.ZSSDocument {
 	for {
-		resolutions := lazyResolutions.Load()
 		ctx := newZSSSerializeCtx()
+		ctx.passStart = lazyResolutions.Load()
 		ctx.root = s
 		ctx.currentType = reflect.TypeOf((*T)(nil)).Elem()
 		j := s.toZSS(ctx)
 		// recursive updaters that ran during this pass can mutate schemas (e.g. the root) exported before the update, so export again
-		if lazyResolutions.Load() != resolutions {
+		if *ctx.stale {
 			continue
 		}
 		return zss.ZSSDocument{
