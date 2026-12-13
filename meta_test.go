@@ -109,6 +109,22 @@ func TestDefaultZogMetaRegistrySchemaWithoutMetaRef(t *testing.T) {
 	require.False(t, registry.Has(schema))
 }
 
+// embeddedSchema inherits the embedded schema's methods, including metaRef.
+type embeddedSchema struct{ *StringSchema[string] }
+
+func TestDefaultZogMetaRegistryEmbeddedSchema(t *testing.T) {
+	registry := NewMetaRegistry()
+	inner := String()
+	outer := &embeddedSchema{inner}
+
+	registry.Add(outer, SchemaMetadata{zconst.MetaKeyID: "outer"})
+	registry.Add(inner, SchemaMetadata{zconst.MetaKeyID: "inner"})
+	require.Equal(t, SchemaMetadata{zconst.MetaKeyID: "outer"}, registry.Get(outer))
+	require.Equal(t, SchemaMetadata{zconst.MetaKeyID: "inner"}, registry.Get(inner))
+	require.Equal(t, outer, registry.GetByID("outer"))
+	require.Equal(t, inner, registry.GetByID("inner"))
+}
+
 type schemaWithMetadata[S ZogSchema] interface {
 	ZogSchema
 	Meta(k zconst.ZogMetaKey, v any) S

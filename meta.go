@@ -37,10 +37,11 @@ func NewMetaRegistry() ZogMetaRegistry {
 // DefaultZogMetaRegistry is safe for concurrent use. It does not keep schemas alive, unless they are registered with an id
 // or referenced from metadata values in the same registry.
 type DefaultZogMetaRegistry struct {
-	m    map[any]SchemaMetadata
-	ids  map[string]ZogSchema
-	mux  sync.RWMutex
-	self *metaRegistryHandle
+	m        map[any]SchemaMetadata
+	cleanups map[any]runtime.Cleanup
+	ids      map[string]ZogSchema
+	mux      sync.RWMutex
+	self     *metaRegistryHandle
 }
 
 // metaRegistryHandle is a heap allocated pointer back to its registry. Cleanups hold it weakly, because Go 1.24 cannot make weak pointers to registries stored in package level variables.
@@ -51,14 +52,18 @@ type metaRegistryHandle struct {
 // schemaMetaRef is how a registry identifies a schema. key is a weak pointer and onCollect runs a cleanup once the schema is garbage collected.
 type schemaMetaRef struct {
 	key       any
-	onCollect func(cleanup func(key any))
+	owner     any
+	onCollect func(cleanup func(key any)) runtime.Cleanup
 }
 
 func metaRefFor(s ZogSchema) schemaMetaRef {
 	if r, ok := s.(interface{ metaRef() schemaMetaRef }); ok {
-		return r.metaRef()
+		// A type that embeds a schema inherits its metaRef, which would share the embedded schema's entry.
+		if ref := r.metaRef(); ref.owner == any(s) {
+			return ref
+		}
 	}
-	return schemaMetaRef{key: s, onCollect: func(func(any)) {}}
+	return schemaMetaRef{key: s, onCollect: func(func(any)) runtime.Cleanup { return runtime.Cleanup{} }}
 }
 
 func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
@@ -82,7 +87,10 @@ func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
 	if !ok {
 		current = SchemaMetadata{}
 		r.m[ref.key] = current
-		ref.onCollect(r.collector())
+		if r.cleanups == nil {
+			r.cleanups = map[any]runtime.Cleanup{}
+		}
+		r.cleanups[ref.key] = ref.onCollect(r.collector())
 	}
 	if hasID {
 		if old, ok := current[zconst.MetaKeyID].(string); ok {
@@ -100,6 +108,7 @@ func (r *DefaultZogMetaRegistry) collect(key any) {
 	r.mux.Lock()
 	defer r.mux.Unlock()
 	delete(r.m, key)
+	delete(r.cleanups, key)
 }
 
 func (r *DefaultZogMetaRegistry) Get(s ZogSchema) SchemaMetadata {
@@ -127,12 +136,18 @@ func (r *DefaultZogMetaRegistry) Remove(s ZogSchema) {
 		delete(r.ids, id)
 	}
 	delete(r.m, key)
+	r.cleanups[key].Stop()
+	delete(r.cleanups, key)
 }
 
 func (r *DefaultZogMetaRegistry) Clear() {
 	r.mux.Lock()
 	defer r.mux.Unlock()
+	for _, cleanup := range r.cleanups {
+		cleanup.Stop()
+	}
 	r.m = nil
+	r.cleanups = nil
 	r.ids = nil
 }
 
