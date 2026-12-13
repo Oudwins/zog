@@ -43,6 +43,12 @@ var StringBuilderPool = sync.Pool{
 	},
 }
 
+var KeyTrackerPool = sync.Pool{
+	New: func() any {
+		return &KeyTracker{}
+	},
+}
+
 func NewStringBuilder() *strings.Builder {
 	sb := StringBuilderPool.Get().(*strings.Builder)
 	sb.Reset()
@@ -84,6 +90,11 @@ func ClearPools() {
 		New: func() any {
 			sb := strings.Builder{}
 			return &sb
+		},
+	}
+	KeyTrackerPool = sync.Pool{
+		New: func() any {
+			return &KeyTracker{}
 		},
 	}
 }

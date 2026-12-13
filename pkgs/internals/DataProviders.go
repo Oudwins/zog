@@ -168,6 +168,33 @@ func (e *EmptyDataProvider) Keys() iter.Seq[string] {
 	return NoKeys
 }
 
+// KeyTracker wraps a DataProvider and counts how many fields found a value in the input.
+// Two fields reading the same input key are counted twice, which can hide unknown keys
+type KeyTracker struct {
+	DataProvider
+	Present int
+}
+
+func NewKeyTracker(dp DataProvider) *KeyTracker {
+	t := KeyTrackerPool.Get().(*KeyTracker)
+	t.DataProvider = dp
+	t.Present = 0
+	return t
+}
+
+func (t *KeyTracker) Free() {
+	t.DataProvider = nil
+	KeyTrackerPool.Put(t)
+}
+
+func (t *KeyTracker) GetByField(field reflect.StructField, fallback string) (any, string) {
+	val, key := t.DataProvider.GetByField(field, fallback)
+	if val != nil {
+		t.Present++
+	}
+	return val, key
+}
+
 func TryNewAnyDataProvider(val any) (DataProvider, error) {
 	dp, ok := val.(DataProvider)
 	if ok {

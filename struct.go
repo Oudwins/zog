@@ -104,9 +104,9 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 	}
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.getType())
 	defer subCtx.Free()
-	var tracker *keyTracker
+	var tracker *p.KeyTracker
 	if v.strict != nil {
-		tracker = newKeyTracker(dataProv)
+		tracker = p.NewKeyTracker(dataProv)
 		dataProv = tracker
 	}
 	for key, processor := range v.schema {
