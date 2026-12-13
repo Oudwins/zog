@@ -551,7 +551,7 @@ func TestToJsonRecursiveUsesRefs(t *testing.T) {
 	serialized, err := json.Marshal(withoutGoTypes(d))
 	assert.Nil(t, err)
 	assert.NotNil(t, serialized)
-	assert.NotEmpty(t, d.Defs)
+	assert.Empty(t, d.Defs)
 
 	expected := `{
 		"$schema": "` + string(zss.ZSS_VERSION_LATEST) + `",
@@ -560,7 +560,7 @@ func TestToJsonRecursiveUsesRefs(t *testing.T) {
 			"element": {
 				"kind": "struct",
 				"fields": {
-					"self": {"$ref": "` + zss.ZSSRefFromKey(1) + `"},
+					"self": {"$ref": "` + zss.ZSSRootRef + `"},
 					"value": {
 						"kind": "number",
 						"required": {
@@ -568,26 +568,6 @@ func TestToJsonRecursiveUsesRefs(t *testing.T) {
 							"message": "is required",
 							"issuePath": null,
 							"params": {}
-						}
-					}
-				}
-			}
-		},
-		"$defs": {
-			"schema1": {
-				"kind": "ptr",
-				"element": {
-					"kind": "struct",
-					"fields": {
-						"self": {"$ref": "` + zss.ZSSRefFromKey(1) + `"},
-						"value": {
-							"kind": "number",
-							"required": {
-								"id": "required",
-								"message": "is required",
-								"issuePath": null,
-								"params": {}
-							}
 						}
 					}
 				}
@@ -606,14 +586,18 @@ func assertZSSRef(t *testing.T, schema *zss.ZSSSchema, key int) {
 	assert.Empty(t, schema.Kind)
 }
 
-func assertSingleRecursiveDef(t *testing.T, doc zss.ZSSDocument) *zss.ZSSSchema {
+func assertRootRecursive(t *testing.T, doc zss.ZSSDocument) *zss.ZSSSchema {
 	t.Helper()
-	if !assert.Len(t, doc.Defs, 1) {
-		return nil
+	assert.Empty(t, doc.Defs)
+	return doc.Root
+}
+
+func assertZSSRootRef(t *testing.T, schema *zss.ZSSSchema) {
+	t.Helper()
+	if assert.NotNil(t, schema) && assert.NotNil(t, schema.Ref) {
+		assert.Equal(t, zss.ZSSRootRef, *schema.Ref)
 	}
-	def := doc.Defs[zss.ZSSDefKeyFromKey(1)]
-	assert.NotNil(t, def)
-	return def
+	assert.Empty(t, schema.Kind)
 }
 
 func TestToJsonRecursiveSliceTreeUsesRefs(t *testing.T) {
@@ -627,10 +611,10 @@ func TestToJsonRecursiveSliceTreeUsesRefs(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertSingleRecursiveDef(t, d)
+	def := assertRootRecursive(t, d)
 	children := def.Element.Fields["children"]
 	assert.Equal(t, "slice", string(children.Kind))
-	assertZSSRef(t, children.Element, 1)
+	assertZSSRootRef(t, children.Element)
 }
 
 func TestToJsonRecursiveMapTreeUsesRefs(t *testing.T) {
@@ -644,11 +628,11 @@ func TestToJsonRecursiveMapTreeUsesRefs(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertSingleRecursiveDef(t, d)
+	def := assertRootRecursive(t, d)
 	children := def.Element.Fields["children"]
 	assert.Equal(t, "map", string(children.Kind))
 	assert.Equal(t, "string", string(children.Key.Kind))
-	assertZSSRef(t, children.Value, 1)
+	assertZSSRootRef(t, children.Value)
 }
 
 func TestToJsonRecursiveMultipleSelfFieldsUseSameRef(t *testing.T) {
@@ -664,9 +648,9 @@ func TestToJsonRecursiveMultipleSelfFieldsUseSameRef(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertSingleRecursiveDef(t, d)
-	assertZSSRef(t, def.Element.Fields["left"], 1)
-	assertZSSRef(t, def.Element.Fields["right"], 1)
+	def := assertRootRecursive(t, d)
+	assertZSSRootRef(t, def.Element.Fields["left"])
+	assertZSSRootRef(t, def.Element.Fields["right"])
 }
 
 func TestToJsonRecursiveDeepNestedEdgeUsesRef(t *testing.T) {
@@ -682,8 +666,8 @@ func TestToJsonRecursiveDeepNestedEdgeUsesRef(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertSingleRecursiveDef(t, d)
-	assertZSSRef(t, def.Element.Fields["wrapper"].Fields["next"], 1)
+	def := assertRootRecursive(t, d)
+	assertZSSRootRef(t, def.Element.Fields["wrapper"].Fields["next"])
 }
 
 func TestToJsonRecursiveUpdaterOriginalUsesSameRef(t *testing.T) {
@@ -697,8 +681,8 @@ func TestToJsonRecursiveUpdaterOriginalUsesSameRef(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertSingleRecursiveDef(t, d)
-	assertZSSRef(t, def.Element.Fields["self"], 1)
+	def := assertRootRecursive(t, d)
+	assertZSSRootRef(t, def.Element.Fields["self"])
 }
 
 func TestToJsonRecursiveUpdaterModifiedTerminates(t *testing.T) {
@@ -712,8 +696,8 @@ func TestToJsonRecursiveUpdaterModifiedTerminates(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertSingleRecursiveDef(t, d)
-	assertZSSRef(t, def.Element.Fields["children"].Element, 1)
+	def := assertRootRecursive(t, d)
+	assertZSSRootRef(t, def.Element.Fields["children"].Element)
 }
 
 func TestToJsonMultipleRecursiveSchemasCreateSeparateDefs(t *testing.T) {
@@ -751,7 +735,8 @@ func TestToJsonRecursiveRootIsExpandedInline(t *testing.T) {
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
 	assert.Nil(t, d.Root.Ref)
 	assert.Equal(t, "ptr", string(d.Root.Kind))
-	assert.NotEmpty(t, d.Defs)
+	assert.Empty(t, d.Defs)
+	assertZSSRootRef(t, d.Root.Element.Fields["self"])
 }
 
 func TestToJsonNonRecursiveSchemaOmitsDefs(t *testing.T) {
@@ -788,9 +773,9 @@ func TestToJsonRecursivePreprocessUsesRefs(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertSingleRecursiveDef(t, d)
+	def := assertRootRecursive(t, d)
 	assert.Equal(t, "preprocess", string(def.Kind))
-	assertZSSRef(t, def.Element.Fields["next"], 1)
+	assertZSSRootRef(t, def.Element.Fields["next"])
 }
 
 func TestToJsonRecursiveBoxedUsesRefs(t *testing.T) {
@@ -802,9 +787,9 @@ func TestToJsonRecursiveBoxedUsesRefs(t *testing.T) {
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	def := assertSingleRecursiveDef(t, d)
+	def := assertRootRecursive(t, d)
 	assert.Equal(t, "boxed", string(def.Kind))
-	assertZSSRef(t, def.Element.Fields["next"], 1)
+	assertZSSRootRef(t, def.Element.Fields["next"])
 }
 
 func TestZSSDocumentSchemaValidatesRecursiveOutput(t *testing.T) {
@@ -853,8 +838,13 @@ func TestToJsonRecursiveMultipleCallsUseIndependentContext(t *testing.T) {
 		return zog.Ptr(zog.Struct(zog.Shape{"self": self()}))
 	})
 
-	first := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	second := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
+	type Root struct {
+		Node *Node
+	}
+	root := zog.Struct(zog.Shape{"node": s})
+
+	first := zog.EXPERIMENTAL_TO_ZSS[Root](root)
+	second := zog.EXPERIMENTAL_TO_ZSS[Root](root)
 	assert.Contains(t, first.Defs, zss.ZSSDefKeyFromKey(1))
 	assert.Contains(t, second.Defs, zss.ZSSDefKeyFromKey(1))
 	assert.Len(t, first.Defs, 1)

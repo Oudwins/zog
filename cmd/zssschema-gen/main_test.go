@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Oudwins/zog"
+	zsscore "github.com/Oudwins/zog/pkgs/zss/core"
 	googlejsonschema "github.com/google/jsonschema-go/jsonschema"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -105,8 +106,12 @@ func TestGeneratedSchemaValidatesRecursiveZSSDocument(t *testing.T) {
 			"children": zog.Slice(self()),
 		}))
 	})
-	doc := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
-	require.NotEmpty(t, doc.Defs)
+	type Root struct {
+		Node *Node
+	}
+	rootRecursive := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
+	nestedRecursive := zog.EXPERIMENTAL_TO_ZSS[Root](zog.Struct(zog.Shape{"node": s}))
+	require.NotEmpty(t, nestedRecursive.Defs)
 
 	schema, err := generate(schemaID(defaultBaseURL, "0.0.1"), "0.0.1")
 	require.NoError(t, err)
@@ -117,11 +122,13 @@ func TestGeneratedSchemaValidatesRecursiveZSSDocument(t *testing.T) {
 	resolved, err := parsed.Resolve(nil)
 	require.NoError(t, err)
 
-	docJSON, err := json.Marshal(doc)
-	require.NoError(t, err)
-	var instance any
-	require.NoError(t, json.Unmarshal(docJSON, &instance))
-	require.NoError(t, resolved.Validate(instance))
+	for _, doc := range []zsscore.ZSSDocument{rootRecursive, nestedRecursive} {
+		docJSON, err := json.Marshal(doc)
+		require.NoError(t, err)
+		var instance any
+		require.NoError(t, json.Unmarshal(docJSON, &instance))
+		require.NoError(t, resolved.Validate(instance))
+	}
 
 	var badDef any
 	require.NoError(t, json.Unmarshal([]byte(`{"$schema":"https://zog.dev/zss/0.0.1/schema.json","root":{"$ref":"#/$defs/schema1"},"$defs":{"schema1":{"kind":"ptr","element":{"kind":"money"}}}}`), &badDef))

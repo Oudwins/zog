@@ -6,6 +6,9 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
+// ZSSRootRef references the document root schema.
+const ZSSRootRef = "#/root"
+
 func ZSSRefFromKey(key int) string {
 	return "#/$defs/" + ZSSDefKeyFromKey(key)
 }

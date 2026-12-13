@@ -39,6 +39,7 @@ type ZSSSerializable interface {
 }
 
 type ZSSSerializeCtx struct {
+	root        ZSSSerializable
 	defs        map[string]*zss.ZSSSchema
 	defNames    map[ZSSSerializable]int
 	nextDef     *int
@@ -60,6 +61,10 @@ func (ctx *ZSSSerializeCtx) withType(t reflect.Type) *ZSSSerializeCtx {
 }
 
 func (ctx *ZSSSerializeCtx) refFor(schema ZSSSerializable, typ reflect.Type) *zss.ZSSSchema {
+	if schema == ctx.root {
+		ref := zss.ZSSRootRef
+		return &zss.ZSSSchema{Ref: &ref}
+	}
 	if name, ok := ctx.defNames[schema]; ok {
 		ref := zss.ZSSRefFromKey(name)
 		return &zss.ZSSSchema{Ref: &ref}
@@ -75,6 +80,7 @@ func (ctx *ZSSSerializeCtx) refFor(schema ZSSSerializable, typ reflect.Type) *zs
 
 func EXPERIMENTAL_TO_ZSS[T any](s ZSSSerializable) zss.ZSSDocument {
 	ctx := newZSSSerializeCtx()
+	ctx.root = s
 	ctx.currentType = reflect.TypeOf((*T)(nil)).Elem()
 	j := s.toZSS(ctx)
 	return zss.ZSSDocument{

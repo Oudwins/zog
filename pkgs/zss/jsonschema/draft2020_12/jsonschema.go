@@ -68,6 +68,10 @@ func (c converter) convertSchema(schema *zsscore.ZSSSchema) (Schema, error) {
 		return Schema{}, nil
 	}
 	if schema.Ref != nil {
+		// ZSS root lives at #/root but is the JSON Schema document root
+		if *schema.Ref == zsscore.ZSSRootRef {
+			return Schema{"$ref": "#"}, nil
+		}
 		return Schema{"$ref": *schema.Ref}, nil
 	}
 

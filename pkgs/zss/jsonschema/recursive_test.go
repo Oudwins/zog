@@ -58,6 +58,9 @@ func TestFromZSSRecursiveSchemaValidatesNestedData(t *testing.T) {
 
 	schema, err := zjsonschema.FromZSS(zog.EXPERIMENTAL_TO_ZSS[*recursiveNode](s), zjsonschema.Options{})
 	require.NoError(t, err)
+	require.NotContains(t, schema, "$defs")
+	children := schema["properties"].(zjsonschema.Schema)["children"].(zjsonschema.Schema)
+	require.Equal(t, zjsonschema.Schema{"$ref": "#"}, children["items"])
 	resolved := resolveJSONSchema(t, schema)
 
 	require.NoError(t, resolved.Validate(instance(t, `{"value":"a","children":[{"value":"b","children":[{"value":"c"}]}]}`)))
