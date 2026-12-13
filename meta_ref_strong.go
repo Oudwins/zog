@@ -6,3 +6,7 @@ package zog
 func newSchemaMetaRef[T any](s *T) schemaMetaRef {
 	return schemaMetaRef{key: s, onCollect: func(func(any)) {}}
 }
+
+func (r *DefaultZogMetaRegistry) collector() func(key any) {
+	return r.collect
+}
