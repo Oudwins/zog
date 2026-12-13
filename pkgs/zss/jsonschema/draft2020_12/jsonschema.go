@@ -158,6 +158,11 @@ func (c converter) convertStruct(schema *zsscore.ZSSSchema) (Schema, error) {
 		sort.Strings(required)
 		out["required"] = required
 	}
+
+	if schema.Strict != nil {
+		out["additionalProperties"] = false
+	}
+
 	return out, nil
 }
 

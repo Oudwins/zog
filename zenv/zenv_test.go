@@ -46,6 +46,25 @@ func TestEnvParsingWithEnvTag(t *testing.T) {
 	os.Setenv("TEST_STR", "")
 }
 
+func TestEnvParsingIgnoresStrict(t *testing.T) {
+	type TestStruct struct {
+		Str string `zog:"TEST_STR"`
+	}
+	env := TestStruct{}
+	schema := z.Struct(z.Shape{
+		"str": z.String().Required(),
+	}).Strict()
+
+	os.Setenv("TEST_STR", "hello")
+	// not in the shape
+	os.Setenv("TEST_EXTRA", "1")
+	err := schema.Parse(NewDataProvider(), &env)
+	assert.Nil(t, err)
+	assert.Equal(t, "hello", env.Str)
+	os.Setenv("TEST_STR", "")
+	os.Setenv("TEST_EXTRA", "")
+}
+
 func TestEnvParsingWithConflictingTags(t *testing.T) {
 	type TestStruct struct {
 		Str  string `zog:"TEST_STR2" env:"TEST_STR"` // env takes priority for being more specific

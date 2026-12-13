@@ -2,6 +2,8 @@ package zhttp
 
 import (
 	"errors"
+	"iter"
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -99,6 +101,14 @@ func (u urlDataProvider) GetNestedProvider(key string) p.DataProvider {
 }
 func (u urlDataProvider) GetUnderlying() any {
 	return u.Data
+}
+
+func (u urlDataProvider) Len() int {
+	return len(u.Data)
+}
+
+func (u urlDataProvider) Keys() iter.Seq[string] {
+	return maps.Keys(u.Data)
 }
 
 // Parses JSON, Form & Query data from request based on Content-Type header

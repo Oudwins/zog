@@ -94,3 +94,20 @@ func TestDecodeEmptyBodyRespectsJSONTag(t *testing.T) {
 	assert.NotEmpty(t, errs)
 	assert.Equal(t, []string{"full_name"}, errs[0].Path)
 }
+
+func TestDecodeStrictUsesJSONTags(t *testing.T) {
+	type User struct {
+		Email string `json:"email_address"`
+	}
+	schema := z.Struct(z.Shape{
+		"Email": z.String(),
+	}).Strict()
+	var u User
+
+	errs := schema.Parse(Decode(strings.NewReader(`{"email_address":"a@b.c","other":1}`)), &u)
+
+	if assert.Len(t, errs, 1) {
+		assert.Equal(t, "unrecognized keys: [other]", errs[0].Message)
+	}
+	assert.Equal(t, "a@b.c", u.Email)
+}

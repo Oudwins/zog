@@ -16,6 +16,7 @@ type StructSchema struct {
 	processors []p.ZProcessor[any]
 	// defaultVal     any
 	required *p.Test[any]
+	strict   *p.Test[any]
 	// catch          any
 }
 
@@ -103,14 +104,14 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 	}
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.getType())
 	defer subCtx.Free()
+	var tracker *p.KeyTracker
+	if v.strict != nil {
+		tracker = p.NewKeyTracker(dataProv)
+		dataProv = tracker
+	}
 	for key, processor := range v.schema {
 		originalKey := key
-		if key[0] >= 'a' && key[0] <= 'z' {
-			var b [32]byte // Use a size that fits your max key length
-			copy(b[:], key)
-			b[0] -= 32
-			key = string(b[:len(key)])
-		}
+		key = structFieldName(key)
 
 		fieldMeta, ok := structVal.Type().FieldByName(key)
 		if !ok {
@@ -129,6 +130,11 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		subCtx.Path.Pop()
 	}
 
+	if tracker != nil {
+		v.checkStrict(ctx, structVal.Type(), tracker)
+		tracker.Free()
+	}
+
 	for _, processor := range v.processors {
 		ctx.Processor = processor
 		processor.ZProcess(ctx.ValPtr, ctx)
@@ -138,6 +144,17 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		}
 	}
 
+}
+
+// Returns the struct field name for a shape key by uppercasing its first letter
+func structFieldName(key string) string {
+	if key[0] >= 'a' && key[0] <= 'z' {
+		var b [32]byte // Use a size that fits your max key length
+		copy(b[:], key)
+		b[0] -= 32
+		return string(b[:len(key)])
+	}
+	return key
 }
 
 // Validate a struct pointer given the struct schema. Usage:
@@ -236,6 +253,18 @@ func (v *StructSchema) Required(options ...TestOption) *StructSchema {
 // Deprecated: structs are not required or optional. They pass through to the fields. If you want to say that an entire struct may not exist you should use z.Ptr(z.Struct(...))
 // marks field as optional
 func (v *StructSchema) Optional() *StructSchema {
+	return v
+}
+
+// Rejects input keys that are not in the shape, like Zod's .strict(). Only applies to Parse with map-like data (maps, zhttp, zjson)
+func (v *StructSchema) Strict(options ...TestOption) *StructSchema {
+	t := p.Test[any]{
+		IssueCode: zconst.IssueCodeUnrecognizedKeys,
+	}
+	for _, opt := range options {
+		opt(&t)
+	}
+	v.strict = &t
 	return v
 }
 

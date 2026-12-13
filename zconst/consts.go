@@ -83,6 +83,9 @@ const (
 	// Missing field happens when you provide a schema shape with a field that is not present in the underlying data structure (generally a struct)
 	IssueCodeMissingField ZogIssueCode = "missing_field"
 
+	// Unrecognized keys happens when a strict struct schema receives keys that are not in its shape
+	IssueCodeUnrecognizedKeys ZogIssueCode = "unrecognized_keys" // struct
+
 	// Deprecated: Use IssueCodeFallback instead
 	// all. Applied when other errror code is not implemented. Required to be implemented for every zog type!
 	ErrCodeFallback ZogErrCode = "fallback"

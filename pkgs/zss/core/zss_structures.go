@@ -65,6 +65,7 @@ type ZSSSchema struct {
 	Value        *ZSSSchema              `json:"value,omitempty"`     // map only
 	Children     []*ZSSSchema            `json:"children,omitempty"`  // union only
 	Required     *ZSSTest                `json:"required,omitempty"`
+	Strict       *ZSSTest                `json:"strict,omitempty"` // struct only
 	DefaultValue any                     `json:"defaultValue,omitempty"`
 	CatchValue   any                     `json:"catchValue,omitempty"`
 }

@@ -186,12 +186,16 @@ s := z.Struct(z.Shape{
 	"age":  Int().Required(),
 })
 
+// STRICT
+s.Strict() // rejects input keys that are not in the shape with an "unrecognized_keys" issue. Only applies to Parse with map-like data (maps, zhttp, zjson), not to Validate or zenv
+s.Strict(z.Message("no extra keys")) // custom message
+
 // UTILITIES
 schema.Pick("key1", map[string]bool{"a": true, "b": false}) // creates a new shallow copy of the schema with only the specified fields. It supports both string keys and map[string]bool
 schema.Omit("key1", map[string]bool{"a": true, "b": false}) // creates a new shallow copy of the schema omitting the specified fields. It supports both string keys and map[string]bool
 
 schema.Extend(z.Shape{"a": z.String()}) // creates a new shallow copy of the schema with the additional fields
-schema.Merge(otherSchema, otherSchema2)  // merges two or more schemas into a new schema. Last schema takes precedence for conflicting keys
+schema.Merge(otherSchema, otherSchema2)  // merges two or more schemas into a new schema. Last schema takes precedence for conflicting keys and for Strict
 // Tests / Validators
 // None right now
 ```

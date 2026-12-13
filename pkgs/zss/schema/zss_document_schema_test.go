@@ -16,3 +16,27 @@ func TestNilFields(t *testing.T) {
 	errs := ZSSSchemaSchema.Validate(&x)
 	assert.NotEmpty(t, errs)
 }
+
+func TestStructStrictValid(t *testing.T) {
+	x := zss.ZSSSchema{
+		Kind:      zconst.TypeStruct,
+		Fields:    map[string]*zss.ZSSSchema{},
+		FieldMeta: map[string]zss.ZSSFieldMeta{},
+		Strict:    &zss.ZSSTest{ID: zconst.IssueCodeUnrecognizedKeys, Message: "no extra keys"},
+	}
+
+	errs := ZSSSchemaSchema.Validate(&x)
+	assert.Empty(t, errs)
+}
+
+func TestStructStrictInvalid(t *testing.T) {
+	x := zss.ZSSSchema{
+		Kind:      zconst.TypeStruct,
+		Fields:    map[string]*zss.ZSSSchema{},
+		FieldMeta: map[string]zss.ZSSFieldMeta{},
+		Strict:    &zss.ZSSTest{},
+	}
+
+	errs := ZSSSchemaSchema.Validate(&x)
+	assert.NotEmpty(t, errs)
+}
