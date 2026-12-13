@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -11,8 +12,17 @@ import (
 )
 
 // ZogSchemas returns the concrete schema receiver types declared in dir.
-func ZogSchemas(dir string) ([]string, error) {
-	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadSyntax, Dir: dir}, ".")
+// Files in ignore are loaded as empty files, so a stale generated file cannot break the type check.
+func ZogSchemas(dir string, ignore ...string) ([]string, error) {
+	overlay := map[string][]byte{}
+	for _, name := range ignore {
+		path, err := filepath.Abs(filepath.Join(dir, name))
+		if err != nil {
+			return nil, err
+		}
+		overlay[path] = []byte("package zog\n")
+	}
+	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadSyntax, Dir: dir, Overlay: overlay}, ".")
 	if err != nil {
 		return nil, fmt.Errorf("load package: %w", err)
 	}

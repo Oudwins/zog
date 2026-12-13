@@ -29,7 +29,7 @@ func main() {
 }
 
 func generate(root string) ([]byte, error) {
-	schemas, err := codegen.ZogSchemas(root)
+	schemas, err := codegen.ZogSchemas(root, defaultOutput)
 	if err != nil {
 		return nil, err
 	}
@@ -40,25 +40,45 @@ func generate(root string) ([]byte, error) {
 	out.WriteString("import \"github.com/Oudwins/zog/zconst\"\n\n")
 	for _, schema := range schemas {
 		fmt.Fprintf(&out, `func (s *%[1]s) Meta(k zconst.ZogMetaKey, v any) *%[1]s {
-	GlobalMetaRegistry.Set(s, k, v)
+	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *%[1]s) MetaFunc(f func() SchemaMetadata) *%[1]s {
-	m := f()
-	GlobalMetaRegistry.SetCopy(s, m)
+	GlobalMetaRegistry.Add(s, f())
 	return s
 }
 
 func (s *%[1]s) Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) *%[1]s {
-	r.Set(s, k, v)
+	r.Add(s, SchemaMetadata{k: v})
 	return s
 }
 
 func (s *%[1]s) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *%[1]s {
 	r, m := f()
-	r.SetCopy(s, m)
+	r.Add(s, m)
 	return s
+}
+
+// Describe sets the schema description in GlobalMetaRegistry.
+func (s *%[1]s) Describe(description string) *%[1]s {
+	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
+	return s
+}
+
+// Description returns the schema description from GlobalMetaRegistry.
+func (s *%[1]s) Description() string {
+	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
+	return description
+}
+
+// GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
+func (s *%[1]s) GetMeta() SchemaMetadata {
+	return GlobalMetaRegistry.Get(s)
+}
+
+func (s *%[1]s) metaRef() schemaMetaRef {
+	return newSchemaMetaRef(s)
 }
 
 `, schema)
