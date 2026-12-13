@@ -307,6 +307,53 @@ func TestStringValidateIP(t *testing.T) {
 	assert.Equal(t, zconst.IssueCodeRequired, errs[0].Code)
 }
 
+func TestStringValidateMAC(t *testing.T) {
+	field := String().MAC()
+	var dest string
+
+	// Valid MAC addresses
+	dest = "00:1A:2B:3C:4D:5E"
+	errs := field.Validate(&dest)
+	assert.Empty(t, errs)
+
+	dest = "00-1a-2b-3c-4d-5e"
+	errs = field.Validate(&dest)
+	assert.Empty(t, errs)
+
+	dest = "AA:BB:CC:DD:EE:FF"
+	errs = field.Validate(&dest)
+	assert.Empty(t, errs)
+
+	// Empty string is valid for optional field
+	dest = ""
+	errs = field.Validate(&dest)
+	assert.Empty(t, errs)
+
+	// Invalid cases
+	dest = "not-a-mac"
+	errs = field.Validate(&dest)
+	assert.NotEmpty(t, errs)
+	assert.Equal(t, zconst.IssueCodeMAC, errs[0].Code)
+
+	dest = "00:1A:2B:3C:4D:5G"
+	errs = field.Validate(&dest)
+	assert.NotEmpty(t, errs)
+	assert.Equal(t, zconst.IssueCodeMAC, errs[0].Code)
+
+	dest = "00:1A:2B:3C:4D"
+	errs = field.Validate(&dest)
+	assert.NotEmpty(t, errs)
+	assert.Equal(t, zconst.IssueCodeMAC, errs[0].Code)
+
+	// Required field with empty string
+	requiredField := String().Required().MAC()
+	dest = ""
+	errs = requiredField.Validate(&dest)
+	assert.NotEmpty(t, errs)
+	assert.Equal(t, zconst.IssueCodeRequired, errs[0].Code)
+}
+
+
 func TestStringValidateIPv4(t *testing.T) {
 	field := String().IPv4()
 	var dest string

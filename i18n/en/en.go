@@ -29,6 +29,7 @@ var Map zconst.LangMap = map[zconst.ZogType]map[zconst.ZogIssueCode]string{
 		zconst.IssueCodeMatch:                                "string is invalid",
 		zconst.IssueCodeURL:                                  "must be a valid URL",
 		zconst.IssueCodeIP:                                   "must be a valid {{ip}} address",
+		zconst.IssueCodeMAC:                                  "must be a valid MAC address",
 		zconst.IssueCodeHasPrefix:                            "string must start with {{prefix}}",
 		zconst.IssueCodeHasSuffix:                            "string must end with {{suffix}}",
 		zconst.IssueCodeContains:                             "string must contain {{contained}}",
