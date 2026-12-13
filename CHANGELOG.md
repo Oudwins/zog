@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/Oudwins/zog/compare/v0.24.0...v0.24.1) (2026-12-13)
+
+
+### Features
+
+* [v] stable $defs and root self-refs for recursive ZSS schemas ([#240](https://github.com/Oudwins/zog/issues/240)) ([6ae3403](https://github.com/Oudwins/zog/commit/6ae34037a07cfbcf7c92f87dc3a1eeb6036b391e))
+
 ## [0.24.0](https://github.com/Oudwins/zog/compare/v0.23.0...v0.24.0) (2026-12-13)
 
 
