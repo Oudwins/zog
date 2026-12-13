@@ -34,7 +34,7 @@ func NewMetaRegistry() ZogMetaRegistry {
 	return &DefaultZogMetaRegistry{}
 }
 
-// DefaultZogMetaRegistry is safe for concurrent use. On Go 1.24+ it does not keep schemas alive, unless they are registered with an id
+// DefaultZogMetaRegistry is safe for concurrent use. It does not keep schemas alive, unless they are registered with an id
 // or referenced from metadata values in the same registry.
 type DefaultZogMetaRegistry struct {
 	m    map[any]SchemaMetadata
@@ -48,7 +48,7 @@ type metaRegistryHandle struct {
 	r *DefaultZogMetaRegistry
 }
 
-// schemaMetaRef is how a registry identifies a schema. On Go 1.24+ key is a weak pointer and onCollect runs a cleanup once the schema is garbage collected.
+// schemaMetaRef is how a registry identifies a schema. key is a weak pointer and onCollect runs a cleanup once the schema is garbage collected.
 type schemaMetaRef struct {
 	key       any
 	onCollect func(cleanup func(key any))
