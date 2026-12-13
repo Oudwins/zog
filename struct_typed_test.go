@@ -126,17 +126,56 @@ type treeNodeShape struct {
 	Next z.SchemaFor[*treeNode]
 }
 
-func treeSchema() *z.RecursiveUnionSchema[treeNode] {
-	return z.EXPERIMENTAL_RECURSIVE_UNION(func(self z.SchemaFor[treeNode]) []z.SchemaFor[treeNode] {
-		return []z.SchemaFor[treeNode]{
-			z.Struct(treeNodeShape{Name: z.String().Required(), Next: z.Ptr(self)}),
-		}
+func treeSchema() *z.StructSchema[treeNode] {
+	return z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[treeNode]) *z.StructSchema[treeNode] {
+		return z.Struct(treeNodeShape{Name: z.String().Required(), Next: z.Ptr(self())})
+	})
+}
+
+func TestStructTypedRecursive(t *testing.T) {
+	var dest treeNode
+	input := map[string]any{"Name": "a", "Next": map[string]any{"Name": "b"}}
+	require.Empty(t, treeSchema().Parse(input, &dest))
+	require.Equal(t, treeNode{Name: "a", Next: &treeNode{Name: "b"}}, dest)
+}
+
+func TestStructTypedRecursiveUpdater(t *testing.T) {
+	s := z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[treeNode]) *z.StructSchema[treeNode] {
+		child := self(func(s *z.StructSchema[treeNode]) *z.StructSchema[treeNode] {
+			c := *s
+			return c.Strict()
+		})
+		return z.Struct(treeNodeShape{Next: z.Ptr(child)})
+	})
+	require.NotEmpty(t, s.Parse(map[string]any{"Next": map[string]any{"extra": true}}, &treeNode{}))
+	require.Empty(t, s.Parse(map[string]any{"extra": true}, &treeNode{}))
+}
+
+func treeUnion() *z.UnionSchema[treeNode] {
+	return z.EXPERIMENTAL_RECURSIVE(func(self z.UnionSelf[treeNode]) *z.UnionSchema[treeNode] {
+		return z.EXPERIMENTAL_UNION(
+			z.Struct(treeNodeShape{Name: z.String().Required()}).Strict(),
+			z.Struct(treeNodeShape{Next: z.Ptr(self()).NotNil()}).Strict(),
+		)
 	})
 }
 
 func TestExperimentalRecursiveUnion(t *testing.T) {
 	var dest treeNode
-	input := map[string]any{"Name": "a", "Next": map[string]any{"Name": "b"}}
-	require.Empty(t, treeSchema().Parse(input, &dest))
-	require.Equal(t, treeNode{Name: "a", Next: &treeNode{Name: "b"}}, dest)
+	s := treeUnion()
+	require.Empty(t, s.Parse(map[string]any{"Next": map[string]any{"Name": "leaf"}}, &dest))
+	require.Equal(t, treeNode{Next: &treeNode{Name: "leaf"}}, dest)
+	doc := z.EXPERIMENTAL_TO_ZSS[treeNode](s)
+	require.Empty(t, doc.Defs)
+	require.Equal(t, "#/root", *doc.Root.Children[1].Fields["Next"].Element.Ref)
+}
+
+func TestRecursivePointerSelf(t *testing.T) {
+	type pointer = z.TypedPointerSchema[treeNode]
+	s := z.EXPERIMENTAL_RECURSIVE(func(self z.Self[*treeNode, *pointer]) *pointer {
+		return z.Ptr(z.Struct(treeNodeShape{Next: self()}))
+	})
+	var dest *treeNode
+	require.Empty(t, s.Parse(map[string]any{"Next": map[string]any{"Name": "leaf"}}, &dest))
+	require.NotNil(t, dest.Next)
 }

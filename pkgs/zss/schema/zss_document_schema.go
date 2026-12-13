@@ -62,7 +62,7 @@ var zssKind = func(k zconst.ZogType) *z.StringSchema[zconst.ZogType] {
 
 // ZSSSchemaSchema defines the schema for ZSSSchema.
 // Note: defaultValue and catchValue are intentionally loose because ZSS allows arbitrary values.
-var ZSSSchemaSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.UnionSchema]) *z.UnionSchema {
+var ZSSSchemaSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.DynamicUnionSchema]) *z.DynamicUnionSchema {
 	ref := z.Struct(z.Shape{
 		"Ref": z.Ptr(z.String().Required().Min(1)).NotNil(),
 	})
@@ -181,7 +181,7 @@ var ZSSSchemaSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.Un
 		"Extension": z.Ptr(ZSSExtensionSchema).NotNil(),
 	})
 
-	return z.EXPERIMENTAL_UNION([]z.ZogSchema{
+	return z.EXPERIMENTAL_UNION_DYNAMIC([]z.ZogSchema{
 		union, ref, str, num, bl, tm, list, mp, strct, ptr, custom, preprocess, boxed, anySchema, extended,
 	})
 })

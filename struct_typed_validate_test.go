@@ -50,9 +50,17 @@ func TestValidateStructTypedCatchIsLocalToField(t *testing.T) {
 	require.Contains(t, z.Issues.Flatten(issues), "home")
 }
 
-func TestValidateExperimentalRecursiveUnion(t *testing.T) {
+func TestValidateStructTypedRecursive(t *testing.T) {
 	v := treeNode{Name: "a", Next: &treeNode{}}
 	require.NotEmpty(t, treeSchema().Validate(&v))
 	v.Next.Name = "b"
 	require.Empty(t, treeSchema().Validate(&v))
+}
+
+func TestValidateExperimentalRecursiveUnion(t *testing.T) {
+	s := treeUnion()
+	v := treeNode{Next: &treeNode{}}
+	require.NotEmpty(t, s.Validate(&v))
+	v.Next.Name = "leaf"
+	require.Empty(t, s.Validate(&v))
 }

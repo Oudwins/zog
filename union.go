@@ -9,14 +9,38 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
-var _ ZogSchema = &UnionSchema{}
+// UnionSchema accepts alternatives that all produce the same destination type.
+type UnionSchema[T any] struct{ unionBase }
+type unionBase = DynamicUnionSchema
 
-type UnionSchema struct {
+func (*UnionSchema[T]) schemaType(*T) {}
+
+// EXPERIMENTAL_UNION infers the destination from its branches.
+func EXPERIMENTAL_UNION[T any](schemas ...SchemaFor[T]) *UnionSchema[T] {
+	u := &UnionSchema[T]{}
+	u.schemas = make([]ZogSchema, len(schemas))
+	for i, s := range schemas {
+		u.schemas[i] = s
+	}
+	return u
+}
+
+func (u *UnionSchema[T]) Parse(data any, dst *T, opts ...ExecOption) ZogIssueList {
+	return u.unionBase.Parse(data, dst, opts...)
+}
+
+func (u *UnionSchema[T]) Validate(dst *T, opts ...ExecOption) ZogIssueList {
+	return u.unionBase.Validate(dst, opts...)
+}
+
+// DynamicUnionSchema supports branches with different destination types.
+type DynamicUnionSchema struct {
 	schemas []ZogSchema
 }
 
-func EXPERIMENTAL_UNION(schemas []ZogSchema, options ...SchemaOption) *UnionSchema {
-	s := &UnionSchema{
+// EXPERIMENTAL_UNION_DYNAMIC tries each branch against the destination at runtime.
+func EXPERIMENTAL_UNION_DYNAMIC(schemas []ZogSchema, options ...SchemaOption) *DynamicUnionSchema {
+	s := &DynamicUnionSchema{
 		schemas: schemas,
 	}
 	for _, opt := range options {
@@ -25,7 +49,7 @@ func EXPERIMENTAL_UNION(schemas []ZogSchema, options ...SchemaOption) *UnionSche
 	return s
 }
 
-func (u *UnionSchema) Parse(data any, dest any, options ...ExecOption) p.ZogIssueList {
+func (u *DynamicUnionSchema) Parse(data any, dest any, options ...ExecOption) p.ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -44,7 +68,7 @@ func (u *UnionSchema) Parse(data any, dest any, options ...ExecOption) p.ZogIssu
 	return errs.List
 }
 
-func (u *UnionSchema) Validate(dest any, options ...ExecOption) p.ZogIssueList {
+func (u *DynamicUnionSchema) Validate(dest any, options ...ExecOption) p.ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -63,7 +87,7 @@ func (u *UnionSchema) Validate(dest any, options ...ExecOption) p.ZogIssueList {
 	return errs.List
 }
 
-func (u *UnionSchema) process(ctx *p.SchemaCtx) {
+func (u *DynamicUnionSchema) process(ctx *p.SchemaCtx) {
 	// Wrap the context and only go to the next one on fail. Keeping all the errors and appending at the end
 	listStart := len(ctx.Errors.List)
 	values := newUnionBranchValues(ctx.Data, ctx.ValPtr, false)
@@ -87,7 +111,7 @@ func (u *UnionSchema) process(ctx *p.SchemaCtx) {
 	}
 }
 
-func (u *UnionSchema) validate(ctx *p.SchemaCtx) {
+func (u *DynamicUnionSchema) validate(ctx *p.SchemaCtx) {
 	// Wrap the context and only go to the next one on fail. Keeping all the errors and appending at the end
 	listStart := len(ctx.Errors.List)
 	values := newUnionBranchValues(nil, ctx.ValPtr, true)
@@ -275,12 +299,12 @@ func cloneUnionValue(value reflect.Value, visited map[unionCloneVisit]reflect.Va
 	}
 }
 
-func (u *UnionSchema) getType() zconst.ZogType {
+func (u *DynamicUnionSchema) getType() zconst.ZogType {
 	return zconst.TypeUnion
 }
-func (u *UnionSchema) setCoercer(c CoercerFunc) {}
+func (u *DynamicUnionSchema) setCoercer(c CoercerFunc) {}
 
-func (u *UnionSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (u *DynamicUnionSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	children := make([]*zss.ZSSSchema, 0, len(u.schemas))
 	for _, schema := range u.schemas {
 		children = append(children, schema.toZSS(ctx))

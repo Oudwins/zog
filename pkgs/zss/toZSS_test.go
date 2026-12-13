@@ -226,7 +226,7 @@ func TestToJsonBool(t *testing.T) {
 }
 
 func TestToJsonUnion(t *testing.T) {
-	s := zog.EXPERIMENTAL_UNION([]zog.ZogSchema{
+	s := zog.EXPERIMENTAL_UNION_DYNAMIC([]zog.ZogSchema{
 		zog.String(),
 		zog.Int(),
 	})

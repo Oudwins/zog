@@ -14,7 +14,7 @@ Recursive schemas solve the problem of defining schemas for data structures that
 
 ## Typed shapes
 
-For a recursive model, define its [typed shape](/reference#structs) and use `EXPERIMENTAL_RECURSIVE_UNION`. The callback receives a reference to the complete schema. Each branch must target the same Go type. A single branch is enough for a linked list.
+Use `z.StructSelf[Node]` to refer to a [typed struct schema](/reference#structs) inside its own definition. Go infers the model and the concrete schema from the callback.
 
 ```go
 type Node struct {
@@ -28,16 +28,40 @@ type NodeShape struct {
     Next  z.SchemaFor[*Node]
 }
 
-var nodeSchema = z.EXPERIMENTAL_RECURSIVE_UNION(func(self z.SchemaFor[Node]) []z.SchemaFor[Node] {
-    return []z.SchemaFor[Node]{
-        z.Struct(NodeShape{Value: z.Int().Required(), Next: z.Ptr(self)}),
-    }
+var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[Node]) *z.StructSchema[Node] {
+    return z.Struct(NodeShape{Value: z.Int().Required(), Next: z.Ptr(self())})
 })
 ```
 
-Use `nodeSchema.Parse(input, &node)` or `nodeSchema.Validate(&node)` with a `Node` destination.
+`self()` carries the `Node` destination through `z.Ptr` and `z.Slice`. Both `nodeSchema.Parse(input, &node)` and `nodeSchema.Validate(&node)` take a `*Node`.
+
+To change the rules for a child, pass an updater to `self`. It receives the concrete schema, so methods like `Strict` are available. Copy it before changing the rules to keep the root unchanged.
+
+```go
+child := self(func(s *z.StructSchema[Node]) *z.StructSchema[Node] {
+    c := *s
+    return c.Strict()
+})
+```
+
+## Typed unions
+
+`z.EXPERIMENTAL_UNION(z.Int().LT(0), z.Int().GT(10))` infers `*z.UnionSchema[int]`. Each branch must produce the same Go type. Use `z.UnionSelf[Node]` when a child can match any branch of the union.
+
+```go
+var nodeOrLink = z.EXPERIMENTAL_RECURSIVE(func(self z.UnionSelf[Node]) *z.UnionSchema[Node] {
+    return z.EXPERIMENTAL_UNION(
+        z.Struct(NodeShape{Value: z.Int().Required()}).Strict(),
+        z.Struct(NodeShape{Next: z.Ptr(self()).NotNil()}).Strict(),
+    )
+})
+```
+
+For other typed roots, use `z.Self[T, S]` with the destination type `T` and the concrete schema type `S`. A pointer root uses `z.Self[*Node, *z.TypedPointerSchema[Node]]`.
 
 ## Dynamic shapes
+
+Use `z.EXPERIMENTAL_UNION_DYNAMIC([]z.ZogSchema{z.String(), z.Int()})` for branches with different destinations. This is also the migration path for existing unions that take a `[]z.ZogSchema` and schema options.
 
 Use `EXPERIMENTAL_RECURSIVE` to create a recursive schema:
 

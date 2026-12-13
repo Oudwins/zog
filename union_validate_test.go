@@ -11,10 +11,10 @@ import (
 )
 
 func TestValidateUnionFirstSchemaSucceeds(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Int().GT(10, Message("must be greater than 10")),
 		Int().LT(0, Message("must be less than 0")),
-	})
+	)
 	dest := 15
 
 	errs := validator.Validate(&dest)
@@ -24,10 +24,10 @@ func TestValidateUnionFirstSchemaSucceeds(t *testing.T) {
 }
 
 func TestValidateUnionLaterSchemaSucceeds(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Int().GT(10, Message("must be greater than 10")),
 		Int().LT(0, Message("must be less than 0")),
-	})
+	)
 	dest := -5
 
 	errs := validator.Validate(&dest)
@@ -37,10 +37,10 @@ func TestValidateUnionLaterSchemaSucceeds(t *testing.T) {
 }
 
 func TestValidateUnionAllSchemasFail(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Int().GT(10, Message("must be greater than 10")),
 		Int().LT(0, Message("must be less than 0")),
-	})
+	)
 	dest := 5
 
 	errs := validator.Validate(&dest)
@@ -52,7 +52,7 @@ func TestValidateUnionAllSchemasFail(t *testing.T) {
 }
 
 func TestValidateUnionDefaultBranchSucceeds(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 		String().Required(),
 		Int().Default(42),
 	})
@@ -65,7 +65,7 @@ func TestValidateUnionDefaultBranchSucceeds(t *testing.T) {
 }
 
 func TestValidateUnionCatchBranchSucceeds(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 		String().Required(),
 		Int().GT(10, Message("must be greater than 10")).Catch(42),
 	})
@@ -78,7 +78,7 @@ func TestValidateUnionCatchBranchSucceeds(t *testing.T) {
 }
 
 func TestValidateUnionInvalidDestinationTypeAllSchemasFail(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 		String().Required(),
 		Int().Required(),
 	})
@@ -93,7 +93,7 @@ func TestValidateUnionInvalidDestinationTypeAllSchemasFail(t *testing.T) {
 }
 
 func TestValidateUnionStringOrInt(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 		String().Required(),
 		Int().Required(),
 	})
@@ -117,7 +117,7 @@ func TestValidateUnionPrimitiveSchemaMatrix(t *testing.T) {
 		{name: "time", dest: tutils.PtrOf(time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC))},
 	}
 
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 		String().Required(),
 		Int().Required(),
 		Float().Required(),
@@ -141,12 +141,12 @@ func TestValidateUnionContainerSchemaMatrix(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		validator *UnionSchema
+		validator *DynamicUnionSchema
 		dest      any
 	}{
 		{
 			name: "struct",
-			validator: EXPERIMENTAL_UNION([]ZogSchema{
+			validator: EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 				Struct(Shape{"name": String().Required()}),
 				Slice(String()).Required(),
 			}),
@@ -154,7 +154,7 @@ func TestValidateUnionContainerSchemaMatrix(t *testing.T) {
 		},
 		{
 			name: "slice",
-			validator: EXPERIMENTAL_UNION([]ZogSchema{
+			validator: EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 				Struct(Shape{"name": String().Required()}),
 				Slice(String()).Min(1),
 			}),
@@ -162,7 +162,7 @@ func TestValidateUnionContainerSchemaMatrix(t *testing.T) {
 		},
 		{
 			name: "map",
-			validator: EXPERIMENTAL_UNION([]ZogSchema{
+			validator: EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 				Struct(Shape{"name": String().Required()}),
 				EXPERIMENTAL_MAP[string, int](String().Required(), Int()).Min(1),
 			}),
@@ -170,7 +170,7 @@ func TestValidateUnionContainerSchemaMatrix(t *testing.T) {
 		},
 		{
 			name: "pointer",
-			validator: EXPERIMENTAL_UNION([]ZogSchema{
+			validator: EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 				String().Required(),
 				Ptr(Int()).NotNil(),
 			}),
@@ -188,7 +188,7 @@ func TestValidateUnionContainerSchemaMatrix(t *testing.T) {
 }
 
 func TestValidateUnionMixedSchemaTypesAllFail(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 		String().Min(3, Message("string too short")),
 		Int().GT(10, Message("int too small")),
 		Bool().Required(Message("bool required")),
@@ -207,7 +207,7 @@ func TestValidateUnionMixedSchemaTypesAllFail(t *testing.T) {
 func TestValidateUnionShortCircuitsAfterFirstSuccess(t *testing.T) {
 	firstCalls := 0
 	secondCalls := 0
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Int().TestFunc(func(val *int, ctx Ctx) bool {
 			firstCalls++
 			return true
@@ -216,7 +216,7 @@ func TestValidateUnionShortCircuitsAfterFirstSuccess(t *testing.T) {
 			secondCalls++
 			return true
 		}),
-	})
+	)
 	dest := 1
 
 	errs := validator.Validate(&dest)
@@ -229,7 +229,7 @@ func TestValidateUnionShortCircuitsAfterFirstSuccess(t *testing.T) {
 func TestValidateUnionRunsLaterSchemasAfterFailure(t *testing.T) {
 	firstCalls := 0
 	secondCalls := 0
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Int().TestFunc(func(val *int, ctx Ctx) bool {
 			firstCalls++
 			return false
@@ -238,7 +238,7 @@ func TestValidateUnionRunsLaterSchemasAfterFailure(t *testing.T) {
 			secondCalls++
 			return true
 		}),
-	})
+	)
 	dest := 1
 
 	errs := validator.Validate(&dest)
@@ -249,10 +249,10 @@ func TestValidateUnionRunsLaterSchemasAfterFailure(t *testing.T) {
 }
 
 func TestValidateUnionDoesNotCommitFailedBranchMutation(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		String().Trim().Len(3, Message("trimmed string must have length 3")),
 		String().OneOf([]string{"x"}),
-	})
+	)
 	dest := " x "
 
 	errs := validator.Validate(&dest)
@@ -262,10 +262,10 @@ func TestValidateUnionDoesNotCommitFailedBranchMutation(t *testing.T) {
 }
 
 func TestValidateUnionDoesNotCommitNestedFailedBranchMutation(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Slice(String().Trim().Len(2)),
 		Slice(String().OneOf([]string{"x"})),
-	})
+	)
 	dest := []string{" x "}
 
 	errs := validator.Validate(&dest)
@@ -275,7 +275,7 @@ func TestValidateUnionDoesNotCommitNestedFailedBranchMutation(t *testing.T) {
 }
 
 func TestValidateUnionPreservesUnchangedDestinationIdentity(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{Slice(String().Required())})
+	validator := EXPERIMENTAL_UNION(Slice(String().Required()))
 	dest := []string{"zog"}
 	originalItem := &dest[0]
 
@@ -286,12 +286,12 @@ func TestValidateUnionPreservesUnchangedDestinationIdentity(t *testing.T) {
 }
 
 func TestValidateUnionUsesFreshContextForEachBranch(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		String().Transform(func(val *string, ctx Ctx) error {
 			return errors.New("first branch failed")
 		}),
 		String().Min(1).Len(3),
-	})
+	)
 	dest := "ab"
 
 	errs := validator.Validate(&dest)
@@ -303,12 +303,12 @@ func TestValidateUnionUsesFreshContextForEachBranch(t *testing.T) {
 }
 
 func TestParseUnionUsesFreshContextForEachBranch(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		String().Transform(func(val *string, ctx Ctx) error {
 			return errors.New("first branch failed")
 		}),
 		String().Min(1).Len(3),
-	})
+	)
 	dest := "original"
 
 	errs := validator.Parse("ab", &dest)
@@ -320,7 +320,7 @@ func TestParseUnionUsesFreshContextForEachBranch(t *testing.T) {
 }
 
 func TestParseUnionIsolatesMutableInputBetweenBranches(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Preprocess(func(data map[string]int, ctx Ctx) (int, error) {
 			data["value"] = 2
 			return 0, errors.New("first branch failed")
@@ -328,7 +328,7 @@ func TestParseUnionIsolatesMutableInputBetweenBranches(t *testing.T) {
 		Preprocess(func(data map[string]int, ctx Ctx) (int, error) {
 			return data["value"], nil
 		}, Int().OneOf([]int{1})),
-	})
+	)
 	input := map[string]int{"value": 1}
 	dest := 0
 
@@ -345,7 +345,7 @@ func TestParseUnionReusesUnchangedInputClone(t *testing.T) {
 	}
 	var firstInput *input
 	var secondInput *input
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Preprocess(func(data *input, ctx Ctx) (int, error) {
 			firstInput = data
 			return 0, errors.New("first branch failed")
@@ -354,7 +354,7 @@ func TestParseUnionReusesUnchangedInputClone(t *testing.T) {
 			secondInput = data
 			return data.Value, nil
 		}, Int()),
-	})
+	)
 	originalInput := &input{Value: 1}
 	dest := 0
 
@@ -368,7 +368,7 @@ func TestParseUnionReusesUnchangedInputClone(t *testing.T) {
 func TestValidateUnionReusesUnchangedOutputClone(t *testing.T) {
 	var firstOutput *int
 	var secondOutput *int
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		Int().TestFunc(func(val *int, ctx Ctx) bool {
 			firstOutput = val
 			return false
@@ -377,7 +377,7 @@ func TestValidateUnionReusesUnchangedOutputClone(t *testing.T) {
 			secondOutput = val
 			return true
 		}),
-	})
+	)
 	dest := 1
 
 	errs := validator.Validate(&dest)
@@ -388,7 +388,7 @@ func TestValidateUnionReusesUnchangedOutputClone(t *testing.T) {
 }
 
 func TestValidateUnionPreservesIssueValuesWhenReusingClone(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION(
 		CustomFunc(func(val *int, ctx Ctx) bool {
 			ctx.AddIssue(ctx.Issue().SetMessage("first branch failed"))
 			return true
@@ -398,7 +398,7 @@ func TestValidateUnionPreservesIssueValuesWhenReusingClone(t *testing.T) {
 			ctx.AddIssue(ctx.Issue().SetMessage("second branch failed"))
 			return true
 		}),
-	})
+	)
 	dest := 1
 
 	errs := validator.Validate(&dest)
@@ -413,10 +413,10 @@ func TestValidateUnionInStructField(t *testing.T) {
 		Value string
 	}
 	validator := Struct(Shape{
-		"value": EXPERIMENTAL_UNION([]ZogSchema{
+		"value": EXPERIMENTAL_UNION(
 			String().Len(3, Message("must have length 3")),
 			String().HasPrefix("z", Message("must start with z")),
-		}),
+		),
 	})
 
 	stringDest := testStruct{Value: "zog"}
@@ -437,7 +437,7 @@ func TestValidateUnionStructBranchesPreserveNestedErrors(t *testing.T) {
 		Name string
 		Age  int
 	}
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 		String().Required().Min(3),
 		Struct(Shape{"name": String().Required(Message("name required"))}),
 		Struct(Shape{"age": Int().GT(18, Message("age too low"))}),
@@ -453,7 +453,7 @@ func TestValidateUnionStructBranchesPreserveNestedErrors(t *testing.T) {
 }
 
 func TestValidateUnionAnySchemaBranch(t *testing.T) {
-	validator := EXPERIMENTAL_UNION([]ZogSchema{
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{
 		String().Len(10),
 		EXPERIMENTAL_ANY().Required(),
 	})
