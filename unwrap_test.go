@@ -42,3 +42,10 @@ func TestUnwrapFreeClearsSchema(t *testing.T) {
 	u.Free()
 	assert.Nil(t, u.s)
 }
+
+func TestUnwrapAfterClearPools(t *testing.T) {
+	p.ClearPools()
+	u := EXPERIMENTAL_UNWRAP(String())
+	defer u.Free()
+	assert.Equal(t, zconst.TypeString, u.GetType())
+}

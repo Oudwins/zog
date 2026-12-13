@@ -1,8 +1,6 @@
 package zog
 
 import (
-	"sync"
-
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/zconst"
 )
@@ -14,16 +12,13 @@ type SchemaUnwrapper struct {
 	s ZogSchema
 }
 
-var schemaUnwrapperPool = sync.Pool{
-	New: func() any {
-		return &SchemaUnwrapper{}
-	},
-}
-
 // EXPERIMENTAL. PLEASE DO NOT USE UNLESS YOU KNOW WHAT YOU ARE DOING!
 // Returns a pooled SchemaUnwrapper for the schema. Call Free on it when you are done.
 func EXPERIMENTAL_UNWRAP(s ZogSchema) *SchemaUnwrapper {
-	u := schemaUnwrapperPool.Get().(*SchemaUnwrapper)
+	u, ok := p.SchemaUnwrapperPool.Get().(*SchemaUnwrapper)
+	if !ok {
+		u = &SchemaUnwrapper{}
+	}
 	u.s = s
 	return u
 }
@@ -41,5 +36,5 @@ func (u *SchemaUnwrapper) GetType() zconst.ZogType {
 // Returns the unwrapper to the pool. Do not use it after calling Free
 func (u *SchemaUnwrapper) Free() {
 	u.s = nil
-	schemaUnwrapperPool.Put(u)
+	p.SchemaUnwrapperPool.Put(u)
 }
