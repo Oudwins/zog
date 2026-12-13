@@ -20,30 +20,25 @@ var dest string
 z.String().Min(3).Parse("test", &dest)
 // structs
 var dest User
-z.Struct(z.Shape{"name": z.String().Min(3)}).Parse(map[string]any{"name": "test"}, &dest)
+z.Struct(UserShape{Name: z.String().Min(3)}).Parse(map[string]any{"Name": "test"}, &dest)
 ```
 
 Under the hood Zog follows the [Parsing Execution Structure](#parsing-execution-structure) and does a bunch of things under the hood to make sure your data is parsed correctly. Such as checking for zero values, coercing types, etc...
 
 ## Parsing Struct Tags
 
-By default zog will use the schema field name as the key for the parsed value. For example:
+Generated shapes use the exact Go field name by default. Tags on the destination tell a provider which input key to read.
 
 ```go
+//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 type User struct {
-	Name string `zog:"name"`
+    Name string `zog:"name"`
 }
 
-z.Struct(z.Shape{"name": z.String()}).Parse(map[string]any{"name": "test"}, &User{}) // note zog will fetch the value as map[name]
-
-type User struct {
-	Name string `zog:"name"`
-}
-
-z.Struct(z.Shape{"Name": z.String()}).Parse(map[string]any{"name": "test"}, &User{}) // note zog will fetch the value as map[Name]
+z.Struct(UserShape{Name: z.String()}).Parse(map[string]any{"name": "test"}, &User{})
 ```
 
-However, this is not always practical. For example, you may have data coming in in kebab case and you want to parse it into camel case. For this Zog supports a few struct tags:
+Zog supports the following input tags.
 
 - `json` tag which works for JSON input data
 - `form` tag which works for form input data
@@ -62,7 +57,7 @@ type User struct {
 	LastName string `query:"last_name" json:"last-name"`
 }
 
-z.Struct(z.Shape{"name": z.String(), "lastName": z.String()}).Parse(map[string]any{"first-name": "test", "lastName": "Doe"}, &User{})
+z.Struct(UserShape{Name: z.String(), LastName: z.String()}).Parse(map[string]any{"first-name": "test", "LastName": "Doe"}, &User{})
 ```
 
 ## Coercion

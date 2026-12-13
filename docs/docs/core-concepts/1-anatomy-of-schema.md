@@ -8,7 +8,7 @@ A zog schema is an interface implemented by multiple custom structs that represe
 
 ```go
 stringSchema := z.String().Trim().Min(3).Required()    // A zog schema that represents a required string which will first be trimmed then a test to ensure it has 3+ characters will be ran.
-userSchema := z.Struct(z.Shape{"name": stringSchema}) // a zog schema that represents a user struct. Also yes I know that z.Schema might be confusing but think of it as the schema for the struct not a ZogSchema
+userSchema := z.Struct(UserShape{Name: stringSchema}) // UserShape is generated from User
 ```
 
 **The string schema, for example, looks something like this:**
@@ -60,13 +60,14 @@ type Transform[T any] func(dataPtr T, ctx Ctx) error
 As you can see the function takes a pointer to the data as input. This is to allow the function to modify the data.
 
 ```go
+//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 type User struct {
 	Phone    string
 	AreaCode string
 }
 
-z.Struct(z.Shape{
-	"phone": z.String().Test(...).Transform(func (valPtr *string, ctx z.Ctx) error{
+z.Struct(UserShape{
+	Phone: z.String().Test(...).Transform(func (valPtr *string, ctx z.Ctx) error{
 		*valPtr = strings.ReplaceAll(*valPtr, " ", "") // remove all spaces
 		return nil
 	}),
