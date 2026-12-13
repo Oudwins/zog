@@ -66,7 +66,7 @@ r.Clear()               // removes all metadata
 r.GetByID(id)           // returns the schema registered with this zconst.MetaKeyID, or nil
 ```
 
-Registries are safe for concurrent use. You can implement the `z.ZogMetaRegistry` interface to store metadata somewhere else.
+Registries are safe for concurrent use. They only accept zog's own schema types: if you embed a zog schema in your own type, register the embedded schema (see [panics](../philosophy/panics.md#schema-definition-errors)). You can implement the `z.ZogMetaRegistry` interface to store metadata somewhere else.
 
 ### IDs
 

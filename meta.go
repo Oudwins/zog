@@ -56,14 +56,16 @@ type schemaMetaRef struct {
 	onCollect func(cleanup func(key any)) runtime.Cleanup
 }
 
+// metaRefFor panics unless s is one of zog's schema types. A type that embeds a schema inherits its metaRef,
+// so the owner check rejects it instead of letting it share the embedded schema's entry.
 func metaRefFor(s ZogSchema) schemaMetaRef {
 	if r, ok := s.(interface{ metaRef() schemaMetaRef }); ok {
-		// A type that embeds a schema inherits its metaRef, which would share the embedded schema's entry.
 		if ref := r.metaRef(); ref.owner == any(s) {
 			return ref
 		}
 	}
-	return schemaMetaRef{key: s, onCollect: func(func(any)) runtime.Cleanup { return runtime.Cleanup{} }}
+	p.Panicf(p.PanicMetaUnsupportedSchema, s)
+	return schemaMetaRef{}
 }
 
 func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
