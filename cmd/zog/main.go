@@ -227,7 +227,7 @@ func generate(src, dst *packages.Package, names []string, header string) ([]byte
 				continue
 			}
 			typ := types.TypeString(field.Type(), qualify)
-			if field.Name() == "ZShapeFor" || !accessibleType(typ) {
+			if field.Name() == "ZShapeFor" || !accessibleType(typ, src.PkgPath != dst.PkgPath) {
 				return nil, fmt.Errorf("%s.%s: unsupported shape field (%s)", name, field.Name(), typ)
 			}
 			fmt.Fprintf(&body, "%s %sSchemaFor[%s]\n", field.Name(), prefix, typ)
@@ -255,7 +255,7 @@ func generate(src, dst *packages.Package, names []string, header string) ([]byte
 
 // A qualified type may occur inside a pointer, slice or type argument.
 // Reject private names that the generated package cannot refer to.
-func accessibleType(typ string) bool {
+func accessibleType(typ string, crossPackage bool) bool {
 	expr, err := parser.ParseExpr(typ)
 	if err != nil {
 		return false
@@ -265,6 +265,16 @@ func accessibleType(typ string) bool {
 		switch n := node.(type) {
 		case *ast.SelectorExpr:
 			ok = ok && n.Sel.IsExported()
+		case *ast.InterfaceType:
+			// Re-declaring a private method in another package changes its identity.
+			if crossPackage {
+				for _, method := range n.Methods.List {
+					if len(method.Names) > 0 && !method.Names[0].IsExported() {
+						ok = false
+						break
+					}
+				}
+			}
 		case *ast.StructType:
 			ok = false
 		}
