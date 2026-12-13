@@ -74,4 +74,4 @@ Setting `zconst.MetaKeyID` registers the schema under that id, so you can look i
 
 ### Memory
 
-On Go 1.24 and newer, the default registry does not keep schemas alive. When a schema is garbage-collected its metadata is removed. Schemas registered with an id are kept alive so `GetByID` can return them. So are schemas referenced from metadata values in the same registry. On older Go versions the registry keeps every schema with metadata alive.
+The default registry does not keep schemas alive. When a schema is garbage-collected its metadata is removed. Schemas registered with an id are kept alive so `GetByID` can return them. So are schemas referenced from metadata values in the same registry.
