@@ -108,9 +108,9 @@ func TestFromZSSRecursiveUpdaterResolvedViaGetTypeKeepsConstraints(t *testing.T)
 	type Node struct {
 		Children []*Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.StructSchema]) *zog.StructSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.StructMapSchema]) *zog.StructMapSchema {
 		return zog.Struct(zog.Shape{
-			"children": zog.Slice(zog.Ptr(self(func(original *zog.StructSchema) *zog.StructSchema { c := *original; return c.Strict() }))),
+			"children": zog.Slice(zog.Ptr(self(func(original *zog.StructMapSchema) *zog.StructMapSchema { c := *original; return c.Strict() }))),
 		})
 	})
 

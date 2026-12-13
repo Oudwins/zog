@@ -12,7 +12,32 @@ Define schemas that reference themselves recursively, enabling validation of rec
 
 Recursive schemas solve the problem of defining schemas for data structures that contain references to themselves. Without recursive schemas, you cannot define a schema for a struct that contains a field of its own type.
 
-## Basic Usage
+## Typed shapes
+
+For a recursive model, define its [typed shape](/reference#structs) and use `EXPERIMENTAL_RECURSIVE_UNION`. The callback receives a reference to the complete schema. Each branch must target the same Go type. A single branch is enough for a linked list.
+
+```go
+type Node struct {
+    Value int
+    Next  *Node
+}
+
+type NodeShape struct {
+    z.For[Node]
+    Value z.SchemaFor[int]
+    Next  z.SchemaFor[*Node]
+}
+
+var nodeSchema = z.EXPERIMENTAL_RECURSIVE_UNION(func(self z.SchemaFor[Node]) []z.SchemaFor[Node] {
+    return []z.SchemaFor[Node]{
+        z.Struct(NodeShape{Value: z.Int().Required(), Next: z.Ptr(self)}),
+    }
+})
+```
+
+Use `nodeSchema.Parse(input, &node)` or `nodeSchema.Validate(&node)` with a `Node` destination.
+
+## Dynamic shapes
 
 Use `EXPERIMENTAL_RECURSIVE` to create a recursive schema:
 

@@ -236,7 +236,7 @@ func TestValidateSliceMultipleValidators(t *testing.T) {
 
 func TestValidateSliceNot(t *testing.T) {
 	tests := map[string]struct {
-		schema    *SliceSchema
+		schema    *SliceSchema[int]
 		value     []int
 		expectErr bool
 	}{

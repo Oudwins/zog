@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"cmp"
 	"maps"
 	"reflect"
 	"slices"
@@ -228,7 +229,7 @@ func (s *TimeSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	return &j
 }
 
-func (s *PointerSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (s *TypedPointerSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:     zconst.TypePtr,
 		Required: toZSSRequired(s.required, s.schema.getType()),
@@ -238,7 +239,7 @@ func (s *PointerSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	return &j
 }
 
-func (s *SliceSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (s *SliceSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	rvP := reflect.ValueOf(s.processors)
 	j := zss.ZSSSchema{
 		Kind:         zconst.TypeSlice,
@@ -285,15 +286,33 @@ func shallowCopyMapFromFunc[K comparable, V any](defaultFunc func() map[K]V) any
 	return shallowCopyMap(defaultFunc())
 }
 
-func (s *StructSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (s *StructMapSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	rvP := reflect.ValueOf(s.processors)
 	j := zss.ZSSSchema{
 		Kind:       zconst.TypeStruct,
 		Required:   toZSSRequired(s.required, zconst.TypeStruct),
 		Strict:     toZSSStrict(s.strict),
 		Processors: processorsToZSS(rvP, zconst.TypeStruct),
-		Fields:     toZSSFields(s.schema, ctx),
-		FieldMeta:  toZSSFieldMeta(s.schema, ctx.currentType),
+		Fields:     make(map[string]*zss.ZSSSchema, len(s.fields)),
+	}
+	// Keep recursive $defs numbering stable without reordering the schema during export.
+	fields := make([]*structField, len(s.fields))
+	for i := range s.fields {
+		fields[i] = &s.fields[i]
+	}
+	slices.SortFunc(fields, func(a, b *structField) int { return cmp.Compare(a.name, b.name) })
+	for _, f := range fields {
+		meta := f.meta
+		if meta.Index == nil {
+			meta, _ = fieldTypeForShapeKey(ctx.currentType, f.name)
+		}
+		j.Fields[f.name] = f.schema.toZSS(ctx.withType(meta.Type))
+		if meta.Tag != "" {
+			if j.FieldMeta == nil {
+				j.FieldMeta = make(map[string]zss.ZSSFieldMeta)
+			}
+			j.FieldMeta[f.name] = zss.ZSSFieldMeta{Tags: string(meta.Tag)}
+		}
 	}
 	addCurrentGoType(&j, ctx)
 	return &j
@@ -308,34 +327,6 @@ func (s *Custom[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	}
 	addCurrentGoType(&j, ctx)
 	return &j
-}
-
-func toZSSFields(m Shape, ctx *ZSSSerializeCtx) map[string]*zss.ZSSSchema {
-	out := map[string]*zss.ZSSSchema{}
-	// sorted so recursive $defs are numbered deterministically
-	for _, k := range slices.Sorted(maps.Keys(m)) {
-		field, _ := fieldTypeForShapeKey(ctx.currentType, k)
-		out[k] = m[k].toZSS(ctx.withType(field.Type))
-	}
-	return out
-}
-
-func toZSSFieldMeta(m Shape, typ reflect.Type) map[string]zss.ZSSFieldMeta {
-	out := map[string]zss.ZSSFieldMeta{}
-	for k := range m {
-		field, ok := fieldTypeForShapeKey(typ, k)
-		if !ok {
-			continue
-		}
-		if field.Tag == "" {
-			continue
-		}
-		out[k] = zss.ZSSFieldMeta{Tags: string(field.Tag)}
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
 }
 
 func (s *PreprocessSchema[F, T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
