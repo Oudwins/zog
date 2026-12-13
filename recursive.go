@@ -2,6 +2,7 @@ package zog
 
 import (
 	"sync"
+	"sync/atomic"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
@@ -12,6 +13,7 @@ type lazySchema struct {
 	innerSchema ZogSchema
 	fn          func() ZogSchema
 	once        sync.Once
+	resolved    atomic.Bool
 }
 
 var _ ZogSchema = &lazySchema{}
@@ -19,6 +21,7 @@ var _ ZogSchema = &lazySchema{}
 func (l *lazySchema) get() ZogSchema {
 	l.once.Do(func() {
 		l.innerSchema = l.fn()
+		l.resolved.Store(true)
 	})
 	return l.innerSchema
 }
@@ -32,6 +35,9 @@ func (l *lazySchema) validate(ctx *p.SchemaCtx) {
 func (l *lazySchema) getType() zconst.ZogType  { return l.get().getType() }
 func (l *lazySchema) setCoercer(c CoercerFunc) { l.get().setCoercer(c) }
 func (l *lazySchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+	if !l.resolved.Load() {
+		*ctx.lazyResolved = true
+	}
 	return ctx.refFor(l.get().(ZSSSerializable), ctx.currentType)
 }
 

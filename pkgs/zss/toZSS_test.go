@@ -944,3 +944,17 @@ func TestZSSURIRegexExtractsIDAndVersion(t *testing.T) {
 	assert.Equal(t, "https://example.com/zss/extensions/money", values["id"])
 	assert.Equal(t, "1.2.3-beta.1", values["version"])
 }
+
+func TestToJsonRunsDefaultFuncOncePerExport(t *testing.T) {
+	type User struct {
+		Name string
+	}
+	calls := 0
+	s := zog.Struct(zog.Shape{"name": zog.String().DefaultFunc(func() string {
+		calls++
+		return "x"
+	})})
+
+	zog.EXPERIMENTAL_TO_ZSS[User](s)
+	assert.Equal(t, 1, calls)
+}
