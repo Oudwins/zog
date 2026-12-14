@@ -33,6 +33,7 @@ type NotStringSchema[T likeString] interface {
 	ContainsDigit(options ...TestOption) *StringSchema[T]
 	ContainsSpecial(options ...TestOption) *StringSchema[T]
 	UUID(options ...TestOption) *StringSchema[T]
+	MAC(options ...TestOption) *StringSchema[T]
 	Match(regex *regexp.Regexp, options ...TestOption) *StringSchema[T]
 
 	// `Test` method is missing here as we require the user to define their own test for their use case.
@@ -298,6 +299,16 @@ func (v *StringSchema[T]) IPv6(options ...TestOption) *StringSchema[T] {
 	fn := func(v *T, ctx Ctx) bool {
 		ip := net.ParseIP(string(*v))
 		return ip != nil && ip.To4() == nil
+	}
+	return v.addTest(t, fn, options...)
+}
+
+// Test: checks that the value is a valid MAC address
+func (v *StringSchema[T]) MAC(options ...TestOption) *StringSchema[T] {
+	t := p.Test[*T]{IssueCode: zconst.IssueCodeMAC}
+	fn := func(v *T, ctx Ctx) bool {
+		_, err := net.ParseMAC(string(*v))
+		return err == nil
 	}
 	return v.addTest(t, fn, options...)
 }

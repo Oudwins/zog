@@ -151,6 +151,7 @@ const (
 	IssueCodeURL ZogIssueCode = "url"
 
 	IssueCodeIP ZogIssueCode = "ip"
+	IssueCodeMAC ZogIssueCode = "mac"
 
 	// IP version constants
 	IP   = "IP"

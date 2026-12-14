@@ -247,6 +247,35 @@ func TestStringIPv4(t *testing.T) {
 	tutils.VerifyDefaultIssueMessages(t, errs)
 }
 
+func TestStringMAC(t *testing.T) {
+	field := String().MAC()
+	var dest string
+
+	errs := field.Parse("00:1A:2B:3C:4D:5E", &dest)
+	assert.Empty(t, errs)
+	assert.Equal(t, "00:1A:2B:3C:4D:5E", dest)
+
+	errs = field.Parse("00-1a-2b-3c-4d-5e", &dest)
+	assert.Empty(t, errs)
+
+	errs = field.Parse("AA:BB:CC:DD:EE:FF", &dest)
+	assert.Empty(t, errs)
+
+	errs = field.Parse("not a mac", &dest)
+	assert.NotEmpty(t, errs)
+	tutils.VerifyDefaultIssueMessages(t, errs)
+
+	errs = field.Parse("00:1A:2B:3C:4D:5G", &dest)
+	assert.NotEmpty(t, errs)
+	tutils.VerifyDefaultIssueMessages(t, errs)
+
+	// Test coercion from int
+	errs = field.Parse(123, &dest)
+	assert.NotEmpty(t, errs)
+	tutils.VerifyDefaultIssueMessages(t, errs)
+}
+
+
 func TestStringHasPrefix(t *testing.T) {
 	field := String().HasPrefix("pre")
 	var dest string
