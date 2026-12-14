@@ -9,6 +9,7 @@ var Map zconst.LangMap = map[zconst.ZogType]map[zconst.ZogIssueCode]string{
 		zconst.NotIssueCode(zconst.IssueCodeLen):             "文字列がちょうど {{len}} 文字ではいけません",
 		zconst.NotIssueCode(zconst.IssueCodeEmail):           "有効なメールアドレスではいけません",
 		zconst.NotIssueCode(zconst.IssueCodeUUID):            "有効なUUIDではいけません",
+		zconst.NotIssueCode(zconst.IssueCodeMAC):             "有効な MAC アドレスではいけません",
 		zconst.NotIssueCode(zconst.IssueCodeMatch):           "文字列が無効です",
 		zconst.NotIssueCode(zconst.IssueCodeURL):             "有効なURLではいけません",
 		zconst.NotIssueCode(zconst.IssueCodeHasPrefix):       "文字列は {{prefix}} で始まってはいけません",

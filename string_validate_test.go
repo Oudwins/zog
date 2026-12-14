@@ -345,6 +345,17 @@ func TestStringValidateMAC(t *testing.T) {
 	assert.NotEmpty(t, errs)
 	assert.Equal(t, zconst.IssueCodeMAC, errs[0].Code)
 
+	// Negated check, i.e. Not().MAC()
+	notField := String().Not().MAC()
+	dest = "00:1A:2B:3C:4D:5E"
+	errs = notField.Validate(&dest)
+	assert.NotEmpty(t, errs)
+	assert.Equal(t, zconst.NotIssueCode(zconst.IssueCodeMAC), errs[0].Code)
+
+	dest = "not-a-mac"
+	errs = notField.Validate(&dest)
+	assert.Empty(t, errs)
+
 	// Required field with empty string
 	requiredField := String().Required().MAC()
 	dest = ""

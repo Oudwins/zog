@@ -9,6 +9,7 @@ var Map zconst.LangMap = map[zconst.ZogType]map[zconst.ZogIssueCode]string{
 		zconst.NotIssueCode(zconst.IssueCodeLen):             "string must not be exactly {{len}} character(s)",
 		zconst.NotIssueCode(zconst.IssueCodeEmail):           "must not be a valid email",
 		zconst.NotIssueCode(zconst.IssueCodeUUID):            "must not be a valid UUID",
+		zconst.NotIssueCode(zconst.IssueCodeMAC):             "must not be a valid MAC address",
 		zconst.NotIssueCode(zconst.IssueCodeMatch):           "string is invalid",
 		zconst.NotIssueCode(zconst.IssueCodeURL):             "must not be a valid URL",
 		zconst.NotIssueCode(zconst.IssueCodeHasPrefix):       "string must not start with {{prefix}}",

@@ -9,6 +9,7 @@ var Map zconst.LangMap = map[zconst.ZogType]map[zconst.ZogIssueCode]string{
 		zconst.NotIssueCode(zconst.IssueCodeLen):             "sətir {{len}} simvol olmamalıdır",
 		zconst.NotIssueCode(zconst.IssueCodeEmail):           "etibarlı e-poçt olmamalıdır",
 		zconst.NotIssueCode(zconst.IssueCodeUUID):            "etibarlı UUID olmamalıdır",
+		zconst.NotIssueCode(zconst.IssueCodeMAC):             "etibarlı MAC ünvanı olmamalıdır",
 		zconst.NotIssueCode(zconst.IssueCodeMatch):           "sətir yanlışdır",
 		zconst.NotIssueCode(zconst.IssueCodeURL):             "etibarlı URL olmamalıdır",
 		zconst.NotIssueCode(zconst.IssueCodeHasPrefix):       "sətir '{{prefix}}' ilə başlamamalıdır",
