@@ -220,7 +220,7 @@ merged := names.Merge(withHome)
 
 Pick and Omit accept field names or a `map[string]bool` and retain the same destination type. Extend and Merge return shallow copies. Later fields replace earlier ones, and Merge takes Strict from the last schema. Strict rejects unknown keys only during parsing of map-like input, including JSON and HTTP. A field excluded from the shape counts as unknown.
 
-**Dynamic shapes.** Use `z.Struct(z.Shape{"Name": z.String()})` for keys chosen at runtime. It returns a `*z.StructMapSchema` with runtime destination checks. Zog takes a snapshot of the field entries at construction. Use `Extend(z.Shape{...})` to add fields. When using a dynamic child in a typed container, supply its destination explicitly with `z.Bind`. Only dynamic schemas can be bound. Go checks the container type, while the dynamic child's rules and field names are checked at runtime.
+**Dynamic shapes.** Use `z.Struct(z.Shape{"Name": z.String()})` for keys chosen at runtime. It returns a `*z.DynamicStructSchema` with runtime destination checks. Zog takes a snapshot of the field entries at construction. Use `Extend(z.Shape{...})` to add fields. When using a dynamic child in a typed container, supply its destination explicitly with `z.Bind`. Only dynamic schemas can be bound. Go checks the container type, while the dynamic child's rules and field names are checked at runtime.
 
 ```go
 legacy := z.Struct(z.Shape{"Name": z.String().Required()})
@@ -229,7 +229,7 @@ var dst []User
 issues := users.Validate(&dst)
 ```
 
-**Migrating explicit Go types.** Keep the concrete schema or `z.SchemaFor[T]` when passing a child to `z.Slice` or `z.Ptr`. An erased `z.ZogSchema` lacks the element type. A slice of strings uses `*z.SliceSchema[string]` and a pointer to a string uses `*z.TypedPointerSchema[string]`. Both `Parse` and `Validate` expect a pointer to the inferred destination. For example, `z.Slice(z.String())` takes a `*[]string`, and `z.Ptr(address)` takes a `**Address`.
+**Migrating explicit Go types.** Keep the concrete schema or `z.SchemaFor[T]` when passing a child to `z.Slice` or `z.Ptr`. An erased `z.ZogSchema` lacks the element type. A slice of strings uses `*z.SliceSchema[string]` and a pointer to a string uses `*z.PointerSchema[string]`. Both `Parse` and `Validate` expect a pointer to the inferred destination. For example, `z.Slice(z.String())` takes a `*[]string`, and `z.Ptr(address)` takes a `**Address`. Use `*z.DynamicPointerSchema` to name the result of wrapping an unbound dynamic shape with `z.Ptr`.
 
 `z.EXPERIMENTAL_MAP(z.String(), z.Int())` infers `map[string]int`. Both the key and value schemas must match the declared map types. A boxed schema parses into a pointer to the box. Its inner schema must match the unboxed type.
 

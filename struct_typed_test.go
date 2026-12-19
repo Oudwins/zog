@@ -202,8 +202,8 @@ func TestExperimentalRecursiveUnion(t *testing.T) {
 	require.Equal(t, "#/root", *doc.Root.Children[1].Fields["Next"].Element.Ref)
 }
 
-func treePointer() *z.TypedPointerSchema[treeNode] {
-	type pointer = z.TypedPointerSchema[treeNode]
+func treePointer() *z.PointerSchema[treeNode] {
+	type pointer = z.PointerSchema[treeNode]
 	return z.EXPERIMENTAL_RECURSIVE(func(self z.Self[*treeNode, *pointer]) *pointer {
 		return z.Ptr(z.Struct(treeNodeShape{Name: z.String().Min(2), Next: self()}))
 	})

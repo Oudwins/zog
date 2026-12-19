@@ -1469,7 +1469,7 @@ func TestAnyInRecursive(t *testing.T) {
 	}
 
 	t.Run("Recursive schema with Any field", func(t *testing.T) {
-		schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[RecursiveNode]]) *TypedPointerSchema[RecursiveNode] {
+		schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[RecursiveNode]]) *PointerSchema[RecursiveNode] {
 			return Ptr(Bind[RecursiveNode](Struct(Shape{
 				"value": EXPERIMENTAL_ANY(),
 				"next":  self(),

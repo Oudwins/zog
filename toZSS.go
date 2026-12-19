@@ -242,7 +242,7 @@ func (s *TimeSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	return &j
 }
 
-func (s *TypedPointerSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (s *PointerSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:     zconst.TypePtr,
 		Required: toZSSRequired(s.required, s.schema.getType()),
@@ -299,7 +299,7 @@ func shallowCopyMapFromFunc[K comparable, V any](defaultFunc func() map[K]V) any
 	return shallowCopyMap(defaultFunc())
 }
 
-func (s *StructMapSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (s *DynamicStructSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	rvP := reflect.ValueOf(s.processors)
 	j := zss.ZSSSchema{
 		Kind:       zconst.TypeStruct,

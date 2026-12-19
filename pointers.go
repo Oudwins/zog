@@ -8,11 +8,12 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
-var _ SchemaFor[*string] = &TypedPointerSchema[string]{}
+var _ SchemaFor[*string] = &PointerSchema[string]{}
 
-type PointerSchema = TypedPointerSchema[dynamic]
+// DynamicPointerSchema is a pointer to a schema with an unbound destination.
+type DynamicPointerSchema = PointerSchema[dynamic]
 
-type TypedPointerSchema[T any] struct {
+type PointerSchema[T any] struct {
 	schema   SchemaFor[T]
 	required *p.Test[any]
 	// postTransforms []PostTransform
@@ -20,24 +21,24 @@ type TypedPointerSchema[T any] struct {
 	// catch          *any
 }
 
-func (v *TypedPointerSchema[T]) getType() zconst.ZogType {
+func (v *PointerSchema[T]) getType() zconst.ZogType {
 	// return zconst.TypePtr
 	return v.schema.getType()
 }
 
-func (v *TypedPointerSchema[T]) setCoercer(c conf.CoercerFunc) {
+func (v *PointerSchema[T]) setCoercer(c conf.CoercerFunc) {
 	v.schema.setCoercer(c)
 }
 
 // Ptr creates a pointer ZogSchema
-func Ptr[T any](schema SchemaFor[T]) *TypedPointerSchema[T] {
-	return &TypedPointerSchema[T]{
+func Ptr[T any](schema SchemaFor[T]) *PointerSchema[T] {
+	return &PointerSchema[T]{
 		schema: schema,
 	}
 }
 
 // Parse the data into the destination pointer
-func (v *TypedPointerSchema[T]) Parse(data any, dest **T, options ...ExecOption) ZogIssueList {
+func (v *PointerSchema[T]) Parse(data any, dest **T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -54,7 +55,7 @@ func (v *TypedPointerSchema[T]) Parse(data any, dest **T, options ...ExecOption)
 	return errs.List
 }
 
-func (v *TypedPointerSchema[T]) process(ctx *p.SchemaCtx) {
+func (v *PointerSchema[T]) process(ctx *p.SchemaCtx) {
 
 	// TODO this is a mess. But couldn't figure out a simple way to support top level optional structs without doing this.
 	// Companion code to this codde is in struct.go > process
@@ -98,7 +99,7 @@ func (v *TypedPointerSchema[T]) process(ctx *p.SchemaCtx) {
 }
 
 // Validates a pointer pointer
-func (v *TypedPointerSchema[T]) Validate(data **T, options ...ExecOption) ZogIssueList {
+func (v *PointerSchema[T]) Validate(data **T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -112,7 +113,7 @@ func (v *TypedPointerSchema[T]) Validate(data **T, options ...ExecOption) ZogIss
 	return errs.List
 }
 
-func (v *TypedPointerSchema[T]) validate(ctx *p.SchemaCtx) {
+func (v *PointerSchema[T]) validate(ctx *p.SchemaCtx) {
 	rv := reflect.ValueOf(ctx.ValPtr)
 	if rv.Kind() != reflect.Pointer || rv.Elem().Kind() != reflect.Pointer {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
@@ -135,7 +136,7 @@ func (v *TypedPointerSchema[T]) validate(ctx *p.SchemaCtx) {
 
 // Validate Existing Pointer
 
-func (v *TypedPointerSchema[T]) NotNil(options ...TestOption) *TypedPointerSchema[T] {
+func (v *PointerSchema[T]) NotNil(options ...TestOption) *PointerSchema[T] {
 	r := p.Test[any]{
 		IssueCode: zconst.IssueCodeNotNil,
 	}

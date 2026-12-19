@@ -13,8 +13,8 @@ func Struct[S any](shape interface{ buildStruct(any) S }) S {
 	return shape.buildStruct(shape)
 }
 
-func (s Shape) buildStruct(_ any) *StructMapSchema {
-	v := &StructMapSchema{fields: make([]structField, 0, len(s))}
+func (s Shape) buildStruct(_ any) *DynamicStructSchema {
+	v := &DynamicStructSchema{fields: make([]structField, 0, len(s))}
 	for name, schema := range s {
 		v.fields = append(v.fields, structField{name: name, schema: schema})
 	}
@@ -53,7 +53,7 @@ func (For[T]) buildStruct(shape any) *StructSchema[T] {
 type StructSchema[T any] struct{ structBase }
 
 // Keep the shared executor private so callers cannot bypass the typed methods.
-type structBase = StructMapSchema
+type structBase = DynamicStructSchema
 
 func (s *StructSchema[T]) Parse(input any, dst *T, opts ...ExecOption) ZogIssueList {
 	return s.structBase.Parse(input, dst, opts...)
@@ -104,7 +104,7 @@ func (s *StructSchema[T]) Extend(shape interface{ buildStruct(any) *StructSchema
 }
 
 func (s *StructSchema[T]) Merge(other *StructSchema[T], others ...*StructSchema[T]) *StructSchema[T] {
-	rest := make([]*StructMapSchema, len(others))
+	rest := make([]*DynamicStructSchema, len(others))
 	for i, o := range others {
 		rest[i] = &o.structBase
 	}

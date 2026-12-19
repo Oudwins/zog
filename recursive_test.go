@@ -24,10 +24,10 @@ type DeepNode struct {
 	Next  *DeepNode
 }
 
-var nodeSchema = EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[Node]]) *TypedPointerSchema[Node] {
+var nodeSchema = EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[Node]]) *PointerSchema[Node] {
 	return Ptr(Bind[Node](Struct(Shape{
 		"value": Int().Required(),
-		"self": self(func(original *TypedPointerSchema[Node]) *TypedPointerSchema[Node] {
+		"self": self(func(original *PointerSchema[Node]) *PointerSchema[Node] {
 			return original
 		}),
 	})))
@@ -84,7 +84,7 @@ func TestLazySchemaGetType(t *testing.T) {
 			"value": Int().Required(),
 		})),
 	}))
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema]) *PointerSchema {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*DynamicPointerSchema]) *DynamicPointerSchema {
 		return Ptr(Struct(Shape{
 			"value": Int().Required(),
 			"self":  self(),
@@ -101,7 +101,7 @@ func TestLazySchemaSetCoercer(t *testing.T) {
 		Self  *TestStruct
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[TestStruct]]) *TypedPointerSchema[TestStruct] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[TestStruct]]) *PointerSchema[TestStruct] {
 		return Ptr(Bind[TestStruct](Struct(Shape{
 			"value": String().Required(),
 			"self":  self(),
@@ -127,7 +127,7 @@ func TestLazySchemaSetCoercer(t *testing.T) {
 
 func TestLazySchemaLazyInitialization(t *testing.T) {
 	callCount := 0
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema]) *PointerSchema {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*DynamicPointerSchema]) *DynamicPointerSchema {
 		callCount++
 		return Ptr(Struct(Shape{
 			"value": Int().Required(),
@@ -160,7 +160,7 @@ func TestRecursiveMultiLevelDeep(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -201,7 +201,7 @@ func TestRecursiveFiveLevelsDeep(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -252,7 +252,7 @@ func TestRecursiveSliceTree(t *testing.T) {
 		Children []*TreeNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[TreeNode]]) *TypedPointerSchema[TreeNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[TreeNode]]) *PointerSchema[TreeNode] {
 		return Ptr(Bind[TreeNode](Struct(Shape{
 			"value":    Int().Required(),
 			"children": Slice(self()),
@@ -297,7 +297,7 @@ func TestRecursiveSliceEmptyChildren(t *testing.T) {
 		Children []*TreeNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[TreeNode]]) *TypedPointerSchema[TreeNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[TreeNode]]) *PointerSchema[TreeNode] {
 		return Ptr(Bind[TreeNode](Struct(Shape{
 			"value":    Int().Required(),
 			"children": Slice(self()),
@@ -346,7 +346,7 @@ func TestRecursiveNilAtDeepLevel(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -401,7 +401,7 @@ func TestRecursiveValidate(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -433,7 +433,7 @@ func TestRecursiveValidateWithNilAtNestedLevel(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -456,7 +456,7 @@ func TestRecursiveValidateTree(t *testing.T) {
 		Children []*TreeNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[TreeNode]]) *TypedPointerSchema[TreeNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[TreeNode]]) *PointerSchema[TreeNode] {
 		return Ptr(Bind[TreeNode](Struct(Shape{
 			"value":    Int().Required(),
 			"children": Slice(self()),
@@ -489,10 +489,10 @@ func TestRecursiveSchemaUpdater(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
-			"next": self(func(original *TypedPointerSchema[DeepNode]) *TypedPointerSchema[DeepNode] {
+			"next": self(func(original *PointerSchema[DeepNode]) *PointerSchema[DeepNode] {
 				// Apply NotNil() via updater
 				return original.NotNil()
 			}),
@@ -542,10 +542,10 @@ func TestRecursiveSchemaUpdaterMultiple(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
-			"next": self(func(original *TypedPointerSchema[DeepNode]) *TypedPointerSchema[DeepNode] {
+			"next": self(func(original *PointerSchema[DeepNode]) *PointerSchema[DeepNode] {
 				// Apply updater that returns the original unchanged
 				return original
 			}),
@@ -575,7 +575,7 @@ func TestRecursiveSchemaUpdaterNoUpdater(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(), // No updater passed
@@ -617,7 +617,7 @@ func TestRecursiveErrorPathNested(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -658,7 +658,7 @@ func TestRecursiveErrorPathDeepNested(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -688,7 +688,7 @@ func TestRecursiveMultipleErrors(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -716,7 +716,7 @@ func TestRecursiveErrorPathInTree(t *testing.T) {
 		Children []*TreeNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[TreeNode]]) *TypedPointerSchema[TreeNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[TreeNode]]) *PointerSchema[TreeNode] {
 		return Ptr(Bind[TreeNode](Struct(Shape{
 			"value":    Int().Required(),
 			"children": Slice(self()),
@@ -751,7 +751,7 @@ func TestRecursiveCircularLikePattern(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),
@@ -802,7 +802,7 @@ func TestRecursiveMixedSchemaTypes(t *testing.T) {
 		Next     *MixedNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[MixedNode]]) *TypedPointerSchema[MixedNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[MixedNode]]) *PointerSchema[MixedNode] {
 		return Ptr(Bind[MixedNode](Struct(Shape{
 			"value":    Int().Required(),
 			"children": Slice(self()),
@@ -843,7 +843,7 @@ func TestRecursiveRequiredField(t *testing.T) {
 		Next  *DeepNode
 	}
 
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[DeepNode]]) *TypedPointerSchema[DeepNode] {
+	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[DeepNode]]) *PointerSchema[DeepNode] {
 		return Ptr(Bind[DeepNode](Struct(Shape{
 			"value": Int().Required(),
 			"next":  self(),

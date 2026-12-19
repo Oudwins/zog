@@ -61,7 +61,7 @@ var nodeOrLink = z.EXPERIMENTAL_RECURSIVE(func(self z.UnionSelf[Node]) *z.UnionS
 })
 ```
 
-For other typed roots, use `z.Self[T, S]` with the destination type `T` and the concrete schema type `S`. A pointer root uses `z.Self[*Node, *z.TypedPointerSchema[Node]]`.
+For other typed roots, use `z.Self[T, S]` with the destination type `T` and the concrete schema type `S`. A pointer root uses `z.Self[*Node, *z.PointerSchema[Node]]`.
 
 ## Dynamic shapes
 
@@ -77,7 +77,7 @@ type Node struct {
     Self  *Node
 }
 
-var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.TypedPointerSchema[Node]]) *z.TypedPointerSchema[Node] {
+var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.PointerSchema[Node]]) *z.PointerSchema[Node] {
     return z.Ptr(z.Bind[Node](z.Struct(z.Shape{
         "value": z.Int().Required(),
         "self":  self(),
@@ -92,10 +92,10 @@ The `self` parameter is a function that returns a schema representing the recurs
 An updater receives the original schema. To change it for a child only, return a separate schema.
 
 ```go
-var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.TypedPointerSchema[Node]]) *z.TypedPointerSchema[Node] {
+var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.PointerSchema[Node]]) *z.PointerSchema[Node] {
     return z.Ptr(z.Bind[Node](z.Struct(z.Shape{
         "value": z.Int().Required(),
-        "self": self(func(original *z.TypedPointerSchema[Node]) *z.TypedPointerSchema[Node] {
+        "self": self(func(original *z.PointerSchema[Node]) *z.PointerSchema[Node] {
             return z.Ptr(z.Bind[Node](z.Struct(z.Shape{"value": z.Int().GT(0).Required()})))
         }),
     })))

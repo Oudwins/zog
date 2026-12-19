@@ -10,7 +10,7 @@ import (
 )
 
 // Adds an unrecognized_keys issue if the input has keys the shape did not ask for
-func (v *StructMapSchema) checkStrict(ctx *p.SchemaCtx, structType reflect.Type, t *p.KeyTracker) {
+func (v *DynamicStructSchema) checkStrict(ctx *p.SchemaCtx, structType reflect.Type, t *p.KeyTracker) {
 	// Fast path: every input key matched a shape key
 	if t.Present >= t.Len() {
 		return

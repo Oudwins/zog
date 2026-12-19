@@ -539,7 +539,7 @@ func TestToJsonRecursiveUsesRefs(t *testing.T) {
 		Value int
 		Self  *Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
 			"value": zog.Int().Required(),
 			"self":  self(),
@@ -615,7 +615,7 @@ func TestToJsonRecursiveSliceTreeUsesRefs(t *testing.T) {
 	type Node struct {
 		Children []*Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
 			"children": zog.Slice(self()),
 		}))
@@ -632,7 +632,7 @@ func TestToJsonRecursiveMapTreeUsesRefs(t *testing.T) {
 	type Node struct {
 		Children map[string]*Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
 			"children": zog.EXPERIMENTAL_MAP(zog.String(), self()),
 		}))
@@ -651,7 +651,7 @@ func TestToJsonRecursiveMultipleSelfFieldsUseSameRef(t *testing.T) {
 		Left  *Node
 		Right *Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
 			"left":  self(),
 			"right": self(),
@@ -670,7 +670,7 @@ func TestToJsonRecursiveDeepNestedEdgeUsesRef(t *testing.T) {
 			Next *Node
 		}
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
 			"wrapper": zog.Struct(zog.Shape{"next": self()}),
 		}))
@@ -685,9 +685,9 @@ func TestToJsonRecursiveUpdaterOriginalUsesSameRef(t *testing.T) {
 	type Node struct {
 		Self *Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
-			"self": self(func(original *zog.PointerSchema) *zog.PointerSchema { return original }),
+			"self": self(func(original *zog.DynamicPointerSchema) *zog.DynamicPointerSchema { return original }),
 		}))
 	})
 
@@ -701,9 +701,9 @@ func TestToJsonRecursiveUpdaterModifiedTerminates(t *testing.T) {
 	type Node struct {
 		Children []*Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
-			"children": zog.Slice(self(func(original *zog.PointerSchema) *zog.PointerSchema { return original })),
+			"children": zog.Slice(self(func(original *zog.DynamicPointerSchema) *zog.DynamicPointerSchema { return original })),
 		}))
 	})
 
@@ -724,10 +724,10 @@ func TestToJsonMultipleRecursiveSchemasCreateSeparateDefs(t *testing.T) {
 		A *A
 		B *B
 	}
-	a := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	a := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{"nextA": self()}))
 	})
-	b := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	b := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{"nextB": self()}))
 	})
 
@@ -741,7 +741,7 @@ func TestToJsonRecursiveRootIsExpandedInline(t *testing.T) {
 	type Node struct {
 		Self *Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{"self": self()}))
 	})
 
@@ -809,7 +809,7 @@ func TestZSSDocumentSchemaValidatesRecursiveOutput(t *testing.T) {
 	type Node struct {
 		Self *Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{"self": self()}))
 	})
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
@@ -847,7 +847,7 @@ func TestToJsonRecursiveMultipleCallsUseIndependentContext(t *testing.T) {
 	type Node struct {
 		Self *Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{"self": self()}))
 	})
 

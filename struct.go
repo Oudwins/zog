@@ -9,9 +9,10 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
-var _ ComplexZogSchema = &StructMapSchema{}
+var _ ComplexZogSchema = &DynamicStructSchema{}
 
-type StructMapSchema struct {
+// DynamicStructSchema resolves fields from a Shape against the destination at runtime.
+type DynamicStructSchema struct {
 	fields     []structField
 	model      reflect.Type
 	processors []p.ZProcessor[any]
@@ -22,12 +23,12 @@ type StructMapSchema struct {
 }
 
 // Returns the type of the schema
-func (v *StructMapSchema) getType() zconst.ZogType {
+func (v *DynamicStructSchema) getType() zconst.ZogType {
 	return zconst.TypeStruct
 }
 
 // Sets the coercer for the schema
-func (v *StructMapSchema) setCoercer(c conf.CoercerFunc) {
+func (v *DynamicStructSchema) setCoercer(c conf.CoercerFunc) {
 	// noop
 }
 
@@ -54,7 +55,7 @@ func (f *structField) resolve(model reflect.Type) (reflect.StructField, bool) {
 }
 
 // Parses val into destPtr and validates each field based on the schema. Only supports val = map[string]any & dest = &struct
-func (v *StructMapSchema) Parse(data any, destPtr any, options ...ExecOption) ZogIssueList {
+func (v *DynamicStructSchema) Parse(data any, destPtr any, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -71,7 +72,7 @@ func (v *StructMapSchema) Parse(data any, destPtr any, options ...ExecOption) Zo
 	return errs.List
 }
 
-func (v *StructMapSchema) process(ctx *p.SchemaCtx) {
+func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 
 	var dataProv p.DataProvider
 	// 2. cast data as DataProvider
@@ -154,7 +155,7 @@ func structFieldName(key string) string {
 
 // Validate a struct pointer given the struct schema. Usage:
 // userSchema.Validate(&User, ...options)
-func (v *StructMapSchema) Validate(dataPtr any, options ...ExecOption) ZogIssueList {
+func (v *DynamicStructSchema) Validate(dataPtr any, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -172,7 +173,7 @@ func (v *StructMapSchema) Validate(dataPtr any, options ...ExecOption) ZogIssueL
 }
 
 // Internal function to validate the data
-func (v *StructMapSchema) validate(ctx *p.SchemaCtx) {
+func (v *DynamicStructSchema) validate(ctx *p.SchemaCtx) {
 	structRefVal := reflect.ValueOf(ctx.ValPtr)
 	if !structRefVal.IsValid() || structRefVal.Kind() != reflect.Pointer {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
@@ -227,7 +228,7 @@ func (v *StructMapSchema) validate(ctx *p.SchemaCtx) {
 }
 
 // Adds posttransform function to schema
-func (v *StructMapSchema) Transform(transform Transform[any]) *StructMapSchema {
+func (v *DynamicStructSchema) Transform(transform Transform[any]) *DynamicStructSchema {
 	v.processors = append(v.processors, &p.TransformProcessor[any]{Transform: p.Transform[any](transform)})
 	return v
 }
@@ -237,18 +238,18 @@ func (v *StructMapSchema) Transform(transform Transform[any]) *StructMapSchema {
 // Deprecated: structs are not required or optional. They pass through to the fields. If you want to say that an entire struct may not exist you should use z.Ptr(z.Struct(...))
 // This now is a noop. But I believe most people expect it to work how it does now.
 // marks field as required
-func (v *StructMapSchema) Required(options ...TestOption) *StructMapSchema {
+func (v *DynamicStructSchema) Required(options ...TestOption) *DynamicStructSchema {
 	return v
 }
 
 // Deprecated: structs are not required or optional. They pass through to the fields. If you want to say that an entire struct may not exist you should use z.Ptr(z.Struct(...))
 // marks field as optional
-func (v *StructMapSchema) Optional() *StructMapSchema {
+func (v *DynamicStructSchema) Optional() *DynamicStructSchema {
 	return v
 }
 
 // Rejects input keys that are not in the shape, like Zod's .strict(). Only applies to Parse with map-like data (maps, zhttp, zjson)
-func (v *StructMapSchema) Strict(options ...TestOption) *StructMapSchema {
+func (v *DynamicStructSchema) Strict(options ...TestOption) *DynamicStructSchema {
 	t := p.Test[any]{
 		IssueCode: zconst.IssueCodeUnrecognizedKeys,
 	}
@@ -260,27 +261,27 @@ func (v *StructMapSchema) Strict(options ...TestOption) *StructMapSchema {
 }
 
 // // sets the default value
-// func (v *StructMapSchema) Default(val any) *StructMapSchema {
+// func (v *DynamicStructSchema) Default(val any) *DynamicStructSchema {
 // 	v.defaultVal = val
 // 	return v
 // }
 
 // // sets the catch value (i.e the value to use if the validation fails)
-// func (v *StructMapSchema) Catch(val any) *StructMapSchema {
+// func (v *DynamicStructSchema) Catch(val any) *DynamicStructSchema {
 // 	v.catch = val
 // 	return v
 // }
 
 // ! VALIDATORS
 // custom test function call it -> schema.Test(t z.Test)
-func (v *StructMapSchema) Test(t Test[any]) *StructMapSchema {
+func (v *DynamicStructSchema) Test(t Test[any]) *DynamicStructSchema {
 	x := p.Test[any](t)
 	v.processors = append(v.processors, &x)
 	return v
 }
 
 // Create a custom test function for the schema. This is similar to Zod's `.refine()` method.
-func (v *StructMapSchema) TestFunc(testFunc BoolTFunc[any], options ...TestOption) *StructMapSchema {
+func (v *DynamicStructSchema) TestFunc(testFunc BoolTFunc[any], options ...TestOption) *DynamicStructSchema {
 	test := p.NewTestFunc("", p.BoolTFunc[any](testFunc), options...)
 	v.Test(Test[any](*test))
 	return v
