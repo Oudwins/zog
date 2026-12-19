@@ -27,7 +27,7 @@ var ZSSTestSchema = z.Struct(z.Shape{
 	"ID":        z.String().Required(),
 	"message":   z.String().Required(),
 	"issuePath": z.Slice(z.String()),
-	"params":    z.EXPERIMENTAL_MAP[string, any](z.String(), z.EXPERIMENTAL_ANY()),
+	"params":    z.EXPERIMENTAL_MAP(z.String(), z.EXPERIMENTAL_ANY()),
 })
 
 // ZSSProcessorSchema defines the schema for ZSSProcessor
@@ -41,7 +41,7 @@ var ZSSCustomTestSchema = z.Struct(z.Shape{
 	"ID":        z.String(),
 	"message":   z.String(),
 	"issuePath": z.Slice(z.String()),
-	"params":    z.EXPERIMENTAL_MAP[string, any](z.String(), z.EXPERIMENTAL_ANY()),
+	"params":    z.EXPERIMENTAL_MAP(z.String(), z.EXPERIMENTAL_ANY()),
 })
 
 var ZSSCustomProcessorSchema = z.Struct(z.Shape{
@@ -133,8 +133,8 @@ var ZSSSchemaSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.Dy
 		"required":     z.Ptr(ZSSTestSchema),
 		"strict":       z.Ptr(ZSSTestSchema),
 		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"fields":       z.EXPERIMENTAL_MAP[string, *zsscore.ZSSSchema](z.String(), z.Ptr(self()).NotNil()),
-		"fieldMeta":    z.EXPERIMENTAL_MAP[string, zsscore.ZSSFieldMeta](z.String(), ZSSFieldMetaSchema),
+		"fields":       z.EXPERIMENTAL_MAP(z.String(), z.Ptr(self()).NotNil()),
+		"fieldMeta":    z.EXPERIMENTAL_MAP(z.String(), ZSSFieldMetaSchema),
 	})
 
 	ptr := z.Struct(z.Shape{
@@ -192,5 +192,5 @@ var URISchema = z.String().Match(zsscore.ZSS_URI_REGEX).Required()
 var ZSSDocumentSchema = z.Struct(z.Shape{
 	"URI":  URISchema, // $Schema
 	"Root": z.Ptr(ZSSSchemaSchema).NotNil(),
-	"Defs": z.EXPERIMENTAL_MAP[string, *zsscore.ZSSSchema](z.String(), z.Ptr(ZSSSchemaSchema)),
+	"Defs": z.EXPERIMENTAL_MAP(z.String(), z.Ptr(ZSSSchemaSchema)),
 })

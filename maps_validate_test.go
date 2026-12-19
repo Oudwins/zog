@@ -10,7 +10,7 @@ import (
 )
 
 func TestValidateMapRequired(t *testing.T) {
-	validator := EXPERIMENTAL_MAP[string, int](String(), Int())
+	validator := EXPERIMENTAL_MAP(String(), Int())
 	dest := map[string]int{"test": 1}
 	errs := validator.Validate(&dest)
 	if len(errs) > 0 {

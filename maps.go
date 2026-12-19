@@ -10,12 +10,12 @@ import (
 )
 
 // ! INTERNALS
-var _ ComplexZogSchema = &MapSchema[string, any]{}
+var _ SchemaFor[map[string]any] = &MapSchema[string, any]{}
 
 type MapSchema[K p.ZogPrimitive, V any] struct {
 	processors  []p.ZProcessor[any]
-	keySchema   PrimitiveZogSchema[K]
-	valueSchema ZogSchema
+	keySchema   SchemaFor[K]
+	valueSchema SchemaFor[V]
 	required    *p.Test[any]
 	defaultFunc func() map[K]V
 }
@@ -33,8 +33,8 @@ func (v *MapSchema[K, V]) setCoercer(c conf.CoercerFunc) {
 // ! USER FACING FUNCTIONS
 
 // Creates a map schema. That is a Zog representation of a map.
-// It takes a PrimitiveZogSchema for keys and a ZogSchema for values.
-func EXPERIMENTAL_MAP[K p.ZogPrimitive, V any](keySchema PrimitiveZogSchema[K], valueSchema ZogSchema, opts ...SchemaOption) *MapSchema[K, V] {
+// Key and value types are inferred from their schemas.
+func EXPERIMENTAL_MAP[K p.ZogPrimitive, V any](keySchema SchemaFor[K], valueSchema SchemaFor[V], opts ...SchemaOption) *MapSchema[K, V] {
 	s := &MapSchema[K, V]{
 		keySchema:   keySchema,
 		valueSchema: valueSchema,
@@ -134,7 +134,7 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 }
 
 // Parse the data into the destination map
-func (v *MapSchema[K, V]) Parse(data any, dest any, options ...ExecOption) ZogIssueList {
+func (v *MapSchema[K, V]) Parse(data any, dest *map[K]V, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)

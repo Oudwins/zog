@@ -65,7 +65,7 @@ For other typed roots, use `z.Self[T, S]` with the destination type `T` and the 
 
 Use `z.EXPERIMENTAL_UNION_DYNAMIC([]z.ZogSchema{z.String(), z.Int()})` for branches with different destinations. This is also the migration path for existing unions that take a `[]z.ZogSchema` and schema options.
 
-Use `EXPERIMENTAL_RECURSIVE` to create a recursive schema:
+For a dynamic shape inside a pointer root, use `z.Bind[Node]` to supply the missing model type.
 
 ```go
 import z "github.com/Oudwins/zog"
@@ -75,11 +75,11 @@ type Node struct {
     Self  *Node
 }
 
-var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.PointerSchema]) *z.PointerSchema {
-    return z.Ptr(z.Struct(z.Shape{
+var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.TypedPointerSchema[Node]]) *z.TypedPointerSchema[Node] {
+    return z.Ptr(z.Bind[Node](z.Struct(z.Shape{
         "value": z.Int().Required(),
         "self":  self(),
-    }))
+    })))
 })
 ```
 
@@ -90,13 +90,13 @@ The `self` parameter is a function that returns a schema representing the recurs
 An updater receives the original schema. To change it for a child only, return a separate schema.
 
 ```go
-var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.PointerSchema]) *z.PointerSchema {
-    return z.Ptr(z.Struct(z.Shape{
+var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.TypedPointerSchema[Node]]) *z.TypedPointerSchema[Node] {
+    return z.Ptr(z.Bind[Node](z.Struct(z.Shape{
         "value": z.Int().Required(),
-        "self": self(func(original *z.PointerSchema) *z.PointerSchema {
-            return z.Ptr(z.Struct(z.Shape{"value": z.Int().GT(0).Required()}))
+        "self": self(func(original *z.TypedPointerSchema[Node]) *z.TypedPointerSchema[Node] {
+            return z.Ptr(z.Bind[Node](z.Struct(z.Shape{"value": z.Int().GT(0).Required()})))
         }),
-    }))
+    })))
 })
 ```
 

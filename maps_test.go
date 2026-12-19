@@ -11,7 +11,7 @@ import (
 
 func TestMapBasic(t *testing.T) {
 	m := map[string]int{}
-	schema := EXPERIMENTAL_MAP[string, int](String(), Int())
+	schema := EXPERIMENTAL_MAP(String(), Int())
 
 	data := map[string]any{
 		"one":   1,
@@ -39,7 +39,7 @@ func TestMapOfStructs(t *testing.T) {
 	})
 
 	var usersSchema = Struct(Shape{
-		"users": EXPERIMENTAL_MAP[string, User](String(), userSchema),
+		"users": EXPERIMENTAL_MAP(String(), Bind[User](userSchema)),
 	})
 
 	var data = map[string]interface{}{
@@ -506,7 +506,7 @@ func TestMapNestedComplexValues(t *testing.T) {
 	})
 
 	m := map[string][]Person{}
-	schema := EXPERIMENTAL_MAP[string, []Person](String(), Slice(personSchema))
+	schema := EXPERIMENTAL_MAP(String(), Slice(Bind[Person](personSchema)))
 
 	data := map[string]any{
 		"team1": []any{

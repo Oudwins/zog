@@ -86,12 +86,9 @@ z.Boxed[B, T](schema, unboxFunc, boxFunc) // boxed type wrapper
 ### Utility Schemas
 
 ```go
-z.Preprocess()
-// Usage:
-z.Preprocess(func(data any, ctx z.ctx) (any, error) {
-	s := data.(string)
-	return strings.split(s, ","), nil
-}, z.slice(z.string())))
+z.Preprocess(func(data string, ctx z.Ctx) ([]string, error) {
+    return strings.Split(data, ","), nil
+}, z.Slice(z.String()))
 ```
 
 ### Primitive Types
@@ -221,15 +218,26 @@ merged := names.Merge(withHome)
 
 Pick and Omit accept field names or a `map[string]bool` and retain the same destination type. Extend and Merge return shallow copies. Later fields replace earlier ones, and Merge takes Strict from the last schema. Strict rejects unknown keys only during parsing of map-like input, including JSON and HTTP. A field excluded from the shape counts as unknown.
 
-**Dynamic shapes.** Use `z.Struct(z.Shape{"Name": z.String()})` for keys chosen at runtime. It returns a `*z.StructMapSchema` with runtime destination checks. Zog takes a snapshot of the field entries at construction. Use `Extend(z.Shape{...})` to add fields. A dynamic schema cannot stand in for a typed nested field.
+**Dynamic shapes.** Use `z.Struct(z.Shape{"Name": z.String()})` for keys chosen at runtime. It returns a `*z.StructMapSchema` with runtime destination checks. Zog takes a snapshot of the field entries at construction. Use `Extend(z.Shape{...})` to add fields. When using a dynamic child in a typed container, supply its destination explicitly with `z.Bind`. Only dynamic schemas can be bound. Go checks the container type, while the dynamic child's rules and field names are checked at runtime.
 
-**Migrating explicit Go types.** Keep the concrete schema or `z.SchemaFor[T]` when passing a child to `z.Slice` or `z.Ptr`. An erased `z.ZogSchema` lacks the element type. A slice of strings uses `*z.SliceSchema[string]` and a pointer to a string uses `*z.TypedPointerSchema[string]`. The standalone container methods still check their destination at runtime.
+```go
+legacy := z.Struct(z.Shape{"Name": z.String().Required()})
+users := z.Slice(z.Bind[User](legacy))
+var dst []User
+issues := users.Validate(&dst)
+```
+
+**Migrating explicit Go types.** Keep the concrete schema or `z.SchemaFor[T]` when passing a child to `z.Slice` or `z.Ptr`. An erased `z.ZogSchema` lacks the element type. A slice of strings uses `*z.SliceSchema[string]` and a pointer to a string uses `*z.TypedPointerSchema[string]`. Both `Parse` and `Validate` expect a pointer to the inferred destination. For example, `z.Slice(z.String())` takes a `*[]string`, and `z.Ptr(address)` takes a `**Address`.
+
+`z.EXPERIMENTAL_MAP(z.String(), z.Int())` infers `map[string]int`. Both the key and value schemas must match the declared map types. A boxed schema parses into a pointer to the box. Its inner schema must match the unboxed type.
 
 #### Slices
 
 ```go
 // usage
-schema := z.Slice(String())
+schema := z.Slice(z.String()).Default([]string{"guest"})
+schema.DefaultFunc(func() []string { return []string{"guest"} })
+schema.Contains("guest")
 
 // Tests / Validators
 z.Slice(Int()).Min(5)             // validates slice has at least 5 elements
@@ -260,7 +268,7 @@ Boxed schemas allow you to wrap any Zog schema with custom box/unbox logic. This
 type UnboxFunc[B any, T any] func(data B, ctx Ctx) (T, error)
 type CreateBoxFunc[T any, B any] func(data T, ctx Ctx) (B, error)
 
-z.Boxed[B, T](schema ZogSchema, unboxFunc UnboxFunc[B, T], boxFunc CreateBoxFunc[T, B]) *BoxedSchema[B, T]
+z.Boxed[B, T](schema SchemaFor[T], unboxFunc UnboxFunc[B, T], boxFunc CreateBoxFunc[T, B]) *BoxedSchema[B, T]
 ```
 
 **Parameters:**

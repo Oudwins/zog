@@ -116,15 +116,15 @@ func TestStructOptional(t *testing.T) {
 		Tim time.Time
 	}
 
-	var objSchema = Ptr(Struct(Shape{
+	var objSchema = Ptr(Bind[TestStruct](Struct(Shape{
 		"str": String().Required(),
 		"in":  Int().Required(),
 		"fl":  Float().Required(),
 		"bol": Bool().Required(),
 		"tim": Time().Required(),
-	}))
+	})))
 
-	var o TestStruct
+	var o *TestStruct
 	errs := objSchema.Parse(nil, &o)
 	assert.Nil(t, errs)
 }

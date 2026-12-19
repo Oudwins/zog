@@ -362,7 +362,7 @@ func TestToJsonStruct(t *testing.T) {
 
 func TestToJsonPreprocess(t *testing.T) {
 	s := zog.Preprocess(
-		func(data any, ctx zog.Ctx) (any, error) {
+		func(data string, ctx zog.Ctx) (string, error) {
 			return data, nil
 		},
 		zog.String().Min(1),
@@ -634,7 +634,7 @@ func TestToJsonRecursiveMapTreeUsesRefs(t *testing.T) {
 	}
 	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
-			"children": zog.EXPERIMENTAL_MAP[string, any](zog.String(), self()),
+			"children": zog.EXPERIMENTAL_MAP(zog.String(), self()),
 		}))
 	})
 
@@ -781,8 +781,8 @@ func TestToJsonRecursivePreprocessUsesRefs(t *testing.T) {
 	type Node struct {
 		Next *Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PreprocessSchema[any, any]]) *zog.PreprocessSchema[any, any] {
-		return zog.Preprocess(func(data any, ctx zog.Ctx) (any, error) { return data, nil }, zog.Struct(zog.Shape{"next": self()}))
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PreprocessSchema[Node, Node]]) *zog.PreprocessSchema[Node, Node] {
+		return zog.Preprocess(func(data Node, ctx zog.Ctx) (Node, error) { return data, nil }, zog.Bind[Node](zog.Struct(zog.Shape{"next": self()})))
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)
@@ -795,8 +795,8 @@ func TestToJsonRecursiveBoxedUsesRefs(t *testing.T) {
 	type Node struct {
 		Next *Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.BoxedSchema[any, any]]) *zog.BoxedSchema[any, any] {
-		return zog.Boxed(zog.Struct(zog.Shape{"next": self()}), func(data any, ctx zog.Ctx) (any, error) { return data, nil }, func(data any, ctx zog.Ctx) (any, error) { return data, nil })
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.BoxedSchema[Node, Node]]) *zog.BoxedSchema[Node, Node] {
+		return zog.Boxed(zog.Bind[Node](zog.Struct(zog.Shape{"next": self()})), func(data Node, ctx zog.Ctx) (Node, error) { return data, nil }, func(data Node, ctx zog.Ctx) (Node, error) { return data, nil })
 	})
 
 	d := zog.EXPERIMENTAL_TO_ZSS[*Node](s)

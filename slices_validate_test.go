@@ -53,7 +53,7 @@ func TestValidateSliceDefault(t *testing.T) {
 
 func TestValidateSliceDefaultFunc(t *testing.T) {
 	defaultCalls := 0
-	validator := Slice(String()).DefaultFunc(func() any {
+	validator := Slice(String()).DefaultFunc(func() []string {
 		defaultCalls++
 		return []string{"default"}
 	})
@@ -251,7 +251,7 @@ func TestValidateSliceNot(t *testing.T) {
 			expectErr: true,
 		},
 		"not contains true": {
-			schema:    Slice(Int()).Not().Contains([]int{1, 3}),
+			schema:    Slice(Int()).Not().Contains(3),
 			value:     []int{1, 2},
 			expectErr: false,
 		},

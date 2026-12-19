@@ -10,13 +10,13 @@ import (
 )
 
 // ! INTERNALS
-var _ ComplexZogSchema = &SliceSchema[any]{}
+var _ SchemaFor[[]any] = &SliceSchema[any]{}
 
 type SliceSchema[T any] struct {
 	processors  []p.ZProcessor[any]
-	schema      ZogSchema
+	schema      SchemaFor[T]
 	required    *p.Test[any]
-	defaultFunc func() any
+	defaultFunc func() []T
 	// catch          any
 	coercer conf.CoercerFunc
 	isNot   bool
@@ -24,7 +24,7 @@ type SliceSchema[T any] struct {
 
 type NotSliceSchema[T any] interface {
 	Len(n int, options ...TestOption) *SliceSchema[T]
-	Contains(value any, options ...TestOption) *SliceSchema[T]
+	Contains(value T, options ...TestOption) *SliceSchema[T]
 }
 
 // Returns the type of the schema
@@ -40,7 +40,7 @@ func (v *SliceSchema[T]) setCoercer(c conf.CoercerFunc) {
 // ! USER FACING FUNCTIONS
 
 // Creates a slice schema. That is a Zog representation of a slice.
-// It takes a ZogSchema which will be used to validate against all the items in the slice.
+// It takes a SchemaFor[T] which will be used to validate against all the items in the slice.
 func Slice[T any](schema SchemaFor[T], opts ...SchemaOption) *SliceSchema[T] {
 	s := &SliceSchema[T]{
 		schema:  schema,
@@ -53,7 +53,7 @@ func Slice[T any](schema SchemaFor[T], opts ...SchemaOption) *SliceSchema[T] {
 }
 
 // Validates a slice
-func (v *SliceSchema[T]) Validate(data any, options ...ExecOption) ZogIssueList {
+func (v *SliceSchema[T]) Validate(data *[]T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 
@@ -125,8 +125,8 @@ func (v *SliceSchema[T]) validate(ctx *p.SchemaCtx) {
 	}
 }
 
-// Only supports parsing from data=slice[any] to a dest =&slice[] (this can be typed. Doesn't have to be any)
-func (v *SliceSchema[T]) Parse(data any, dest any, options ...ExecOption) ZogIssueList {
+// Parse decodes the input into a slice of T.
+func (v *SliceSchema[T]) Parse(data any, dest *[]T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -237,14 +237,14 @@ func (v *SliceSchema[T]) Optional() *SliceSchema[T] {
 }
 
 // sets the default value
-func (v *SliceSchema[T]) Default(val any) *SliceSchema[T] {
-	return v.DefaultFunc(func() any {
+func (v *SliceSchema[T]) Default(val []T) *SliceSchema[T] {
+	return v.DefaultFunc(func() []T {
 		return val
 	})
 }
 
 // sets the default value using a function
-func (v *SliceSchema[T]) DefaultFunc(defaultFunc func() any) *SliceSchema[T] {
+func (v *SliceSchema[T]) DefaultFunc(defaultFunc func() []T) *SliceSchema[T] {
 	v.defaultFunc = defaultFunc
 	return v
 }
@@ -294,7 +294,7 @@ func (v *SliceSchema[T]) Len(n int, options ...TestOption) *SliceSchema[T] {
 }
 
 // Slice contains a specific value
-func (v *SliceSchema[T]) Contains(value any, options ...TestOption) *SliceSchema[T] {
+func (v *SliceSchema[T]) Contains(value T, options ...TestOption) *SliceSchema[T] {
 	fn := func(val any, ctx Ctx) bool {
 		rv := reflect.ValueOf(val).Elem()
 		if rv.Kind() != reflect.Slice {

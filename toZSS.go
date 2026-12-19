@@ -241,7 +241,7 @@ func (s *SliceSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:         zconst.TypeSlice,
 		Required:     toZSSRequired(s.required, zconst.TypeSlice),
-		DefaultValue: defaultValueFromAnyFunc(s.defaultFunc),
+		DefaultValue: defaultValueFromFunc(s.defaultFunc),
 		Processors:   processorsToZSS(rvP, zconst.TypeSlice),
 		Element:      s.schema.toZSS(ctx.withType(elementType(ctx.currentType))),
 	}

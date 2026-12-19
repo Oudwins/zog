@@ -89,13 +89,13 @@ func TestValidateStructOptional(t *testing.T) {
 		Tim time.Time
 	}
 
-	var validateOptionalSchema = Ptr(Struct(Shape{
+	var validateOptionalSchema = Ptr(Bind[TestStruct](Struct(Shape{
 		"str": String().Required(),
 		"in":  Int().Required(),
 		"fl":  Float().Required(),
 		"bol": Bool().Required(),
 		"tim": Time().Required(),
-	}))
+	})))
 
 	var o *TestStruct
 	errs := validateOptionalSchema.Validate(&o)

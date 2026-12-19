@@ -114,7 +114,7 @@ func TestSliceDefault(t *testing.T) {
 
 func TestSliceDefaultFuncParse(t *testing.T) {
 	defaultCalls := 0
-	schema := Slice(String()).DefaultFunc(func() any {
+	schema := Slice(String()).DefaultFunc(func() []string {
 		defaultCalls++
 		return []string{"x", "y"}
 	})

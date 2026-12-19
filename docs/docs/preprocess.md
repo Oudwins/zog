@@ -6,24 +6,28 @@ toc_max_heading_level: 4
 
 # Preprocess
 
-Just like in Zod you can use preprocess function to transform the data before it is validated. This is also useful for things like type coercion. **Preprocess functions are PURE functions**. They take in data and return new data. This is the function signature:
+Use `z.Preprocess` to convert input before the inner schema runs. The callback must return the inner schema's destination type. Go infers the input and output types from the callback and checks them against the schema.
 
 ```go
-func Preprocess[F any, T any](fn func(data F, ctx Ctx) (out T, err error), schema ZogSchema) *PreprocessSchema[F, T]
+emails := z.Preprocess(func(data string, ctx z.Ctx) ([]string, error) {
+    return strings.Split(data, ","), nil
+}, z.Slice(z.String().Trim().Email()))
 
-// Usage:
-// Note that even if preprocess takes a generic [F]rom type, my recommendation is to always set that to any unless you are 100% sure that the input data will always be of a specific type. Since if you are using this schema with schema.Parse() the input data can be anything.
-z.Preprocess(func(data any, ctx z.ctx) (any, error) {
-	s, ok := data.(string)
-	if !ok {
-		return nil, fmt.Errorf("expected string but got %T", data)
-	}
-	return strings.split(s, ","), nil
-}, z.Slice(z.String())))
+var dst []string
+issues := emails.Parse("a@example.com,b@example.com", &dst)
 ```
 
-You can use `z.Preprocess` for things like trimming whitespace, splitting strings, etc. Here is an example of splitting a string into a slice of strings:
+`Parse` passes the input to the callback. `Validate` starts with a value of the destination type. It passes the destination pointer if the callback accepts it, including callbacks taking `any`. Otherwise it passes the value if compatible. A callback that accepts neither returns a type issue during validation. The email example converts a string to a slice, so use it for parsing.
 
-> **FOOTGUNS**.
-> _parse vs validate_: z.Preprocess can run for both `schema.Parse()` and `schema.Validate()`, in each case the data argument will be different!. For `schema.Parse()` the data argument is the value you are parsing (i.e the input data). For `schema.Validate()` the data argument is the pointer to the value you are validating.
-> _Pure Functions_: Since preprocess functions are pure functions. They create copies of the data. So be careful when using them with large data structures if you are concerned about performance.
+For a schema that supports both operations, use a callback that can process the destination too.
+
+```go
+name := z.Preprocess(func(data string, ctx z.Ctx) (string, error) {
+    return strings.TrimSpace(data), nil
+}, z.String().Required())
+
+value := "  Ada  "
+issues := name.Validate(&value) // value is "Ada"
+```
+
+Keep callbacks pure. Returning large values by value can copy them.

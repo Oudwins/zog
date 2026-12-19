@@ -3,7 +3,7 @@ package zog
 import "time"
 
 // SchemaFor is a schema that produces T. Its marker preserves the destination
-// through containers even when their standalone execution API is dynamic.
+// through containers and wrappers.
 type SchemaFor[T any] interface {
 	ZogSchema
 	schemaType(*T)
@@ -28,3 +28,13 @@ func (*SliceSchema[T]) schemaType(*[]T)         {}
 func (*CustomSchema) schemaType(*dynamic)       {}
 func (*DynamicUnionSchema) schemaType(*dynamic) {}
 func (*lazySchema) schemaType(*dynamic)         {}
+
+// Bind supplies a destination for a dynamic schema used inside a typed
+// container or wrapper. Its fields are still checked at runtime.
+func Bind[T any](s SchemaFor[dynamic]) SchemaFor[T] {
+	return &boundSchema[T]{s}
+}
+
+type boundSchema[T any] struct{ ZogSchema }
+
+func (*boundSchema[T]) schemaType(*T) {}

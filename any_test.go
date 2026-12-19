@@ -1469,11 +1469,11 @@ func TestAnyInRecursive(t *testing.T) {
 	}
 
 	t.Run("Recursive schema with Any field", func(t *testing.T) {
-		schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema]) *PointerSchema {
-			return Ptr(Struct(Shape{
+		schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*TypedPointerSchema[RecursiveNode]]) *TypedPointerSchema[RecursiveNode] {
+			return Ptr(Bind[RecursiveNode](Struct(Shape{
 				"value": EXPERIMENTAL_ANY(),
 				"next":  self(),
-			}))
+			})))
 		})
 
 		var node *RecursiveNode
@@ -1517,12 +1517,12 @@ func TestAnyContainingRecursiveStructures(t *testing.T) {
 
 func TestAnyDeepNesting(t *testing.T) {
 	t.Run("Any in Struct in Slice", func(t *testing.T) {
-		schema := Slice(Struct(Shape{
-			"anyField": EXPERIMENTAL_ANY(),
-		}))
 		type Item struct {
 			AnyField any
 		}
+		schema := Slice(Bind[Item](Struct(Shape{
+			"anyField": EXPERIMENTAL_ANY(),
+		})))
 		var result []Item
 		data := []any{
 			map[string]any{"anyField": "first"},
@@ -1567,17 +1567,17 @@ func TestAnyDeepNesting(t *testing.T) {
 	})
 
 	t.Run("Multiple levels of nesting", func(t *testing.T) {
-		schema := Slice(Struct(Shape{
-			"nested": Struct(Shape{
-				"anyField": EXPERIMENTAL_ANY(),
-			}),
-		}))
 		type Nested struct {
 			AnyField any
 		}
 		type Item struct {
 			Nested Nested
 		}
+		schema := Slice(Bind[Item](Struct(Shape{
+			"nested": Struct(Shape{
+				"anyField": EXPERIMENTAL_ANY(),
+			}),
+		})))
 		var result []Item
 		data := []any{
 			map[string]any{

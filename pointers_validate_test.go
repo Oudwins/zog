@@ -115,9 +115,9 @@ func TestValidatePtrSliceStruct(t *testing.T) {
 		Value int
 	}
 
-	schema := Slice(Ptr(Struct(Shape{
+	schema := Slice(Ptr(Bind[TestStruct](Struct(Shape{
 		"value": Int(),
-	})))
+	}))))
 	out := []*TestStruct{
 		{Value: 10},
 		{Value: 20},
@@ -155,9 +155,9 @@ func TestValidatePtrToStruct(t *testing.T) {
 
 	val := 10
 	dest := &TestStruct{Value: &val}
-	s := Ptr(Struct(Shape{
+	s := Ptr(Bind[TestStruct](Struct(Shape{
 		"value": Ptr(Int()),
-	}))
+	})))
 
 	errs := s.Validate(&dest)
 	assert.Empty(t, errs)

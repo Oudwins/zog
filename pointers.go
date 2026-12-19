@@ -8,12 +8,12 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
-var _ ComplexZogSchema = &PointerSchema{}
+var _ SchemaFor[*string] = &TypedPointerSchema[string]{}
 
 type PointerSchema = TypedPointerSchema[dynamic]
 
 type TypedPointerSchema[T any] struct {
-	schema   ZogSchema
+	schema   SchemaFor[T]
 	required *p.Test[any]
 	// postTransforms []PostTransform
 	// defaultVal     *any
@@ -37,7 +37,7 @@ func Ptr[T any](schema SchemaFor[T]) *TypedPointerSchema[T] {
 }
 
 // Parse the data into the destination pointer
-func (v *TypedPointerSchema[T]) Parse(data any, dest any, options ...ExecOption) ZogIssueList {
+func (v *TypedPointerSchema[T]) Parse(data any, dest **T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -98,7 +98,7 @@ func (v *TypedPointerSchema[T]) process(ctx *p.SchemaCtx) {
 }
 
 // Validates a pointer pointer
-func (v *TypedPointerSchema[T]) Validate(data any, options ...ExecOption) ZogIssueList {
+func (v *TypedPointerSchema[T]) Validate(data **T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -114,14 +114,14 @@ func (v *TypedPointerSchema[T]) Validate(data any, options ...ExecOption) ZogIss
 
 func (v *TypedPointerSchema[T]) validate(ctx *p.SchemaCtx) {
 	rv := reflect.ValueOf(ctx.ValPtr)
-	if !rv.IsValid() || rv.Kind() != reflect.Pointer {
+	if rv.Kind() != reflect.Pointer || rv.Elem().Kind() != reflect.Pointer {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not a pointer
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer", ctx.ValPtr, "validating a pointer schema"))
 		return
 	}
 	destPtr := rv.Elem()
-	if !destPtr.IsValid() || destPtr.IsNil() {
+	if destPtr.IsNil() {
 		if v.required != nil {
 			// We set the destination type to the schema type because pointer doesn't have any issue messages. They pass through to the schema type
 			ctx.AddIssue(ctx.IssueFromTest(v.required, ctx.Data).SetDType(v.schema.getType()))

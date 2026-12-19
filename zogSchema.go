@@ -7,7 +7,7 @@ import (
 )
 
 // The ZogSchema is the interface all schemas must implement
-// This is most useful for internal use. If you are looking to pass schemas around, use the ComplexZogSchema or PrimitiveZogSchema interfaces if possible.
+// Use SchemaFor[T] to preserve the destination when composing schemas.
 type ZogSchema interface {
 	process(ctx *p.SchemaCtx)
 	validate(ctx *p.SchemaCtx)
@@ -16,8 +16,7 @@ type ZogSchema interface {
 	toZSS(*ZSSSerializeCtx) *zss.ZSSSchema
 }
 
-// This is a common interface for all complex schemas (i.e structs, slices, pointers...)
-// You can use this to pass any complex schema around
+// ComplexZogSchema is a schema with a dynamic Parse destination.
 type ComplexZogSchema interface {
 	ZogSchema
 	Parse(val any, dest any, options ...ExecOption) ZogIssueList
