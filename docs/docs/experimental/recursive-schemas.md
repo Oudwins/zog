@@ -48,6 +48,8 @@ With a typed `self`, both `self()` and `self(updater)` return a `*z.LazySchema[N
 
 ## Typed unions
 
+Both union constructors require at least one branch. Passing zero branches, including an empty slice, panics when the schema is built.
+
 `z.EXPERIMENTAL_UNION(z.Int().LT(0), z.Int().GT(10))` infers `*z.UnionSchema[int]`. Each branch must produce the same Go type. Use `z.UnionSelf[Node]` when a child can match any branch of the union.
 
 ```go
