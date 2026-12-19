@@ -124,6 +124,28 @@ func TestStructTypedZSSWithoutModel(t *testing.T) {
 	require.Empty(t, home.Fields["City"].GoTypes)
 }
 
+func TestStructTypedZSSWrappedFields(t *testing.T) {
+	a := z.Struct(addressShape{City: z.String()})
+	identity := func(v address, _ z.Ctx) (address, error) { return v, nil }
+	for name, field := range map[string]z.SchemaFor[address]{
+		"preprocess": z.Preprocess(func(city string, _ z.Ctx) (address, error) { return address{city}, nil }, a),
+		"boxed":      z.Boxed(a, identity, identity),
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := z.Struct(accountShape{Home: field})
+			hidden := z.EXPERIMENTAL_TO_ZSS[any](s).Root.Fields["Home"].Element
+			require.Empty(t, hidden.GoTypes)
+			require.Empty(t, hidden.FieldMeta)
+			require.Empty(t, hidden.Fields["City"].GoTypes)
+
+			model := z.EXPERIMENTAL_TO_ZSS[account](s).Root.Fields["Home"].Element
+			require.Equal(t, "address", model.GoTypes[0].Name)
+			require.Equal(t, `zog:"city" json:"town"`, model.FieldMeta["City"].Tags)
+			require.Equal(t, "string", model.Fields["City"].GoTypes[0].Name)
+		})
+	}
+}
+
 type treeNode struct {
 	Name string
 	Next *treeNode

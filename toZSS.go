@@ -56,6 +56,10 @@ func newZSSSerializeCtx() *ZSSSerializeCtx {
 }
 
 func (ctx *ZSSSerializeCtx) withType(t reflect.Type) *ZSSSerializeCtx {
+	// Keep an explicit any through nested wrappers so they cannot restore model metadata.
+	if isEmptyInterface(ctx.currentType) {
+		return ctx
+	}
 	copy := *ctx
 	copy.currentType = t
 	return &copy
@@ -160,13 +164,6 @@ func mapValueType(t reflect.Type) reflect.Type {
 
 func isEmptyInterface(t reflect.Type) bool {
 	return t != nil && t.Kind() == reflect.Interface && t.NumMethod() == 0
-}
-
-func derivedType[T any](ctx *ZSSSerializeCtx) reflect.Type {
-	if isEmptyInterface(ctx.currentType) {
-		return nil
-	}
-	return typeOf[T]()
 }
 
 func (s *StringSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
@@ -330,7 +327,7 @@ func (s *Custom[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 func (s *PreprocessSchema[F, T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:    zconst.TypePreprocess,
-		Element: s.schema.toZSS(ctx.withType(derivedType[T](ctx))),
+		Element: s.schema.toZSS(ctx.withType(typeOf[T]())),
 	}
 	addCurrentGoType(&j, ctx)
 	return &j
@@ -339,7 +336,7 @@ func (s *PreprocessSchema[F, T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 func (s *BoxedSchema[B, T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:    zconst.TypeBoxed,
-		Element: s.schema.toZSS(ctx.withType(derivedType[T](ctx))),
+		Element: s.schema.toZSS(ctx.withType(typeOf[T]())),
 	}
 	addCurrentGoType(&j, ctx)
 	return &j
