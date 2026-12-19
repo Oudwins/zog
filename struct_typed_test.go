@@ -108,7 +108,8 @@ func TestStructTypedTestFunc(t *testing.T) {
 }
 
 func TestStructTypedZSS(t *testing.T) {
-	doc := z.EXPERIMENTAL_TO_ZSS[account](typedAccount().Pick("ID"))
+	doc := z.ToZSS(typedAccount().Pick("ID"))
+	require.Equal(t, "account", doc.Root.GoTypes[0].Name)
 	require.Len(t, doc.Root.Fields, 1)
 	require.NotNil(t, doc.Root.Fields["ID"])
 	require.Equal(t, `zog:"id"`, doc.Root.FieldMeta["ID"].Tags)
@@ -196,7 +197,7 @@ func TestExperimentalRecursiveUnion(t *testing.T) {
 	s := treeUnion()
 	require.Empty(t, s.Parse(map[string]any{"Next": map[string]any{"Name": "leaf"}}, &dest))
 	require.Equal(t, treeNode{Next: &treeNode{Name: "leaf"}}, dest)
-	doc := z.EXPERIMENTAL_TO_ZSS[treeNode](s)
+	doc := z.ToZSS(s)
 	require.Empty(t, doc.Defs)
 	require.Equal(t, "#/root", *doc.Root.Children[1].Fields["Next"].Element.Ref)
 }

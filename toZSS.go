@@ -79,6 +79,22 @@ func (ctx *ZSSSerializeCtx) refFor(schema ZSSSerializable, typ reflect.Type) *zs
 	return &zss.ZSSSchema{Ref: &ref}
 }
 
+// ToZSS infers the Go model from the schema. An unbound dynamic schema
+// has no model, so its export omits Go types and field tags.
+func ToZSS[T any](s SchemaFor[T]) zss.ZSSDocument {
+	// A dynamic child can also be wrapped in pointers, slices or maps.
+	t := reflect.TypeFor[T]()
+	for t.Name() == "" && (t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Map) {
+		t = t.Elem()
+	}
+	if t == reflect.TypeFor[dynamic]() {
+		return EXPERIMENTAL_TO_ZSS[any](s)
+	}
+	return EXPERIMENTAL_TO_ZSS[T](s)
+}
+
+// EXPERIMENTAL_TO_ZSS selects an explicit export model independently of the schema.
+// Use any to omit Go types and field tags, or ToZSS to infer the destination.
 func EXPERIMENTAL_TO_ZSS[T any](s ZSSSerializable) zss.ZSSDocument {
 	ctx := newZSSSerializeCtx()
 	ctx.root = s

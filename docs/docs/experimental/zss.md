@@ -47,7 +47,7 @@ When converted to JSON Schema, `#/root` becomes `#` (the JSON Schema document ro
 
 ## Usage
 
-Convert a Zog schema to ZSS using `EXPERIMENTAL_TO_ZSS()`:
+Use `z.ToZSS(schema)` to infer the Go model from the schema. A typed struct supplies its field types and tags, even without the `zogmeta` build tag.
 
 ```go
 import z "github.com/Oudwins/zog"
@@ -55,13 +55,13 @@ import z "github.com/Oudwins/zog"
 schema := z.String().Min(5)
 
 // Convert to ZSS
-zssDoc := z.EXPERIMENTAL_TO_ZSS[string](schema)
+zssDoc := z.ToZSS(schema)
 
 // Access the root schema
 rootSchema := zssDoc.Root
 ```
 
-The type argument controls which model ZSS reflects. For example, `z.EXPERIMENTAL_TO_ZSS[User](schema)` can include Go package paths, type names and struct tags even without `zogmeta`. Use `z.EXPERIMENTAL_TO_ZSS[any](schema)` to omit the model's field types and tags. This also applies to generated shapes.
+An unbound dynamic shape has no model, so `z.ToZSS` omits Go types and field tags. To supply a model for a dynamic shape, use `z.EXPERIMENTAL_TO_ZSS[User](schema)`. This explicit form trusts the model you supply. Use `z.EXPERIMENTAL_TO_ZSS[any](schema)` to omit model metadata from a typed schema, including nested fields.
 
 ## Exhaustive Metadata
 
@@ -95,7 +95,7 @@ When exhaustive metadata is enabled, ZSS includes:
 schema := z.String().Min(5, z.Message("Custom validation message"))
 
 // With zogmeta, the exported test includes the custom message.
-zssDoc := z.EXPERIMENTAL_TO_ZSS[string](schema)
+zssDoc := z.ToZSS(schema)
 ```
 
 ## Notes
