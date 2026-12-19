@@ -141,8 +141,7 @@ func TestMapErrors(t *testing.T) {
 
 func TestMapTransform(t *testing.T) {
 	m := map[string]int{}
-	schema := EXPERIMENTAL_MAP[string, int](String(), Int()).Transform(func(dataPtr any, ctx Ctx) error {
-		mp := dataPtr.(*map[string]int)
+	schema := EXPERIMENTAL_MAP[string, int](String(), Int()).Transform(func(mp *map[string]int, ctx Ctx) error {
 		for k, v := range *mp {
 			(*mp)[k] = v * 2
 		}
@@ -231,8 +230,7 @@ func TestMapMax(t *testing.T) {
 func TestMapCustomTest(t *testing.T) {
 	input := map[string]int{"a": 1, "b": 2}
 	m := map[string]int{}
-	schema := EXPERIMENTAL_MAP[string, int](String(), Int()).TestFunc(func(val any, ctx Ctx) bool {
-		mp := val.(*map[string]int)
+	schema := EXPERIMENTAL_MAP[string, int](String(), Int()).TestFunc(func(mp *map[string]int, ctx Ctx) bool {
 		return len(*mp) == 2
 	}, Message("custom"))
 	errs := schema.Parse(input, &m)
@@ -761,4 +759,15 @@ func TestMapWithAnyValueValidateRequired(t *testing.T) {
 	assert.NotNil(t, errs)
 	errsM := Issues.Flatten(errs)
 	assert.NotEmpty(t, errsM[`["nil"]`])
+}
+
+func TestMapTest(t *testing.T) {
+	s := EXPERIMENTAL_MAP(String(), Int()).Test(TestFunc("total", func(v *map[string]int, _ Ctx) bool {
+		return (*v)["total"] > 0
+	}, IssuePath([]string{"total"})))
+	var out map[string]int
+	issues := s.Parse(map[string]int{"total": -1}, &out)
+	if assert.Len(t, issues, 1) {
+		assert.Equal(t, []string{"total"}, issues[0].Path)
+	}
 }

@@ -253,10 +253,8 @@ func (v *MapSchema[K, V]) process(ctx *p.SchemaCtx) {
 }
 
 // Adds transform function to schema.
-func (v *MapSchema[K, V]) Transform(transform Transform[any]) *MapSchema[K, V] {
-	v.processors = append(v.processors, &p.TransformProcessor[any]{
-		Transform: p.Transform[any](transform),
-	})
+func (v *MapSchema[K, V]) Transform(fn Transform[*map[K]V]) *MapSchema[K, V] {
+	v.processors = append(v.processors, adaptTransform(fn))
 	return v
 }
 
@@ -294,17 +292,14 @@ func (v *MapSchema[K, V]) DefaultFunc(defaultFunc func() map[K]V) *MapSchema[K, 
 // !TESTS
 
 // custom test function call it -> schema.Test(t z.Test)
-func (v *MapSchema[K, V]) Test(t Test[any]) *MapSchema[K, V] {
-	x := p.Test[any](t)
-	v.processors = append(v.processors, &x)
+func (v *MapSchema[K, V]) Test(t Test[*map[K]V]) *MapSchema[K, V] {
+	v.processors = append(v.processors, adaptTest(t))
 	return v
 }
 
 // Create a custom test function for the schema. This is similar to Zod's `.refine()` method.
-func (v *MapSchema[K, V]) TestFunc(testFunc BoolTFunc[any], opts ...TestOption) *MapSchema[K, V] {
-	t := p.NewTestFunc("", p.BoolTFunc[any](testFunc), opts...)
-	v.Test(Test[any](*t))
-	return v
+func (v *MapSchema[K, V]) TestFunc(fn BoolTFunc[*map[K]V], opts ...TestOption) *MapSchema[K, V] {
+	return v.Test(TestFunc("", fn, opts...))
 }
 
 // Minimum number of entries

@@ -91,19 +91,19 @@ func TestStructTypedMerge(t *testing.T) {
 }
 
 func TestStructTypedTransform(t *testing.T) {
-	s := z.Struct(accountShape{ID: z.Int()}).Transform(func(v any, ctx z.Ctx) error { v.(*account).ID++; return nil })
+	s := z.Struct(accountShape{ID: z.Int()}).Transform(func(v *account, ctx z.Ctx) error { v.ID++; return nil })
 	var dest account
 	require.Empty(t, s.Parse(map[string]any{"id": "4"}, &dest))
 	require.Equal(t, 5, dest.ID)
 }
 
 func TestStructTypedTest(t *testing.T) {
-	s := z.Struct(accountShape{ID: z.Int()}).Test(z.TestFunc("id", func(v any, ctx z.Ctx) bool { return v.(*account).ID == 3 }))
+	s := z.Struct(accountShape{ID: z.Int()}).Test(z.TestFunc("id", func(v *account, ctx z.Ctx) bool { return v.ID == 3 }))
 	require.NotEmpty(t, s.Parse(map[string]any{"id": 2}, &account{}))
 }
 
 func TestStructTypedTestFunc(t *testing.T) {
-	s := z.Struct(accountShape{}).TestFunc(func(v any, ctx z.Ctx) bool { return false })
+	s := z.Struct(accountShape{}).TestFunc(func(v *account, ctx z.Ctx) bool { return false })
 	require.NotEmpty(t, s.Parse(map[string]any{}, &account{}))
 }
 
@@ -212,4 +212,16 @@ func TestRecursivePointerSelf(t *testing.T) {
 	var dest *treeNode
 	require.Empty(t, treePointer().Parse(map[string]any{"Next": map[string]any{"Name": "leaf"}}, &dest))
 	require.Equal(t, &treeNode{Name: "leaf"}, dest.Next)
+}
+
+func TestStructTypedCallbackZSS(t *testing.T) {
+	s := z.Struct(accountShape{}).Test(z.TestFunc("id", func(a *account, _ z.Ctx) bool { return a.ID > 0 },
+		z.IssuePath([]string{"id"}), z.Message("invalid ID")))
+	doc := z.EXPERIMENTAL_TO_ZSS[account](s)
+	require.Len(t, doc.Root.Processors, 1)
+	test := doc.Root.Processors[0].Test
+	require.NotNil(t, test)
+	require.Equal(t, "id", string(test.ID))
+	require.Equal(t, "invalid ID", test.Message)
+	require.Equal(t, []string{"id"}, test.IssuePath)
 }

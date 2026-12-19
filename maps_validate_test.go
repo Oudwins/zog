@@ -67,11 +67,9 @@ func TestValidateMapDefaultFunc(t *testing.T) {
 }
 
 func TestValidateMapTransform(t *testing.T) {
-	transform := func(val any, ctx Ctx) error {
-		if v, ok := val.(*map[string]int); ok {
-			for k := range *v {
-				(*v)[k] = (*v)[k] * 2
-			}
+	transform := func(v *map[string]int, ctx Ctx) error {
+		for k := range *v {
+			(*v)[k] = (*v)[k] * 2
 		}
 		return nil
 	}
@@ -134,11 +132,8 @@ func TestValidateMapMax(t *testing.T) {
 }
 
 func TestValidateMapCustomTest(t *testing.T) {
-	validator := EXPERIMENTAL_MAP[string, int](String(), Int()).TestFunc(func(val any, ctx Ctx) bool {
-		if v, ok := val.(*map[string]int); ok {
-			return len(*v) > 0 && (*v)["test"] == 1
-		}
-		return false
+	validator := EXPERIMENTAL_MAP[string, int](String(), Int()).TestFunc(func(v *map[string]int, ctx Ctx) bool {
+		return len(*v) > 0 && (*v)["test"] == 1
 	}, Message("custom"))
 
 	dest := map[string]int{"test": 1, "example": 2}
@@ -356,4 +351,12 @@ func TestValidateMapKeyValidation(t *testing.T) {
 	errs := validator.Validate(&dest)
 	assert.NotEmpty(t, errs)
 	tutils.VerifyDefaultIssueMessages(t, errs)
+}
+
+func TestValidateMapTest(t *testing.T) {
+	s := EXPERIMENTAL_MAP(String(), Int()).Test(TestFunc("total", func(v *map[string]int, _ Ctx) bool {
+		return (*v)["total"] > 0
+	}))
+	assert.Empty(t, s.Validate(&map[string]int{"total": 1}))
+	assert.Len(t, s.Validate(&map[string]int{"total": -1}), 1)
 }

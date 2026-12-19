@@ -67,11 +67,9 @@ func TestValidateSliceDefaultFunc(t *testing.T) {
 }
 
 func TestValidateSliceTransform(t *testing.T) {
-	transform := func(val any, ctx Ctx) error {
-		if v, ok := val.(*[]string); ok {
-			for i := range *v {
-				(*v)[i] = strings.ToUpper((*v)[i])
-			}
+	transform := func(v *[]string, ctx Ctx) error {
+		for i := range *v {
+			(*v)[i] = strings.ToUpper((*v)[i])
 		}
 		return nil
 	}
@@ -150,11 +148,8 @@ func TestValidateSliceContains(t *testing.T) {
 }
 
 func TestValidateSliceCustomTest(t *testing.T) {
-	validator := Slice(String()).TestFunc(func(val any, ctx Ctx) bool {
-		if v, ok := val.(*[]string); ok {
-			return len(*v) > 0 && (*v)[0] == "test"
-		}
-		return false
+	validator := Slice(String()).TestFunc(func(v *[]string, ctx Ctx) bool {
+		return len(*v) > 0 && (*v)[0] == "test"
 	}, Message("custom"))
 
 	dest := []string{"test", "example"}
@@ -273,4 +268,10 @@ func TestValidateSliceNot(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestValidateSliceTest(t *testing.T) {
+	s := Slice(Int()).Test(TestFunc("positive", func(v *[]int, _ Ctx) bool { return (*v)[0] > 0 }))
+	assert.Empty(t, s.Validate(&[]int{1}))
+	assert.Len(t, s.Validate(&[]int{-1}), 1)
 }

@@ -27,22 +27,22 @@ func TestValidateStructTypedHelpers(t *testing.T) {
 }
 
 func TestValidateStructTypedProcessors(t *testing.T) {
-	s := z.Struct(accountShape{}).Transform(func(v any, ctx z.Ctx) error { v.(*account).ID++; return nil }).
-		Test(z.TestFunc("id", func(v any, ctx z.Ctx) bool { return v.(*account).ID == 3 })).
-		TestFunc(func(v any, ctx z.Ctx) bool { return v.(*account).ID > 1 })
+	s := z.Struct(accountShape{}).Transform(func(v *account, ctx z.Ctx) error { v.ID++; return nil }).
+		Test(z.TestFunc("id", func(v *account, ctx z.Ctx) bool { return v.ID == 3 })).
+		TestFunc(func(v *account, ctx z.Ctx) bool { return v.ID > 1 })
 	dest := account{}
 	require.Len(t, s.Validate(&dest), 2)
 	dest.ID = 2
 	require.Empty(t, s.Validate(&dest))
 
-	derived := s.Pick("ID").TestFunc(func(any, z.Ctx) bool { return false })
-	s.TestFunc(func(any, z.Ctx) bool { return true })
+	derived := s.Pick("ID").TestFunc(func(*account, z.Ctx) bool { return false })
+	s.TestFunc(func(*account, z.Ctx) bool { return true })
 	require.Len(t, derived.Validate(&account{ID: 2}), 1)
 }
 
 func TestValidateStructTypedCatchIsLocalToField(t *testing.T) {
-	home := z.Struct(addressShape{}).TestFunc(func(any, z.Ctx) bool { return true }).
-		TestFunc(func(any, z.Ctx) bool { return false })
+	home := z.Struct(addressShape{}).TestFunc(func(*address, z.Ctx) bool { return true }).
+		TestFunc(func(*address, z.Ctx) bool { return false })
 	s := z.Struct(accountShape{ID: z.Int().GT(5).Catch(10), Home: home})
 	dest := account{ID: 1}
 	issues := s.Validate(&dest)
@@ -84,4 +84,15 @@ func TestValidateRecursivePointerSelf(t *testing.T) {
 	require.Contains(t, z.Issues.Flatten(s.Validate(&v)), "Next.Name")
 	v.Next.Name = "leaf"
 	require.Empty(t, s.Validate(&v))
+}
+
+func TestValidateTypedCallbackInDynamicShape(t *testing.T) {
+	s := z.Struct(z.Shape{"Names": z.Slice(z.String()).TestFunc(func(*[]string, z.Ctx) bool {
+		t.Fatal("callback received a mismatched destination")
+		return true
+	})})
+	type names []string
+	dest := struct{ Names names }{names{"Ada"}}
+	issues := s.Validate(&dest)
+	require.Contains(t, z.Issues.Flatten(issues), "Names")
 }

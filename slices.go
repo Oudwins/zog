@@ -211,10 +211,8 @@ func (v *SliceSchema[T]) process(ctx *p.SchemaCtx) {
 }
 
 // Adds transform function to schema.
-func (v *SliceSchema[T]) Transform(transform Transform[any]) *SliceSchema[T] {
-	v.processors = append(v.processors, &p.TransformProcessor[any]{
-		Transform: p.Transform[any](transform),
-	})
+func (v *SliceSchema[T]) Transform(fn Transform[*[]T]) *SliceSchema[T] {
+	v.processors = append(v.processors, adaptTransform(fn))
 	return v
 }
 
@@ -259,17 +257,14 @@ func (v *SliceSchema[T]) DefaultFunc(defaultFunc func() []T) *SliceSchema[T] {
 // !TESTS
 
 // custom test function call it -> schema.Test(t z.Test)
-func (v *SliceSchema[T]) Test(t Test[any]) *SliceSchema[T] {
-	x := p.Test[any](t)
-	v.processors = append(v.processors, &x)
+func (v *SliceSchema[T]) Test(t Test[*[]T]) *SliceSchema[T] {
+	v.processors = append(v.processors, adaptTest(t))
 	return v
 }
 
 // Create a custom test function for the schema. This is similar to Zod's `.refine()` method.
-func (v *SliceSchema[T]) TestFunc(testFunc BoolTFunc[any], opts ...TestOption) *SliceSchema[T] {
-	t := p.NewTestFunc("", p.BoolTFunc[any](testFunc), opts...)
-	v.Test(Test[any](*t))
-	return v
+func (v *SliceSchema[T]) TestFunc(fn BoolTFunc[*[]T], opts ...TestOption) *SliceSchema[T] {
+	return v.Test(TestFunc("", fn, opts...))
 }
 
 // Minimum number of items

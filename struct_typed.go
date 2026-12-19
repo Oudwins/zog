@@ -3,8 +3,6 @@ package zog
 import (
 	"fmt"
 	"reflect"
-
-	p "github.com/Oudwins/zog/pkgs/internals"
 )
 
 // For binds a generated shape to its destination type.
@@ -70,19 +68,18 @@ func (s *StructSchema[T]) Strict(opts ...TestOption) *StructSchema[T] {
 	return s
 }
 
-func (s *StructSchema[T]) Transform(fn p.Transform[any]) *StructSchema[T] {
-	s.structBase.Transform(fn)
+func (s *StructSchema[T]) Transform(fn Transform[*T]) *StructSchema[T] {
+	s.processors = append(s.processors, adaptTransform(fn))
 	return s
 }
 
-func (s *StructSchema[T]) Test(t Test[any]) *StructSchema[T] {
-	s.structBase.Test(t)
+func (s *StructSchema[T]) Test(t Test[*T]) *StructSchema[T] {
+	s.processors = append(s.processors, adaptTest(t))
 	return s
 }
 
-func (s *StructSchema[T]) TestFunc(fn BoolTFunc[any], opts ...TestOption) *StructSchema[T] {
-	s.structBase.TestFunc(fn, opts...)
-	return s
+func (s *StructSchema[T]) TestFunc(fn BoolTFunc[*T], opts ...TestOption) *StructSchema[T] {
+	return s.Test(TestFunc("", fn, opts...))
 }
 
 // Deprecated: struct fields control presence.

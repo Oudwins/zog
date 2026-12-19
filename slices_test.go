@@ -151,8 +151,7 @@ func TestSliceErrors(t *testing.T) {
 
 func TestSliceTransform(t *testing.T) {
 	s := []string{}
-	schema := Slice(String()).Transform(func(dataPtr any, ctx Ctx) error {
-		s := dataPtr.(*[]string)
+	schema := Slice(String()).Transform(func(s *[]string, ctx Ctx) error {
 		for i := 0; i < len(*s); i++ {
 			(*s)[i] = strings.ToUpper((*s)[i])
 		}
@@ -214,9 +213,7 @@ func TestSliceContains(t *testing.T) {
 func TestSliceCustomTest(t *testing.T) {
 	input := []string{"abc", "defg", "hijkl"}
 	s := []string{}
-	schema := Slice(String()).TestFunc(func(val any, ctx Ctx) bool {
-		// Custom test logic here
-		x := val.(*[]string)
+	schema := Slice(String()).TestFunc(func(x *[]string, ctx Ctx) bool {
 		return reflect.DeepEqual(input, *x)
 	}, Message("custom"))
 	errs := schema.Parse(input, &s)
@@ -242,4 +239,14 @@ func TestSliceSchemaOption(t *testing.T) {
 func TestSliceGetType(t *testing.T) {
 	s := Slice(String())
 	assert.Equal(t, zconst.TypeSlice, s.getType())
+}
+
+func TestSliceTest(t *testing.T) {
+	test := TestFunc("first", func(v *[]string, _ Ctx) bool { return (*v)[0] == "a" }, Message("expected a"))
+	s := Slice(String()).Test(test)
+	var out []string
+	issues := s.Parse([]string{"b"}, &out)
+	if assert.Len(t, issues, 1) {
+		assert.Equal(t, "expected a", issues[0].Message)
+	}
 }

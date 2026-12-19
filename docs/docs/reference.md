@@ -17,12 +17,14 @@ schema.Default(value)    // sets default value for field
 schema.DefaultFunc(fn)   // sets default value for field using a function
 schema.Catch(value)      // sets catch value for field
 schema.CatchFunc(fn)     // sets catch value for field using a function
-schema.Transform(func(valPtr *T or any, ctx z.Ctx) (any, error)) // adds a transformation function to the schema. This is useful for things like trimming strings, etc.
+schema.Transform(fn)     // receives the destination pointer and context and returns an error
 
 // VALIDATION METHODS
 schema.Parse(data, destPtr) // parses the data into the destination
 schema.Validate(dataPtr)    // validates the data structure directly. This is a pointer to a struct, slice, string, int, etc...
 ```
+
+For [custom tests and transforms](/custom-tests), use `*User` with a typed `User` schema, `*[]User` with a slice of users and `*map[string]User` with a map of users. Dynamic structs use `any`.
 
 ## Options
 

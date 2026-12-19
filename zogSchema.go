@@ -49,6 +49,43 @@ func TestFunc[T any](IssueCode zconst.ZogIssueCode, fn BoolTFunc[T], options ...
 	return Test[T](*p.NewTestFunc(IssueCode, p.BoolTFunc[T](fn), options...))
 }
 
+// Typed callbacks share the existing processor lists. Embedding the original
+// processors keeps their test options and serialization metadata intact.
+type testAdapter[T any] struct{ p.Test[*T] }
+
+func adaptTest[T any](t Test[*T]) *testAdapter[T] {
+	return &testAdapter[T]{p.Test[*T](t)}
+}
+
+func (a *testAdapter[T]) ZProcess(value any, ctx Ctx) {
+	if dest := callbackDestination[T](value, ctx); dest != nil {
+		a.Test.ZProcess(dest, ctx)
+	}
+}
+
+type transformAdapter[T any] struct{ p.TransformProcessor[*T] }
+
+func adaptTransform[T any](fn Transform[*T]) *transformAdapter[T] {
+	return &transformAdapter[T]{p.TransformProcessor[*T]{Transform: p.Transform[*T](fn)}}
+}
+
+func (a *transformAdapter[T]) ZProcess(value any, ctx Ctx) {
+	if dest := callbackDestination[T](value, ctx); dest != nil {
+		a.TransformProcessor.ZProcess(dest, ctx)
+	}
+}
+
+func callbackDestination[T any](value any, ctx Ctx) *T {
+	// A typed child can also run inside a dynamic shape with a mismatched field.
+	dest, ok := value.(*T)
+	if !ok || dest == nil {
+		c := ctx.(*p.SchemaCtx)
+		c.ExecCtx.AddIssue(c.IssueFromInvalidType("pointer matching callback destination", value, "running a typed callback"))
+		c.Exit = true
+	}
+	return dest
+}
+
 // ! PRIMITIVE PROCESSING -> Not userspace code
 
 func primitiveParsing[T p.ZogPrimitive](ctx *p.SchemaCtx, processors []p.ZProcessor[*T], defaultFunc func() T, required *p.Test[*T], catchFunc func() T, coercer CoercerFunc, isZeroFunc p.IsZeroValueFunc) {
