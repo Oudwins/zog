@@ -115,6 +115,15 @@ func TestStructTypedZSS(t *testing.T) {
 	require.NotNil(t, doc.Root.Strict)
 }
 
+func TestStructTypedZSSWithoutModel(t *testing.T) {
+	doc := z.EXPERIMENTAL_TO_ZSS[any](typedAccount())
+	require.Empty(t, doc.Root.FieldMeta)
+	home := doc.Root.Fields["Home"]
+	require.Empty(t, home.GoTypes)
+	require.Empty(t, home.FieldMeta)
+	require.Empty(t, home.Fields["City"].GoTypes)
+}
+
 type treeNode struct {
 	Name string
 	Next *treeNode

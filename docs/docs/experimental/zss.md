@@ -30,7 +30,8 @@ A ZSS document consists of:
   - `Fields`: Struct fields, keyed by field name
   - `Element`: The nested schema for pointers, slices, preprocessors, and boxed schemas
   - `Key` / `Value`: Map key and value schemas
-  - `GoTypes`: Go type metadata (when exhaustive metadata is enabled)
+  - `GoTypes`: Go type metadata from the export type, including `PkgPath`, `Name` and `Display`
+  - `FieldMeta`: Struct field tags from the export type
   - `Required`, `DefaultValue`, `CatchValue`: Schema constraints and defaults
   - `Ref`: A reference to another schema in the document (see [Recursive schemas](#recursive-schemas))
 
@@ -49,19 +50,18 @@ When converted to JSON Schema, `#/root` becomes `#` (the JSON Schema document ro
 Convert a Zog schema to ZSS using `EXPERIMENTAL_TO_ZSS()`:
 
 ```go
-import (
-    z "github.com/Oudwins/zog"
-    zss "github.com/Oudwins/zog/pkgs/zss/core"
-)
+import z "github.com/Oudwins/zog"
 
 schema := z.String().Min(5)
 
 // Convert to ZSS
-zssDoc := z.EXPERIMENTAL_TO_ZSS(schema)
+zssDoc := z.EXPERIMENTAL_TO_ZSS[string](schema)
 
 // Access the root schema
 rootSchema := zssDoc.Root
 ```
+
+The type argument controls which model ZSS reflects. For example, `z.EXPERIMENTAL_TO_ZSS[User](schema)` can include Go package paths, type names and struct tags even without `zogmeta`. Use `z.EXPERIMENTAL_TO_ZSS[any](schema)` to omit the model's field types and tags. This also applies to generated shapes.
 
 ## Exhaustive Metadata
 
@@ -85,27 +85,17 @@ go test -tags zogmeta
 
 When exhaustive metadata is enabled, ZSS includes:
 
-- **`GoTypes`**: Array of `ZSSGoType` containing:
-
-  - `PkgPath`: Package path (empty for built-in types)
-  - `Name`: Type name (may be empty for unnamed types)
-  - `Display`: Full type string representation
-
 - **`Format`**: For `TimeSchema`, the format string specified via `z.Time(z.Time.Format(...))` is included in the ZSS output. **Note**: The format is only included in ZSS when exhaustive metadata is enabled.
 
 - **Custom Messages**: Custom messages set via `z.Message()` are included in the ZSS `ZSSTest.Message` field. **Note**: Custom messages are only included in ZSS output when exhaustive metadata is enabled.
 
-For generic schemas like `PreprocessSchema[F, T]` and `BoxedSchema[B, T]`, multiple type parameters are captured in the `GoTypes` array.
-
 ### Example
 
 ```go
-// With exhaustive metadata enabled
-schema := z.Time(z.Time.Format(time.RFC3339))
 schema := z.String().Min(5, z.Message("Custom validation message"))
 
-zssDoc := z.EXPERIMENTAL_TO_ZSS(schema)
-// Format and custom messages will be included in zssDoc
+// With zogmeta, the exported test includes the custom message.
+zssDoc := z.EXPERIMENTAL_TO_ZSS[string](schema)
 ```
 
 ## Notes

@@ -302,10 +302,8 @@ func (s *StructMapSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	}
 	slices.SortFunc(fields, func(a, b *structField) int { return cmp.Compare(a.name, b.name) })
 	for _, f := range fields {
-		meta := f.meta
-		if meta.Index == nil {
-			meta, _ = fieldTypeForShapeKey(ctx.currentType, f.name)
-		}
+		// Only the caller's export type supplies field types and tags.
+		meta, _ := fieldTypeForShapeKey(ctx.currentType, f.name)
 		j.Fields[f.name] = f.schema.toZSS(ctx.withType(meta.Type))
 		if meta.Tag != "" {
 			if j.FieldMeta == nil {
