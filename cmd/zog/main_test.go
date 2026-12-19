@@ -156,6 +156,7 @@ func TestInline(t *testing.T) {
 import (
  z "github.com/Oudwins/zog"
  "example.com/app/models"
+ "github.com/Oudwins/zog/zhttp"
 )
 var _ = models.UserShape{Nmae:z.String()}
 var _ = models.UserShape{Name:z.Int()}
@@ -167,9 +168,31 @@ var _ = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructS
  _ = self(func(s *z.UnionSchema[models.User]) *z.UnionSchema[models.User] { return s })
  return user
 })
+var users = z.Slice(user)
+var scores = z.EXPERIMENTAL_MAP(z.String(), user)
+var _ = users.Parse(nil, new([]int))
+var _ = users.Validate(new([]int))
+var _ = z.Slice(user).Default([]int{1})
+var _ = users.DefaultFunc(func() []int { return nil })
+var _ = users.Contains(1)
+var _ = z.Ptr(user).Parse(nil, new(*int))
+var _ = z.Ptr(user).Validate(new(int))
+var _ = scores.Parse(nil, new(map[string]int))
+var _ = zhttp.HttpParser(user).Parse(nil, new(int))
+var _ = z.Bind[int](user)
+func identity(v int, _ z.Ctx) (int, error) { return v, nil }
+var _ = z.EXPERIMENTAL_MAP[string,int](z.String(), user)
+var _ = z.Preprocess(identity, user)
+var _ = z.Boxed(user, identity, identity)
 `)
-	errors := runGo(true, "test", ".")
-	for _, phrase := range []string{"Nmae", "z.Int()", "z.Slice(item)", "user.Validate", "user.Parse", "EXPERIMENTAL_UNION", "argument to self"} {
+	// Report every mismatch, including those beyond Go's default error limit.
+	errors := runGo(true, "test", "-gcflags=-e", ".")
+	for _, phrase := range []string{
+		"Nmae", "z.Int()", "z.Slice(item)", "user.Validate", "user.Parse", "EXPERIMENTAL_UNION", "argument to self",
+		"users.Parse", "users.Validate", "z.Slice(user).Default", "users.DefaultFunc", "users.Contains",
+		"z.Ptr(user).Parse", "z.Ptr(user).Validate", "scores.Parse", "HttpParser(user).Parse", "z.Bind[int]",
+		"z.EXPERIMENTAL_MAP", "z.Preprocess", "z.Boxed",
+	} {
 		require.Contains(t, errors, phrase)
 	}
 	require.NoError(t, os.Remove(filepath.Join(dir, "bad.go")))
