@@ -55,7 +55,8 @@ func TestSSGConsumer(t *testing.T) {
 	}
 	write("go.mod", "module example.com/app\n\ngo 1.23.0\n\nrequire github.com/Oudwins/zog v0.0.0\nreplace github.com/Oudwins/zog => "+filepath.ToSlash(root)+"\n")
 	write("left/item.go", "package model\ntype Item struct{ ID int }")
-	write("right/item.go", "package model\ntype Item struct{ ID int }")
+	write("right/item.go", "package model\ntype Item struct{ ID int; Details struct{ Label string } }")
+	write("place/id.go", "package UserAddress\ntype Code string")
 	write("clash/item.go", "package UserShape\ntype First struct{}\ntype User struct{ ID int }")
 	write("items/item.go", "package string\ntype Item struct{ ID int }")
 	write("models/user.go", `package models
@@ -63,7 +64,9 @@ import (
  l "example.com/app/left"
  r "example.com/app/right"
  items "example.com/app/items"
+ place "example.com/app/place"
 )
+type MyID string
 //go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 // User is a user.
 type User struct {
@@ -72,6 +75,13 @@ type User struct {
  Right []*r.Item
  Item items.Item
  Manager *User
+ ID MyID
+ History map[string][2]struct { Date string }
+ Address struct {
+  ID int "zog:\"id\""
+  name string
+  Stops []*struct { Code place.Code }
+ }
  hidden int
 }
 `)
@@ -83,13 +93,37 @@ import (
 )
 //go:generate go run github.com/Oudwins/zog/cmd/zog ssg -from ./right -type Item
 //go:generate go run github.com/Oudwins/zog/cmd/zog ssg -from ./clash -type First,User
-var item = z.Struct(ItemShape{ID:z.Int()})
+var item = z.Struct(ItemShape{ID:z.Int(), Details:z.Struct(ItemDetailsShape{Label:z.String()})})
 var user = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructSchema[models.User] {
  return z.Struct(models.UserShape{Name:z.String(), Right:z.Slice(z.Ptr(item)), Manager:z.Ptr(self())}).Strict()
 })
 var _ *z.StructSchema[models.User] = user
 var _ *z.StructSchema[model.Item] = item
+var _ z.SchemaFor[map[string][2]models.UserHistory] = models.UserShape{}.History
 `)
+	write("models/inline_test.go", `package models
+import (
+ "testing"
+ z "github.com/Oudwins/zog"
+)
+func TestInline(t *testing.T) {
+ address := z.Struct(UserAddressShape{ID:z.Int().GT(0), Stops:z.Slice(z.Ptr(z.Struct(UserAddressStopsShape{})))})
+ schema := z.Struct(UserShape{ID:z.StringLike[MyID](), Address:address})
+ var u User
+ u.Address.name = "private"
+ if issues := schema.Parse(map[string]any{"ID":"abc", "Address":map[string]any{"id":"42"}}, &u); len(issues)!=0 {
+  t.Fatal(issues)
+ }
+ if u.ID!="abc" || u.Address.ID!=42 || u.Address.name!="private" { t.Fatal(u) }
+ if issues := address.Validate(&u.Address); len(issues)!=0 { t.Fatal(issues) }
+ u.Address.ID = -1
+ if issues := schema.Validate(&u); len(issues)!=1 { t.Fatal(issues) }
+}
+`)
+	out := runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./models", "-type", "User", "-output", "private.go")
+	require.Contains(t, out, "User.Address")
+	require.Contains(t, out, "unexported")
+	require.NoFileExists(t, filepath.Join(dir, "private.go"))
 	runGo(false, "generate", "./...")
 	write("platform_"+runtime.GOOS+".go", "package app\ntype Platform struct{}")
 	write("tagged.go", "//go:build !never\n\npackage app\ntype Tagged struct{}")
@@ -103,10 +137,15 @@ var _ *z.StructSchema[model.Item] = item
 	before, err := os.ReadFile(file)
 	require.NoError(t, err)
 	require.NotContains(t, string(before), "hidden")
+	require.Contains(t, string(before), "type UserAddress = struct")
+	require.Contains(t, string(before), "type UserAddressStops = struct")
 	runGo(false, "generate", "./...")
 	after, err := os.ReadFile(file)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
+	write("models/conflict.go", "package models\ntype UserAddressStopsShape int")
+	require.Contains(t, runGo(true, "generate", "./models"), "UserAddressStopsShape")
+	require.NoError(t, os.Remove(filepath.Join(dir, "models/conflict.go")))
 	write("right/extra.go", "package model\ntype Extra struct{ Label string }")
 	runGo(false, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./right", "-type", "Item,Extra")
 	expanded, err := os.ReadFile(filepath.Join(dir, "zog_Item_gen.go"))
