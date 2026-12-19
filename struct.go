@@ -9,10 +9,12 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
-var _ ComplexZogSchema = &StructSchema{}
+var _ ComplexZogSchema = &DynamicStructSchema{}
 
-type StructSchema struct {
-	schema     Shape
+// DynamicStructSchema resolves fields from a Shape against the destination at runtime.
+type DynamicStructSchema struct {
+	fields     []structField
+	model      reflect.Type
 	processors []p.ZProcessor[any]
 	// defaultVal     any
 	required *p.Test[any]
@@ -21,12 +23,12 @@ type StructSchema struct {
 }
 
 // Returns the type of the schema
-func (v *StructSchema) getType() zconst.ZogType {
+func (v *DynamicStructSchema) getType() zconst.ZogType {
 	return zconst.TypeStruct
 }
 
 // Sets the coercer for the schema
-func (v *StructSchema) setCoercer(c conf.CoercerFunc) {
+func (v *DynamicStructSchema) setCoercer(c conf.CoercerFunc) {
 	// noop
 }
 
@@ -39,15 +41,21 @@ type Shape map[string]ZogSchema
 // A map of field names to zog schemas
 type Schema = Shape
 
-// Returns a new StructSchema which can be used to parse input data into a struct
-func Struct(schema Shape) *StructSchema {
-	return &StructSchema{
-		schema: schema,
+type structField struct {
+	name   string
+	schema ZogSchema
+	meta   reflect.StructField
+}
+
+func (f *structField) resolve(model reflect.Type) (reflect.StructField, bool) {
+	if f.meta.Index != nil {
+		return f.meta, true
 	}
+	return model.FieldByName(structFieldName(f.name))
 }
 
 // Parses val into destPtr and validates each field based on the schema. Only supports val = map[string]any & dest = &struct
-func (v *StructSchema) Parse(data any, destPtr any, options ...ExecOption) ZogIssueList {
+func (v *DynamicStructSchema) Parse(data any, destPtr any, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -64,7 +72,7 @@ func (v *StructSchema) Parse(data any, destPtr any, options ...ExecOption) ZogIs
 	return errs.List
 }
 
-func (v *StructSchema) process(ctx *p.SchemaCtx) {
+func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 
 	var dataProv p.DataProvider
 	// 2. cast data as DataProvider
@@ -85,7 +93,7 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		return
 	}
 	structVal := structRefVal.Elem()
-	if !structVal.IsValid() || structVal.Kind() != reflect.Struct {
+	if !structVal.IsValid() || structVal.Kind() != reflect.Struct || (v.model != nil && structVal.Type() != v.model) {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not a struct
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("struct", ctx.ValPtr, "processing a struct schema"))
@@ -98,22 +106,21 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		tracker = p.NewKeyTracker(dataProv)
 		dataProv = tracker
 	}
-	for key, processor := range v.schema {
-		originalKey := key
-		key = structFieldName(key)
-
-		fieldMeta, ok := structVal.Type().FieldByName(key)
+	for i := range v.fields {
+		field := &v.fields[i]
+		processor := field.schema
+		fieldMeta, ok := field.resolve(structVal.Type())
 		if !ok {
-			ctx.AddIssue(ctx.IssueFromMissingStructField(key))
+			ctx.AddIssue(ctx.IssueFromMissingStructField(structFieldName(field.name)))
 			continue
 		}
-		destPtr := structVal.FieldByName(key).Addr().Interface()
-
-		subValue, fieldKey := dataProv.GetByField(fieldMeta, originalKey)
+		destPtr := structVal.FieldByIndex(fieldMeta.Index).Addr().Interface()
+		subValue, fieldKey := dataProv.GetByField(fieldMeta, field.name)
 		subCtx.Data = subValue
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
 		subCtx.DType = processor.getType()
+		subCtx.CanCatch = false
 		subCtx.Exit = false
 		processor.process(subCtx)
 		subCtx.Path.Pop()
@@ -148,7 +155,7 @@ func structFieldName(key string) string {
 
 // Validate a struct pointer given the struct schema. Usage:
 // userSchema.Validate(&User, ...options)
-func (v *StructSchema) Validate(dataPtr any, options ...ExecOption) ZogIssueList {
+func (v *DynamicStructSchema) Validate(dataPtr any, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -166,7 +173,7 @@ func (v *StructSchema) Validate(dataPtr any, options ...ExecOption) ZogIssueList
 }
 
 // Internal function to validate the data
-func (v *StructSchema) validate(ctx *p.SchemaCtx) {
+func (v *DynamicStructSchema) validate(ctx *p.SchemaCtx) {
 	structRefVal := reflect.ValueOf(ctx.ValPtr)
 	if !structRefVal.IsValid() || structRefVal.Kind() != reflect.Pointer {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
@@ -175,7 +182,7 @@ func (v *StructSchema) validate(ctx *p.SchemaCtx) {
 		return
 	}
 	refVal := structRefVal.Elem()
-	if !refVal.IsValid() || refVal.Kind() != reflect.Struct {
+	if !refVal.IsValid() || refVal.Kind() != reflect.Struct || (v.model != nil && refVal.Type() != v.model) {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not a struct
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("struct", ctx.ValPtr, "validating a struct schema"))
@@ -187,21 +194,15 @@ func (v *StructSchema) validate(ctx *p.SchemaCtx) {
 	// 3.1 tests for struct fields
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.getType())
 	defer subCtx.Free()
-	for key, schema := range v.schema {
-		fieldKey := key
-		if key[0] >= 'a' && key[0] <= 'z' {
-			var b [32]byte // Use a size that fits your max key length
-			copy(b[:], key)
-			b[0] -= 32
-			key = string(b[:len(key)])
-		}
-
-		fieldMeta, ok := refVal.Type().FieldByName(key)
+	for i := range v.fields {
+		field := &v.fields[i]
+		fieldKey := field.name
+		schema := field.schema
+		fieldMeta, ok := field.resolve(refVal.Type())
 		if !ok {
-			panic(fmt.Sprintf("Struct is missing expected schema key: %s", key))
+			panic(fmt.Sprintf("Struct is missing expected schema key: %s", structFieldName(field.name)))
 		}
-		destPtr := refVal.FieldByName(key).Addr().Interface()
-
+		destPtr := refVal.FieldByIndex(fieldMeta.Index).Addr().Interface()
 		fieldTag, ok := fieldMeta.Tag.Lookup(zconst.ZogTag)
 		if ok {
 			fieldKey = fieldTag
@@ -210,6 +211,8 @@ func (v *StructSchema) validate(ctx *p.SchemaCtx) {
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
 		subCtx.DType = schema.getType()
+		subCtx.CanCatch = false
+		subCtx.Exit = false
 		schema.validate(subCtx)
 		subCtx.Path.Pop()
 	}
@@ -225,8 +228,8 @@ func (v *StructSchema) validate(ctx *p.SchemaCtx) {
 }
 
 // Adds posttransform function to schema
-func (v *StructSchema) Transform(transform p.Transform[any]) *StructSchema {
-	v.processors = append(v.processors, &p.TransformProcessor[any]{Transform: transform})
+func (v *DynamicStructSchema) Transform(transform Transform[any]) *DynamicStructSchema {
+	v.processors = append(v.processors, &p.TransformProcessor[any]{Transform: p.Transform[any](transform)})
 	return v
 }
 
@@ -235,18 +238,18 @@ func (v *StructSchema) Transform(transform p.Transform[any]) *StructSchema {
 // Deprecated: structs are not required or optional. They pass through to the fields. If you want to say that an entire struct may not exist you should use z.Ptr(z.Struct(...))
 // This now is a noop. But I believe most people expect it to work how it does now.
 // marks field as required
-func (v *StructSchema) Required(options ...TestOption) *StructSchema {
+func (v *DynamicStructSchema) Required(options ...TestOption) *DynamicStructSchema {
 	return v
 }
 
 // Deprecated: structs are not required or optional. They pass through to the fields. If you want to say that an entire struct may not exist you should use z.Ptr(z.Struct(...))
 // marks field as optional
-func (v *StructSchema) Optional() *StructSchema {
+func (v *DynamicStructSchema) Optional() *DynamicStructSchema {
 	return v
 }
 
 // Rejects input keys that are not in the shape, like Zod's .strict(). Only applies to Parse with map-like data (maps, zhttp, zjson)
-func (v *StructSchema) Strict(options ...TestOption) *StructSchema {
+func (v *DynamicStructSchema) Strict(options ...TestOption) *DynamicStructSchema {
 	t := p.Test[any]{
 		IssueCode: zconst.IssueCodeUnrecognizedKeys,
 	}
@@ -258,27 +261,27 @@ func (v *StructSchema) Strict(options ...TestOption) *StructSchema {
 }
 
 // // sets the default value
-// func (v *StructSchema) Default(val any) *StructSchema {
+// func (v *DynamicStructSchema) Default(val any) *DynamicStructSchema {
 // 	v.defaultVal = val
 // 	return v
 // }
 
 // // sets the catch value (i.e the value to use if the validation fails)
-// func (v *StructSchema) Catch(val any) *StructSchema {
+// func (v *DynamicStructSchema) Catch(val any) *DynamicStructSchema {
 // 	v.catch = val
 // 	return v
 // }
 
 // ! VALIDATORS
 // custom test function call it -> schema.Test(t z.Test)
-func (v *StructSchema) Test(t Test[any]) *StructSchema {
+func (v *DynamicStructSchema) Test(t Test[any]) *DynamicStructSchema {
 	x := p.Test[any](t)
 	v.processors = append(v.processors, &x)
 	return v
 }
 
 // Create a custom test function for the schema. This is similar to Zod's `.refine()` method.
-func (v *StructSchema) TestFunc(testFunc BoolTFunc[any], options ...TestOption) *StructSchema {
+func (v *DynamicStructSchema) TestFunc(testFunc BoolTFunc[any], options ...TestOption) *DynamicStructSchema {
 	test := p.NewTestFunc("", p.BoolTFunc[any](testFunc), options...)
 	v.Test(Test[any](*test))
 	return v

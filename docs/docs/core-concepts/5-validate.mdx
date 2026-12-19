@@ -20,7 +20,7 @@ data := "test"
 z.String().Min(3).Validate(&data)
 // structs
 user := User{Name: "test"}
-z.Struct(z.Shape{"name": z.String().Min(3)}).Validate(&user)
+z.Struct(UserShape{Name: z.String().Min(3)}).Validate(&user)
 ```
 
 ## Required and Zero Values
@@ -48,14 +48,15 @@ z.Ptr(z.Int()).NotNil().Validate(&data) // No issues will be returned
 Some people prefer calling validate method on the struct themselves. For that you can use this:
 
 ```go
+//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 type User struct {
 	ID   int
 	Name string
 }
 
-var userSchema = z.Struct(z.Shape{
-	"ID":   z.Int().Required(),
-	"name": z.String().Required(),
+var userSchema = z.Struct(UserShape{
+	ID:   z.Int().Required(),
+	Name: z.String().Required(),
 })
 
 func (u *User) Validate() z.ZogIssueList {

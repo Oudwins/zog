@@ -59,7 +59,7 @@ Install it via `npx skills add https://github.com/Oudwins/zog` or by copying it 
 #### **1 Install**
 
 ```bash
-go get github.com/Oudwins/zog
+go get github.com/Oudwins/zog/cmd/zog
 ```
 
 
@@ -70,17 +70,21 @@ import (
 	z "github.com/Oudwins/zog"
 )
 
+//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 type User struct {
-	Name string
-	Age  int
+    Name string `zog:"name" json:"name"`
+    Age  int    `zog:"age" json:"age"`
 }
 
-var userSchema = z.Struct(z.Shape{
-	// its very important that schema keys like "name" match the struct field name NOT the input data
-	"name": z.String().Min(3, z.Message("Override default message")).Max(10),
-	"age":  z.Int().GT(18),
+var userSchema = z.Struct(UserShape{
+    Name: z.String().Min(3, z.Message("Override default message")).Max(10),
+    Age:  z.Int().GT(18),
 })
 ```
+
+Run `go generate ./...` to create `UserShape`. Commit the generated file and rerun the command when the model changes. Keep your validation rules in your own file. Go checks field names, validator types and the destination passed to `Parse` and `Validate`. The tags above let the input use lowercase keys.
+
+For dynamic schemas, `z.Struct(z.Shape{"Name": z.String()})` still works without generation. See [typed struct shapes](https://zog.dev/reference#structs) for nested models and imports.
 
 #### **3 Validate your schema**
 
@@ -97,10 +101,10 @@ func main() {
 	if errs != nil {
 		// handle errors -> see Errors section
 	}
-	u.Name // "Zog"
+	// u.Name is "Zog"
 	// note that this might look weird but we didn't say age was required so Zog just skipped the empty string and we are left with the uninitialized int
 	// If we need 0 to be a valid value for age we can use a pointer to an int which will be nil if the value was not present in the input data
-	u.Age // 0
+	// u.Age is 0
 }
 ```
 

@@ -415,20 +415,22 @@ func TestParseDeeplyNestedJson(t *testing.T) {
 }
 
 func TestTopLevelOptionalStruct(t *testing.T) {
-	schema := z.Ptr(z.Struct(z.Shape{
-		"name": z.String().Required(),
-	}))
-
 	type User struct {
 		Name string `json:"name"`
 	}
+	type UserShape struct {
+		z.For[User]
+		Name z.SchemaFor[string]
+	}
+	schema := z.Ptr(z.Struct(UserShape{Name: z.String().Required()}))
 
 	jsonData := `{}`
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(jsonData))
 	req.Header.Set("Content-Type", "application/json")
 
 	user := &User{}
-	errs := HttpParser(schema).Parse(req, &user)
+	var parser *HttpParserSchema[**User] = HttpParser(schema)
+	errs := parser.Parse(req, &user)
 	assert.Nil(t, errs)
 }
 
@@ -601,7 +603,7 @@ func TestHttpParserRequestParseIssueUsesWrappedSchemaType(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 
 	var d *Data
-	errs := HttpParser(z.Ptr(schema)).Parse(req, &d)
+	errs := HttpParser(z.Ptr(z.Bind[Data](schema))).Parse(req, &d)
 	if assert.Len(t, errs, 1) {
 		assert.Equal(t, zconst.TypeStruct, errs[0].Dtype)
 		assert.Equal(t, "invalid json body", errs[0].Message)

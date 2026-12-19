@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"cmp"
 	"maps"
 	"reflect"
 	"slices"
@@ -55,6 +56,10 @@ func newZSSSerializeCtx() *ZSSSerializeCtx {
 }
 
 func (ctx *ZSSSerializeCtx) withType(t reflect.Type) *ZSSSerializeCtx {
+	// Keep an explicit any through nested wrappers so they cannot restore model metadata.
+	if isEmptyInterface(ctx.currentType) {
+		return ctx
+	}
 	copy := *ctx
 	copy.currentType = t
 	return &copy
@@ -74,6 +79,22 @@ func (ctx *ZSSSerializeCtx) refFor(schema ZSSSerializable, typ reflect.Type) *zs
 	return &zss.ZSSSchema{Ref: &ref}
 }
 
+// ToZSS infers the Go model from the schema. An unbound dynamic schema
+// has no model, so its export omits Go types and field tags.
+func ToZSS[T any](s SchemaFor[T]) zss.ZSSDocument {
+	// A dynamic child can also be wrapped in pointers, slices or maps.
+	t := reflect.TypeFor[T]()
+	for t.Name() == "" && (t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Map) {
+		t = t.Elem()
+	}
+	if t == reflect.TypeFor[dynamic]() {
+		return EXPERIMENTAL_TO_ZSS[any](s)
+	}
+	return EXPERIMENTAL_TO_ZSS[T](s)
+}
+
+// EXPERIMENTAL_TO_ZSS selects an explicit export model independently of the schema.
+// Use any to omit Go types and field tags, or ToZSS to infer the destination.
 func EXPERIMENTAL_TO_ZSS[T any](s ZSSSerializable) zss.ZSSDocument {
 	ctx := newZSSSerializeCtx()
 	ctx.root = s
@@ -161,13 +182,6 @@ func isEmptyInterface(t reflect.Type) bool {
 	return t != nil && t.Kind() == reflect.Interface && t.NumMethod() == 0
 }
 
-func derivedType[T any](ctx *ZSSSerializeCtx) reflect.Type {
-	if isEmptyInterface(ctx.currentType) {
-		return nil
-	}
-	return typeOf[T]()
-}
-
 func (s *StringSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	rvP := reflect.ValueOf(s.processors)
 	j := zss.ZSSSchema{
@@ -228,7 +242,7 @@ func (s *TimeSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	return &j
 }
 
-func (s *PointerSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (s *PointerSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:     zconst.TypePtr,
 		Required: toZSSRequired(s.required, s.schema.getType()),
@@ -238,12 +252,12 @@ func (s *PointerSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	return &j
 }
 
-func (s *SliceSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (s *SliceSchema[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	rvP := reflect.ValueOf(s.processors)
 	j := zss.ZSSSchema{
 		Kind:         zconst.TypeSlice,
 		Required:     toZSSRequired(s.required, zconst.TypeSlice),
-		DefaultValue: defaultValueFromAnyFunc(s.defaultFunc),
+		DefaultValue: defaultValueFromFunc(s.defaultFunc),
 		Processors:   processorsToZSS(rvP, zconst.TypeSlice),
 		Element:      s.schema.toZSS(ctx.withType(elementType(ctx.currentType))),
 	}
@@ -285,15 +299,31 @@ func shallowCopyMapFromFunc[K comparable, V any](defaultFunc func() map[K]V) any
 	return shallowCopyMap(defaultFunc())
 }
 
-func (s *StructSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
+func (s *DynamicStructSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	rvP := reflect.ValueOf(s.processors)
 	j := zss.ZSSSchema{
 		Kind:       zconst.TypeStruct,
 		Required:   toZSSRequired(s.required, zconst.TypeStruct),
 		Strict:     toZSSStrict(s.strict),
 		Processors: processorsToZSS(rvP, zconst.TypeStruct),
-		Fields:     toZSSFields(s.schema, ctx),
-		FieldMeta:  toZSSFieldMeta(s.schema, ctx.currentType),
+		Fields:     make(map[string]*zss.ZSSSchema, len(s.fields)),
+	}
+	// Keep recursive $defs numbering stable without reordering the schema during export.
+	fields := make([]*structField, len(s.fields))
+	for i := range s.fields {
+		fields[i] = &s.fields[i]
+	}
+	slices.SortFunc(fields, func(a, b *structField) int { return cmp.Compare(a.name, b.name) })
+	for _, f := range fields {
+		// Only the caller's export type supplies field types and tags.
+		meta, _ := fieldTypeForShapeKey(ctx.currentType, f.name)
+		j.Fields[f.name] = f.schema.toZSS(ctx.withType(meta.Type))
+		if meta.Tag != "" {
+			if j.FieldMeta == nil {
+				j.FieldMeta = make(map[string]zss.ZSSFieldMeta)
+			}
+			j.FieldMeta[f.name] = zss.ZSSFieldMeta{Tags: string(meta.Tag)}
+		}
 	}
 	addCurrentGoType(&j, ctx)
 	return &j
@@ -310,38 +340,10 @@ func (s *Custom[T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	return &j
 }
 
-func toZSSFields(m Shape, ctx *ZSSSerializeCtx) map[string]*zss.ZSSSchema {
-	out := map[string]*zss.ZSSSchema{}
-	// sorted so recursive $defs are numbered deterministically
-	for _, k := range slices.Sorted(maps.Keys(m)) {
-		field, _ := fieldTypeForShapeKey(ctx.currentType, k)
-		out[k] = m[k].toZSS(ctx.withType(field.Type))
-	}
-	return out
-}
-
-func toZSSFieldMeta(m Shape, typ reflect.Type) map[string]zss.ZSSFieldMeta {
-	out := map[string]zss.ZSSFieldMeta{}
-	for k := range m {
-		field, ok := fieldTypeForShapeKey(typ, k)
-		if !ok {
-			continue
-		}
-		if field.Tag == "" {
-			continue
-		}
-		out[k] = zss.ZSSFieldMeta{Tags: string(field.Tag)}
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
-}
-
 func (s *PreprocessSchema[F, T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:    zconst.TypePreprocess,
-		Element: s.schema.toZSS(ctx.withType(derivedType[T](ctx))),
+		Element: s.schema.toZSS(ctx.withType(typeOf[T]())),
 	}
 	addCurrentGoType(&j, ctx)
 	return &j
@@ -350,7 +352,7 @@ func (s *PreprocessSchema[F, T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 func (s *BoxedSchema[B, T]) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	j := zss.ZSSSchema{
 		Kind:    zconst.TypeBoxed,
-		Element: s.schema.toZSS(ctx.withType(derivedType[T](ctx))),
+		Element: s.schema.toZSS(ctx.withType(typeOf[T]())),
 	}
 	addCurrentGoType(&j, ctx)
 	return &j
