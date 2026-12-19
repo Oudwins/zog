@@ -184,9 +184,9 @@ var ZSSSchemaSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.UnionSelf[zsscore.ZSS
 		Extension: z.Ptr(ZSSExtensionSchema).NotNil(),
 	})
 
-	return z.EXPERIMENTAL_UNION(
+	return z.EXPERIMENTAL_UNION([]z.SchemaFor[zsscore.ZSSSchema]{
 		union, ref, str, num, bl, tm, list, mp, strct, ptr, custom, preprocess, boxed, anySchema, extended,
-	)
+	})
 })
 
 var URISchema = z.String().Match(zsscore.ZSS_URI_REGEX).Required()

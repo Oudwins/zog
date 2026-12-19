@@ -169,7 +169,7 @@ var _ = models.UserShape{Name:z.Int()}
 var _ = models.UserShape{Right:z.Slice(item)}
 var _ = user.Validate(new(int))
 var _ = user.Parse(nil,new(int))
-var _ = z.EXPERIMENTAL_UNION(user, item)
+var _ = z.EXPERIMENTAL_UNION([]z.SchemaFor[models.User]{user, item})
 var _ = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructSchema[models.User] {
  _ = self(func(s *z.UnionSchema[models.User]) *z.UnionSchema[models.User] { return s })
  return user
@@ -198,7 +198,7 @@ var _ = z.Boxed(user, identity, identity)
 	// Report every mismatch, including those beyond Go's default error limit.
 	errors := runGo(true, "test", "-gcflags=-e", ".")
 	for _, phrase := range []string{
-		"Nmae", "z.Int()", "z.Slice(item)", "user.Validate", "user.Parse", "EXPERIMENTAL_UNION", "argument to self",
+		"Nmae", "z.Int()", "z.Slice(item)", "user.Validate", "user.Parse", "cannot use item ", "argument to self",
 		"users.Parse", "users.Validate", "z.Slice(user).Default", "users.DefaultFunc", "users.Contains",
 		"z.Ptr(user).Parse", "z.Ptr(user).Validate", "scores.Parse", "HttpParser(user).Parse", "z.Bind[int]", "z.ToZSS[int]",
 		"z.EXPERIMENTAL_MAP[string, int]", "z.Preprocess", "z.Boxed",
