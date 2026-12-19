@@ -15,9 +15,9 @@ type unionBase = DynamicUnionSchema
 
 func (*UnionSchema[T]) schemaType(*T) {}
 
-// EXPERIMENTAL_UNION infers the destination from its branches.
+// EXPERIMENTAL_UNION infers the destination from the branch slice and applies options to the union.
 // It panics if no branches are supplied.
-func EXPERIMENTAL_UNION[T any](schemas ...SchemaFor[T]) *UnionSchema[T] {
+func EXPERIMENTAL_UNION[T any](schemas []SchemaFor[T], options ...SchemaOption) *UnionSchema[T] {
 	if len(schemas) == 0 {
 		panic("zog: a union requires at least one branch")
 	}
@@ -25,6 +25,9 @@ func EXPERIMENTAL_UNION[T any](schemas ...SchemaFor[T]) *UnionSchema[T] {
 	u.schemas = make([]ZogSchema, len(schemas))
 	for i, s := range schemas {
 		u.schemas[i] = s
+	}
+	for _, opt := range options {
+		opt(u)
 	}
 	return u
 }

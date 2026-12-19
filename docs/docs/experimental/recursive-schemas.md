@@ -50,14 +50,27 @@ With a typed `self`, both `self()` and `self(updater)` return a `*z.LazySchema[N
 
 Both union constructors require at least one branch. Passing zero branches, including an empty slice, panics when the schema is built.
 
-`z.EXPERIMENTAL_UNION(z.Int().LT(0), z.Int().GT(10))` infers `*z.UnionSchema[int]`. Each branch must produce the same Go type. Use `z.UnionSelf[Node]` when a child can match any branch of the union.
+Pass a slice of branches with the same destination type, followed by any schema options. Go infers `*z.UnionSchema[int]` from `[]z.SchemaFor[int]`.
+
+```go
+func outsideRange(opts ...z.SchemaOption) *z.UnionSchema[int] {
+    return z.EXPERIMENTAL_UNION([]z.SchemaFor[int]{
+        z.Int().LT(0),
+        z.Int().GT(10),
+    }, opts...)
+}
+```
+
+Options apply to the union when it is built. Configure coercion on individual branches.
+
+Use `z.UnionSelf[Node]` when a child can match any branch of the union.
 
 ```go
 var nodeOrLink = z.EXPERIMENTAL_RECURSIVE(func(self z.UnionSelf[Node]) *z.UnionSchema[Node] {
-    return z.EXPERIMENTAL_UNION(
+    return z.EXPERIMENTAL_UNION([]z.SchemaFor[Node]{
         z.Struct(NodeShape{Value: z.Int().Required()}).Strict(),
         z.Struct(NodeShape{Next: z.Ptr(self()).NotNil()}).Strict(),
-    )
+    })
 })
 ```
 
@@ -65,7 +78,7 @@ For other typed roots, use `z.Self[T, S]` with the destination type `T` and the 
 
 ## Dynamic shapes
 
-Use `z.EXPERIMENTAL_UNION_DYNAMIC([]z.ZogSchema{z.String(), z.Int()})` for branches with different destinations. This is also the migration path for existing unions that take a `[]z.ZogSchema` and schema options.
+Use `z.EXPERIMENTAL_UNION_DYNAMIC([]z.ZogSchema{z.String(), z.Int()})` for branches with different destinations. You can pass schema options after the slice here too.
 
 For a dynamic shape inside a pointer root, use `z.Bind[Node]` to supply the missing model type.
 
