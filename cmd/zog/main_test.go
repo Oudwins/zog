@@ -189,6 +189,7 @@ var _ = z.Ptr(user).Validate(new(int))
 var _ = scores.Parse(nil, new(map[string]int))
 var _ = zhttp.HttpParser(user).Parse(nil, new(int))
 var _ = z.Bind[int](user)
+var _ = z.ToZSS[int](user)
 func identity(v int, _ z.Ctx) (int, error) { return v, nil }
 var _ = z.EXPERIMENTAL_MAP[string,int](z.String(), user)
 var _ = z.Preprocess(identity, user)
@@ -199,7 +200,7 @@ var _ = z.Boxed(user, identity, identity)
 	for _, phrase := range []string{
 		"Nmae", "z.Int()", "z.Slice(item)", "user.Validate", "user.Parse", "EXPERIMENTAL_UNION", "argument to self",
 		"users.Parse", "users.Validate", "z.Slice(user).Default", "users.DefaultFunc", "users.Contains",
-		"z.Ptr(user).Parse", "z.Ptr(user).Validate", "scores.Parse", "HttpParser(user).Parse", "z.Bind[int]",
+		"z.Ptr(user).Parse", "z.Ptr(user).Validate", "scores.Parse", "HttpParser(user).Parse", "z.Bind[int]", "z.ToZSS[int]",
 		"z.EXPERIMENTAL_MAP[string, int]", "z.Preprocess", "z.Boxed",
 		"user.TestFunc", "z.Slice(user).Transform", "z.EXPERIMENTAL_MAP(z.String(), user).Test",
 	} {
