@@ -210,9 +210,33 @@ go run github.com/Oudwins/zog/cmd/zog ssg -from ../models -type User -output use
 
 Use `-from` to keep the model package independent of Zog. Its model and referenced field types must be accessible from the destination package. Named nested types, embedded fields, pointers, slices and maps retain their declared types. An embedded field appears once under its Go name. Generate nested shapes separately if you need them.
 
+**Anonymous structs.** When a field declares its struct inline, the generator creates a type alias and a shape for it automatically. For example, `User.Address` becomes `UserAddress` and `UserAddressShape`.
+
+```go
+type MyID string
+
+//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+type User struct {
+    ID MyID
+    Address struct {
+        ID   int
+        name string
+    }
+}
+
+var user = z.Struct(UserShape{
+    ID:      z.StringLike[MyID](),
+    Address: z.Struct(UserAddressShape{ID: z.Int().GT(0)}),
+})
+```
+
+The alias preserves field order, tags and private fields so it matches the exact type of `User.Address`. Only exported fields appear in the shape. Nested names follow the field path, so `User.Address.Location` gets `UserAddressLocationShape`. Pointers, slices, arrays and map values keep their containers around the alias.
+
+Generate in the model package if an anonymous struct contains private fields. Go treats those fields as distinct across packages. If an alias or shape name is already taken, give the inline struct a distinct named type and generate its shape separately.
+
 If a field uses an anonymous interface with an unexported method such as `interface{ seal() }`, generate the shape in the model package or give the interface an exported name. Go treats unexported methods declared in different packages as distinct.
 
-Declare models in files that build on every platform. The generator rejects files with build tags or platform suffixes such as `user_linux.go` or `user_amd64.go`. Move the struct to a shared file like `user.go` and keep platform-specific methods in separate files. Anonymous struct fields, generic target declarations, target aliases and fields named `For` are unsupported.
+Declare models in files that build on every platform. The generator rejects files with build tags or platform suffixes such as `user_linux.go` or `user_amd64.go`. Move the struct to a shared file like `user.go` and keep platform-specific methods in separate files. Generic target declarations, target aliases and fields named `For` are unsupported.
 
 ```go
 names := user.Pick("Name")
