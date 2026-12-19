@@ -15,29 +15,32 @@ type ZSSGoTypeShape struct {
 	Display z.SchemaFor[string]
 }
 
-func _(model *zsscore.ZSSGoType) {
-	var _ *string = &model.PkgPath
-	var _ *string = &model.Name
-	var _ *string = &model.Display
-}
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	PkgPath string "json:\"pkgPath\" zog:\"pkgPath\""
+	Name    string "json:\"name\" zog:\"name\""
+	Display string "json:\"display\" zog:\"display\""
+} = zsscore.ZSSGoType{}
 
 type ZSSFieldMetaShape struct {
 	z.ZShapeFor[zsscore.ZSSFieldMeta]
 	Tags z.SchemaFor[string]
 }
 
-func _(model *zsscore.ZSSFieldMeta) {
-	var _ *string = &model.Tags
-}
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	Tags string "json:\"tags,omitempty\" zog:\"tags\""
+} = zsscore.ZSSFieldMeta{}
 
 type ZSSTransformerShape struct {
 	z.ZShapeFor[zsscore.ZSSTransformer]
 	ID z.SchemaFor[zconst.ZogTransformID]
 }
 
-func _(model *zsscore.ZSSTransformer) {
-	var _ *zconst.ZogTransformID = &model.ID
-}
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	ID zconst.ZogTransformID "json:\"id\""
+} = zsscore.ZSSTransformer{}
 
 type ZSSTestShape struct {
 	z.ZShapeFor[zsscore.ZSSTest]
@@ -47,12 +50,13 @@ type ZSSTestShape struct {
 	Params    z.SchemaFor[map[string]any]
 }
 
-func _(model *zsscore.ZSSTest) {
-	var _ *zconst.ZogIssueCode = &model.ID
-	var _ *string = &model.Message
-	var _ *[]string = &model.IssuePath
-	var _ *map[string]any = &model.Params
-}
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	ID        zconst.ZogIssueCode "json:\"id\""
+	Message   string              "json:\"message\" zog:\"message\""
+	IssuePath []string            "json:\"issuePath\" zog:\"issuePath\""
+	Params    map[string]any      "json:\"params\" zog:\"params\""
+} = zsscore.ZSSTest{}
 
 type ZSSProcessorShape struct {
 	z.ZShapeFor[zsscore.ZSSProcessor]
@@ -61,11 +65,12 @@ type ZSSProcessorShape struct {
 	Transformer z.SchemaFor[*zsscore.ZSSTransformer]
 }
 
-func _(model *zsscore.ZSSProcessor) {
-	var _ *zconst.ZogProcessor = &model.Kind
-	var _ **zsscore.ZSSTest = &model.Test
-	var _ **zsscore.ZSSTransformer = &model.Transformer
-}
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	Kind        zconst.ZogProcessor     "json:\"kind\" zog:\"kind\""
+	Test        *zsscore.ZSSTest        "json:\"test\" zog:\"test\""
+	Transformer *zsscore.ZSSTransformer "json:\"transformer\" zog:\"transformer\""
+} = zsscore.ZSSProcessor{}
 
 type ZSSExtensionShape struct {
 	z.ZShapeFor[zsscore.ZSSExtension]
@@ -73,10 +78,11 @@ type ZSSExtensionShape struct {
 	Content z.SchemaFor[any]
 }
 
-func _(model *zsscore.ZSSExtension) {
-	var _ *string = &model.URI
-	var _ *any = &model.Content
-}
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	URI     string "json:\"uri\""
+	Content any    "json:\"content,omitempty\""
+} = zsscore.ZSSExtension{}
 
 type ZSSSchemaShape struct {
 	z.ZShapeFor[zsscore.ZSSSchema]
@@ -98,24 +104,25 @@ type ZSSSchemaShape struct {
 	CatchValue   z.SchemaFor[any]
 }
 
-func _(model *zsscore.ZSSSchema) {
-	var _ **string = &model.Ref
-	var _ *zconst.ZogType = &model.Kind
-	var _ **zsscore.ZSSExtension = &model.Extension
-	var _ *[]zsscore.ZSSGoType = &model.GoTypes
-	var _ **string = &model.Format
-	var _ *[]zsscore.ZSSProcessor = &model.Processors
-	var _ *map[string]*zsscore.ZSSSchema = &model.Fields
-	var _ *map[string]zsscore.ZSSFieldMeta = &model.FieldMeta
-	var _ **zsscore.ZSSSchema = &model.Element
-	var _ **zsscore.ZSSSchema = &model.Key
-	var _ **zsscore.ZSSSchema = &model.Value
-	var _ *[]*zsscore.ZSSSchema = &model.Children
-	var _ **zsscore.ZSSTest = &model.Required
-	var _ **zsscore.ZSSTest = &model.Strict
-	var _ *any = &model.DefaultValue
-	var _ *any = &model.CatchValue
-}
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	Ref          *string                         "json:\"$ref,omitempty\""
+	Kind         zconst.ZogType                  "json:\"kind,omitempty\""
+	Extension    *zsscore.ZSSExtension           "json:\"extension,omitempty\""
+	GoTypes      []zsscore.ZSSGoType             "json:\"goTypes,omitempty\" zog:\"goTypes\""
+	Format       *string                         "json:\"format,omitempty\" zog:\"format\""
+	Processors   []zsscore.ZSSProcessor          "json:\"processors,omitempty\" zog:\"processors\""
+	Fields       map[string]*zsscore.ZSSSchema   "json:\"fields,omitempty\" zog:\"fields\""
+	FieldMeta    map[string]zsscore.ZSSFieldMeta "json:\"fieldMeta,omitempty\" zog:\"fieldMeta\""
+	Element      *zsscore.ZSSSchema              "json:\"element,omitempty\" zog:\"element\""
+	Key          *zsscore.ZSSSchema              "json:\"key,omitempty\" zog:\"key\""
+	Value        *zsscore.ZSSSchema              "json:\"value,omitempty\" zog:\"value\""
+	Children     []*zsscore.ZSSSchema            "json:\"children,omitempty\" zog:\"children\""
+	Required     *zsscore.ZSSTest                "json:\"required,omitempty\" zog:\"required\""
+	Strict       *zsscore.ZSSTest                "json:\"strict,omitempty\" zog:\"strict\""
+	DefaultValue any                             "json:\"defaultValue,omitempty\" zog:\"defaultValue\""
+	CatchValue   any                             "json:\"catchValue,omitempty\" zog:\"catchValue\""
+} = zsscore.ZSSSchema{}
 
 type ZSSDocumentShape struct {
 	z.ZShapeFor[zsscore.ZSSDocument]
@@ -124,8 +131,9 @@ type ZSSDocumentShape struct {
 	Defs z.SchemaFor[map[string]*zsscore.ZSSSchema]
 }
 
-func _(model *zsscore.ZSSDocument) {
-	var _ *zsscore.ZSSSchemaVersion = &model.URI
-	var _ **zsscore.ZSSSchema = &model.Root
-	var _ *map[string]*zsscore.ZSSSchema = &model.Defs
-}
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	URI  zsscore.ZSSSchemaVersion      "json:\"$schema\""
+	Root *zsscore.ZSSSchema            "json:\"root\""
+	Defs map[string]*zsscore.ZSSSchema "json:\"$defs,omitempty\""
+} = zsscore.ZSSDocument{}

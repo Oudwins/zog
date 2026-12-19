@@ -209,7 +209,11 @@ var user = z.Struct(UserShape{
 
 Go infers `*z.StructSchema[User]` from `UserShape`. Both `user.Parse(data, &u)` and `user.Validate(&u)` expect a `*User`. A misspelled field, `Name: z.Int()` or a missing `z.Ptr` inside `Past` fails to compile. Omit fields you don't want to process. To make a nested struct optional, use a pointer field and `z.Ptr(address)`.
 
-The generator writes `zog_User_gen.go` beside the directive. It embeds `z.ZShapeFor[User]` in `UserShape` and uses `z.SchemaFor[T]` for each exported field of type `T`. Commit the output and regenerate after model changes. Tags stay on the model. By default a generated field uses its exact Go name as the input key. Set a `zog` tag or a provider-specific tag such as `json` to change it.
+The generator writes `zog_User_gen.go` beside the directive. It embeds `z.ZShapeFor[User]` in `UserShape` and uses `z.SchemaFor[T]` for each exported field of type `T`. Commit the output and regenerate after model changes. The generated file checks the model's exact struct type at compile time. Adding, removing or reordering fields, changing a field type or editing a tag can break the build until you run `go generate`. You can still leave fields out of your validation rules.
+
+When a model has private fields from another package, Go cannot reproduce its exact type locally. The generator checks existing exported fields individually instead. Run `go generate` to pick up new fields in that case.
+
+Tags stay on the model. By default a generated field uses its exact Go name as the input key. Set a `zog` tag or a provider-specific tag such as `json` to change it.
 
 To select models explicitly, run the command in the package where the shapes belong. This also works for models produced by another generator.
 
