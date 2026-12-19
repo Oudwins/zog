@@ -10,16 +10,17 @@ import (
 )
 
 // Adds an unrecognized_keys issue if the input has keys the shape did not ask for
-func (v *StructSchema) checkStrict(ctx *p.SchemaCtx, structType reflect.Type, t *p.KeyTracker) {
+func (v *DynamicStructSchema) checkStrict(ctx *p.SchemaCtx, structType reflect.Type, t *p.KeyTracker) {
 	// Fast path: every input key matched a shape key
 	if t.Present >= t.Len() {
 		return
 	}
 
 	// Slow path: walk the shape again to find the input keys it knows. Known keys set to null also land here
-	known := make(map[string]struct{}, len(v.schema))
-	for key := range v.schema {
-		field, ok := structType.FieldByName(structFieldName(key))
+	known := make(map[string]struct{}, len(v.fields))
+	for i := range v.fields {
+		key := v.fields[i].name
+		field, ok := v.fields[i].resolve(structType)
 		if !ok {
 			continue
 		}
