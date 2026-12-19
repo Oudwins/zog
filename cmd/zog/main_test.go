@@ -136,7 +136,8 @@ func TestInline(t *testing.T) {
 	file := filepath.Join(dir, "models/zog_User_gen.go")
 	before, err := os.ReadFile(file)
 	require.NoError(t, err)
-	require.NotContains(t, string(before), "hidden")
+	shape, _, _ := strings.Cut(string(before), "\n}")
+	require.NotContains(t, shape, "hidden")
 	require.Contains(t, string(before), "type UserAddress = struct")
 	require.Contains(t, string(before), "type UserAddressStops = struct")
 	runGo(false, "generate", "./...")
@@ -146,11 +147,16 @@ func TestInline(t *testing.T) {
 	write("models/conflict.go", "package models\ntype UserAddressStopsShape int")
 	require.Contains(t, runGo(true, "generate", "./models"), "UserAddressStopsShape")
 	require.NoError(t, os.Remove(filepath.Join(dir, "models/conflict.go")))
-	write("right/extra.go", "package model\ntype Extra struct{ Label string }")
+	write("right/extra.go", "package model\ntype Extra struct{ Label string; hidden int }")
 	runGo(false, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./right", "-type", "Item,Extra")
 	expanded, err := os.ReadFile(filepath.Join(dir, "zog_Item_gen.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(expanded), "type ExtraShape struct")
+	runGo(false, "test", ".")
+	write("right/item.go", "package model\ntype Item struct{ ID int; Details struct{ Label string }; Price int }")
+	require.Contains(t, runGo(true, "test", "."), "zog_Item_gen.go")
+	runGo(false, "generate", ".")
+	runGo(false, "test", ".")
 	require.Contains(t, runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./left", "-type", "Item"), "refusing to overwrite")
 	write("bad.go", `package app
 import (
@@ -168,6 +174,9 @@ var _ = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructS
  _ = self(func(s *z.UnionSchema[models.User]) *z.UnionSchema[models.User] { return s })
  return user
 })
+var _ = user.TestFunc(func(*models.MyID, z.Ctx) bool { return true })
+var _ = z.Slice(user).Transform(func(*[]int, z.Ctx) error { return nil })
+var _ = z.EXPERIMENTAL_MAP(z.String(), user).Test(z.Test[*map[string]int]{})
 var users = z.Slice(user)
 var scores = z.EXPERIMENTAL_MAP(z.String(), user)
 var _ = users.Parse(nil, new([]int))
@@ -191,15 +200,21 @@ var _ = z.Boxed(user, identity, identity)
 		"Nmae", "z.Int()", "z.Slice(item)", "user.Validate", "user.Parse", "EXPERIMENTAL_UNION", "argument to self",
 		"users.Parse", "users.Validate", "z.Slice(user).Default", "users.DefaultFunc", "users.Contains",
 		"z.Ptr(user).Parse", "z.Ptr(user).Validate", "scores.Parse", "HttpParser(user).Parse", "z.Bind[int]",
-		"z.EXPERIMENTAL_MAP", "z.Preprocess", "z.Boxed",
+		"z.EXPERIMENTAL_MAP[string, int]", "z.Preprocess", "z.Boxed",
+		"user.TestFunc", "z.Slice(user).Transform", "z.EXPERIMENTAL_MAP(z.String(), user).Test",
 	} {
 		require.Contains(t, errors, phrase)
 	}
 	require.NoError(t, os.Remove(filepath.Join(dir, "bad.go")))
 	source, err := os.ReadFile(filepath.Join(dir, "models/user.go"))
 	require.NoError(t, err)
-	write("models/user.go", strings.Replace(string(source), "Name, Email", "DisplayName, Email", 1))
-	require.Contains(t, runGo(true, "test", "./models"), "model.Name")
+	added := strings.Replace(string(source), "Name, Email", "Name, Email, Phone", 1)
+	write("models/user.go", added)
+	require.Contains(t, runGo(true, "test", "./models"), "zog_User_gen.go")
+	runGo(false, "generate", "./models")
+	runGo(false, "test", "./models")
+	write("models/user.go", strings.Replace(added, "Name, Email", "DisplayName, Email", 1))
+	require.Contains(t, runGo(true, "test", "./models"), "zog_User_gen.go")
 	runGo(false, "generate", "./models")
 	require.Contains(t, runGo(true, "test", "."), "unknown field Name")
 	write("zog_Item_gen.go", "package app\n// handwritten\n")

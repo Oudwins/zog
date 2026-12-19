@@ -71,8 +71,7 @@ z.Struct(UserShape{
 		*valPtr = strings.ReplaceAll(*valPtr, " ", "") // remove all spaces
 		return nil
 	}),
-}).Transform(func(dataPtr any, ctx z.Ctx) error {
-	user := dataPtr.(*User)
+}).Transform(func(user *User, ctx z.Ctx) error {
 	user.AreaCode = user.Phone[:3]
 	user.Phone = user.Phone[3:]
 	return nil

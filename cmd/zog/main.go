@@ -307,9 +307,14 @@ func generate(src, dst *packages.Package, names []string, header, output string)
 		}
 		fmt.Fprintf(&body, "type %sShape struct {\n%sFor[%s]\n", m.name, prefix, modelName)
 		var guard bytes.Buffer
+		exact := true
 		for i := 0; i < m.fields.NumFields(); i++ {
 			field := m.fields.Field(i)
 			if !field.Exported() {
+				// A private field belongs to its declaring package, even in a derived type.
+				if field.Pkg() != nil && field.Pkg().Path() != dst.PkgPath {
+					exact = false
+				}
 				continue
 			}
 			typ := types.TypeString(field.Type(), qualify)
@@ -319,7 +324,16 @@ func generate(src, dst *packages.Package, names []string, header, output string)
 			fmt.Fprintf(&body, "%s %sSchemaFor[%s]\n", field.Name(), prefix, typ)
 			fmt.Fprintf(&guard, "var _ *%s = &%s.%s\n", typ, guardName, field.Name())
 		}
-		fmt.Fprintf(&body, "}\n\nfunc _(%s *%s) {\n%s}\n\n", guardName, modelName, guard.String())
+		fmt.Fprint(&body, "}\n\n")
+		if m.model == nil {
+			continue // The parent checks the anonymous field against its generated alias.
+		}
+		if exact {
+			fmt.Fprintln(&body, "// Adding a field to the model must cause a compile error until the shape is regenerated.")
+			fmt.Fprintf(&body, "var _ %s = %s{}\n\n", types.TypeString(m.fields, qualify), modelName)
+		} else {
+			fmt.Fprintf(&body, "func _(%s *%s) {\n%s}\n\n", guardName, modelName, guard.String())
+		}
 	}
 	var out bytes.Buffer
 	fmt.Fprintf(&out, "%s\npackage %s\n\n", header, dst.Name)
