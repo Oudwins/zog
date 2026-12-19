@@ -225,3 +225,14 @@ func TestStructTypedCallbackZSS(t *testing.T) {
 	require.Equal(t, "invalid ID", test.Message)
 	require.Equal(t, []string{"id"}, test.IssuePath)
 }
+
+func TestTypedCallbackNamedMap(t *testing.T) {
+	type scores map[string]int
+	var dest struct{ Scores scores }
+	s := z.Struct(z.Shape{"Scores": z.EXPERIMENTAL_MAP(z.String(), z.Int()).Transform(func(v *map[string]int, _ z.Ctx) error {
+		*v = map[string]int{"total": (*v)["points"] + 1}
+		return nil
+	})})
+	require.Empty(t, s.Parse(map[string]any{"Scores": map[string]int{"points": 2}}, &dest))
+	require.Equal(t, scores{"total": 3}, dest.Scores)
+}

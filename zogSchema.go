@@ -1,6 +1,8 @@
 package zog
 
 import (
+	"reflect"
+
 	p "github.com/Oudwins/zog/pkgs/internals"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
@@ -76,9 +78,16 @@ func (a *transformAdapter[T]) ZProcess(value any, ctx Ctx) {
 }
 
 func callbackDestination[T any](value any, ctx Ctx) *T {
-	// A typed child can also run inside a dynamic shape with a mismatched field.
 	dest, ok := value.(*T)
-	if !ok || dest == nil {
+	if !ok {
+		// A dynamic shape can target a named slice or map. Convert the pointer
+		// so a transform that replaces the container updates the original field.
+		v := reflect.ValueOf(value)
+		if target := reflect.TypeFor[*T](); v.Kind() == reflect.Pointer && v.CanConvert(target) {
+			dest = v.Convert(target).Interface().(*T)
+		}
+	}
+	if dest == nil {
 		c := ctx.(*p.SchemaCtx)
 		c.ExecCtx.AddIssue(c.IssueFromInvalidType("pointer matching callback destination", value, "running a typed callback"))
 		c.Exit = true

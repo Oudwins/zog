@@ -91,8 +91,18 @@ func TestValidateTypedCallbackInDynamicShape(t *testing.T) {
 		t.Fatal("callback received a mismatched destination")
 		return true
 	})})
-	type names []string
-	dest := struct{ Names names }{names{"Ada"}}
+	dest := struct{ Names []int }{[]int{1}}
 	issues := s.Validate(&dest)
 	require.Contains(t, z.Issues.Flatten(issues), "Names")
+}
+
+func TestValidateTypedCallbackNamedSlice(t *testing.T) {
+	type names []string
+	dest := struct{ Names names }{names{"Ada"}}
+	s := z.Struct(z.Shape{"Names": z.Slice(z.String()).Transform(func(v *[]string, _ z.Ctx) error {
+		*v = append(*v, "Grace")
+		return nil
+	}).TestFunc(func(v *[]string, _ z.Ctx) bool { return len(*v) == 2 })})
+	require.Empty(t, s.Validate(&dest))
+	require.Equal(t, names{"Ada", "Grace"}, dest.Names)
 }
