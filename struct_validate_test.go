@@ -170,7 +170,7 @@ func TestValidateStructPostTransforms(t *testing.T) {
 		Value string
 	}
 
-	postTransform := func(val any, ctx Ctx) error {
+	var postTransform Transform[any] = func(val any, ctx Ctx) error {
 		if s, ok := val.(*TestStruct); ok {
 			s.Value = "post_" + s.Value
 		}

@@ -329,7 +329,7 @@ func TestAnyTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      interface{}
-		transform p.Transform[*any]
+		transform Transform[*any]
 		expectErr bool
 		expected  any
 	}{
@@ -1933,4 +1933,14 @@ func TestAnyEdgeCasesDefaultCatchPropagation(t *testing.T) {
 		assert.Empty(t, errs)
 		assert.Equal(t, "default", result.AnyField)
 	})
+}
+
+func TestAnyReusableTest(t *testing.T) {
+	var reject BoolTFunc[*any] = func(*any, Ctx) bool { return false }
+	s := EXPERIMENTAL_ANY().Test(TestFunc("reject", reject))
+	value := any("value")
+	issues := s.Parse(value, &value)
+	if assert.Len(t, issues, 1) {
+		assert.Equal(t, "reject", issues[0].Code)
+	}
 }

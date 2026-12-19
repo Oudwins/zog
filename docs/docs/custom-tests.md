@@ -78,7 +78,20 @@ sessionSchema := z.String().Test(z.Test{
 
 ## Making Reusable Tests
 
-Give a reusable test the same pointer type as the schema's destination.
+Use the public types `z.BoolTFunc[*T]`, `z.Test[*T]` and `z.Transform[*T]` for reusable callbacks on a schema with destination `T`. A dynamic struct uses `any` for the destination pointer.
+
+```go
+var enabled z.BoolTFunc[*bool] = func(v *bool, _ z.Ctx) bool { return *v }
+var flag = z.Bool().Test(z.TestFunc("enabled", enabled))
+
+var trim z.Transform[*string] = func(v *string, _ z.Ctx) error {
+    *v = strings.TrimSpace(*v)
+    return nil
+}
+var name = z.String().Transform(trim)
+```
+
+You can also return a reusable test from a function.
 
 ```go
 func HasName(opts ...z.TestOption) z.Test[*User] {

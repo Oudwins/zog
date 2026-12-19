@@ -227,8 +227,8 @@ func (v *StructMapSchema) validate(ctx *p.SchemaCtx) {
 }
 
 // Adds posttransform function to schema
-func (v *StructMapSchema) Transform(transform p.Transform[any]) *StructMapSchema {
-	v.processors = append(v.processors, &p.TransformProcessor[any]{Transform: transform})
+func (v *StructMapSchema) Transform(transform Transform[any]) *StructMapSchema {
+	v.processors = append(v.processors, &p.TransformProcessor[any]{Transform: p.Transform[any](transform)})
 	return v
 }
 
