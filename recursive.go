@@ -3,6 +3,7 @@ package zog
 import (
 	"sync"
 
+	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
@@ -51,21 +52,50 @@ type RecursiveSchema[S ZogSchema] func(updaters ...RecursiveSchemaUpdater[S]) *l
 
 // Self returns a reference to the recursive schema. Updaters receive the
 // concrete schema S, while the reference carries its destination T.
-type Self[T any, S SchemaFor[T]] func(...RecursiveSchemaUpdater[S]) SchemaFor[T]
+type Self[T any, S SchemaFor[T]] func(...RecursiveSchemaUpdater[S]) *LazySchema[T]
 
 // StructSelf and UnionSelf let callers name just the model in a builder.
 type StructSelf[T any] Self[T, *StructSchema[T]]
 type UnionSelf[T any] Self[T, *UnionSchema[T]]
 
-type recursiveRef[T any] struct{ *lazySchema }
+// LazySchema is a typed reference returned by self. Use it after the
+// recursive builder returns. The first use resolves the schema once.
+type LazySchema[T any] struct{ *lazySchema }
 
-func (*recursiveRef[T]) schemaType(*T) {}
+func (*LazySchema[T]) schemaType(*T) {}
+
+// Parse parses data into dest using the referenced schema.
+func (l *LazySchema[T]) Parse(data any, dest *T, opts ...ExecOption) ZogIssueList {
+	return l.execute(data, dest, opts, ZogSchema.process)
+}
+
+// Validate checks dest using the referenced schema.
+func (l *LazySchema[T]) Validate(dest *T, opts ...ExecOption) ZogIssueList {
+	return l.execute(dest, dest, opts, ZogSchema.validate)
+}
+
+func (l *lazySchema) execute(data, dest any, opts []ExecOption, run func(ZogSchema, *p.SchemaCtx)) ZogIssueList {
+	s := l.get()
+	errs := p.NewErrsList()
+	defer errs.Free()
+	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
+	defer ctx.Free()
+	for _, opt := range opts {
+		opt(ctx)
+	}
+	path := p.NewPathBuilder()
+	defer path.Free()
+	sctx := ctx.NewSchemaCtx(data, dest, path, s.getType())
+	defer sctx.Free()
+	run(s, sctx)
+	return errs.List
+}
 
 func (RecursiveSchema[S]) bind(r RecursiveSchema[S]) RecursiveSchema[S] { return r }
 
-func typedSelf[T any, S SchemaFor[T]](r RecursiveSchema[S]) func(...RecursiveSchemaUpdater[S]) SchemaFor[T] {
-	return func(updaters ...RecursiveSchemaUpdater[S]) SchemaFor[T] {
-		return &recursiveRef[T]{r(updaters...)}
+func typedSelf[T any, S SchemaFor[T]](r RecursiveSchema[S]) func(...RecursiveSchemaUpdater[S]) *LazySchema[T] {
+	return func(updaters ...RecursiveSchemaUpdater[S]) *LazySchema[T] {
+		return &LazySchema[T]{r(updaters...)}
 	}
 }
 

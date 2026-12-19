@@ -6,6 +6,7 @@ import (
 	"github.com/Oudwins/zog/pkgs/internals/tutils"
 	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type Node struct {
@@ -48,6 +49,33 @@ func TestRecursive(t *testing.T) {
 // ============================================================================
 // 2. lazySchema Internal Tests
 // ============================================================================
+
+type nodeShape struct {
+	For[Node]
+	Value SchemaFor[int]
+	Self  SchemaFor[*Node]
+}
+
+func TestLazySchemaParse(t *testing.T) {
+	var child *LazySchema[Node]
+	calls := 0
+	EXPERIMENTAL_RECURSIVE(func(self StructSelf[Node]) *StructSchema[Node] {
+		child = self(func(s *StructSchema[Node]) *StructSchema[Node] {
+			calls++
+			return s.Extend(nodeShape{Value: Int().Required()})
+		})
+		return Struct(nodeShape{Self: Ptr(child)})
+	})
+	require.Zero(t, calls)
+	var dest Node
+	require.Empty(t, child.Parse(map[string]any{"Value": "7"}, &dest))
+	require.Equal(t, 7, dest.Value)
+	format := WithIssueFormatter(func(i *ZogIssue, _ Ctx) { i.SetMessage("missing") })
+	issues := child.Parse(map[string]any{}, &Node{}, format)
+	require.Len(t, issues, 1)
+	require.Equal(t, "missing", issues[0].Message)
+	require.Equal(t, 1, calls)
+}
 
 func TestLazySchemaGetType(t *testing.T) {
 	ptr := Ptr(Struct(Shape{

@@ -44,6 +44,8 @@ child := self(func(s *z.StructSchema[Node]) *z.StructSchema[Node] {
 })
 ```
 
+With a typed `self`, both `self()` and `self(updater)` return a `*z.LazySchema[Node]`. You can save the reference and call `child.Parse(input, &node)` or `child.Validate(&node)` directly **after the builder returns**. The first use runs the updater once. Later calls reuse the same schema.
+
 ## Typed unions
 
 `z.EXPERIMENTAL_UNION(z.Int().LT(0), z.Int().GT(10))` infers `*z.UnionSchema[int]`. Each branch must produce the same Go type. Use `z.UnionSelf[Node]` when a child can match any branch of the union.
