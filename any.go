@@ -64,9 +64,9 @@ func (v *AnySchema) process(ctx *p.SchemaCtx) {
 	ctx.CanCatch = v.catchFunc != nil
 
 	destPtr, ok := ctx.ValPtr.(*any)
-	if !ok {
-		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
-		// since we cannot set the value as its not of type *any
+	if !ok || destPtr == nil {
+		// Assignment requires a non-nil *any.
+		// Use ExecCtx to format the issue and bypass Catch.
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("*any", ctx.ValPtr, "parsing an any schema"))
 		return
 	}
@@ -131,9 +131,9 @@ func (v *AnySchema) validate(ctx *p.SchemaCtx) {
 	ctx.CanCatch = v.catchFunc != nil
 
 	valPtr, ok := ctx.ValPtr.(*any)
-	if !ok {
-		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
-		// since we cannot set the value as its not of type *any
+	if !ok || valPtr == nil {
+		// Assignment requires a non-nil *any.
+		// Use ExecCtx to format the issue and bypass Catch.
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("*any", ctx.ValPtr, "validating an any schema"))
 		return
 	}

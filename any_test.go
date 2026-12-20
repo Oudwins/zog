@@ -72,6 +72,38 @@ func TestAnyParse(t *testing.T) {
 	}
 }
 
+func TestAnyParseNilDestination(t *testing.T) {
+	tests := []struct {
+		name   string
+		schema *AnySchema
+		data   any
+	}{
+		{"Non-nil input", EXPERIMENTAL_ANY(), "hello"},
+		{"Optional", EXPERIMENTAL_ANY(), nil},
+		{"Default", EXPERIMENTAL_ANY().Default("default"), nil},
+		{"Required", EXPERIMENTAL_ANY().Required(), nil},
+		{"Catch", EXPERIMENTAL_ANY().Catch("fallback"), nil},
+		{"Required with catch", EXPERIMENTAL_ANY().Required().Catch("fallback"), nil},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			errs := test.schema.Parse(test.data, nil)
+			if assert.Len(t, errs, 1) {
+				assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+				tutils.VerifyDefaultIssueMessages(t, errs)
+			}
+		})
+	}
+
+	t.Run("Pointer to nil interface", func(t *testing.T) {
+		var dst any
+		errs := EXPERIMENTAL_ANY().Required().Catch("fallback").Parse(nil, &dst)
+		assert.Empty(t, errs)
+		assert.Equal(t, "fallback", dst)
+	})
+}
+
 func TestAnySchemaOption(t *testing.T) {
 	s := EXPERIMENTAL_ANY(WithCoercer(func(original any) (value any, err error) {
 		return "coerced", nil

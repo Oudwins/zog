@@ -6,6 +6,7 @@ import (
 
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/tutils"
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -38,6 +39,39 @@ func TestAnyValidate(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAnyValidateNilDestination(t *testing.T) {
+	tests := []struct {
+		name   string
+		schema *AnySchema
+	}{
+		{"Optional", EXPERIMENTAL_ANY()},
+		{"Default", EXPERIMENTAL_ANY().Default("default")},
+		{"Required", EXPERIMENTAL_ANY().Required()},
+		{"Catch", EXPERIMENTAL_ANY().Catch("fallback")},
+		{"Required with catch", EXPERIMENTAL_ANY().Required().Catch("fallback")},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			errs := test.schema.Validate(nil)
+			if assert.Len(t, errs, 1) {
+				assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+				tutils.VerifyDefaultIssueMessages(t, errs)
+			}
+		})
+	}
+
+	t.Run("Pointer to nil interface", func(t *testing.T) {
+		var dst any
+		assert.Empty(t, EXPERIMENTAL_ANY().Validate(&dst))
+		assert.Nil(t, dst)
+
+		errs := EXPERIMENTAL_ANY().Required().Catch("fallback").Validate(&dst)
+		assert.Empty(t, errs)
+		assert.Equal(t, "fallback", dst)
+	})
 }
 
 func TestAnyValidateExecOption(t *testing.T) {
