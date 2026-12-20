@@ -21,3 +21,14 @@ func TestValidateLazySchema(t *testing.T) {
 	node.Self.Value = 2
 	require.Empty(t, child.Validate(&node))
 }
+
+func TestValidateRecursiveUnionUpdater(t *testing.T) {
+	s := recursiveUnionWithUpdater()
+	leaf := &Node{Value: -1}
+	node := Node{Value: 1, Self: &Node{Value: 2, Self: leaf}}
+	require.Empty(t, s.Validate(&node))
+	require.Contains(t, Issues.Flatten(s.Validate(leaf)), "Value")
+
+	node.Self.Self.Value = -2
+	require.Contains(t, Issues.Flatten(s.Validate(&node)), "Self.Self.Value")
+}

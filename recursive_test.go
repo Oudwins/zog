@@ -96,33 +96,16 @@ func TestLazySchemaGetType(t *testing.T) {
 }
 
 func TestLazySchemaSetCoercer(t *testing.T) {
-	type TestStruct struct {
-		Value string
-		Self  *TestStruct
-	}
-
-	schema := EXPERIMENTAL_RECURSIVE(func(self RecursiveSchema[*PointerSchema[TestStruct]]) *PointerSchema[TestStruct] {
-		return Ptr(Bind[TestStruct](Struct(Shape{
-			"value": String().Required(),
-			"self":  self(),
-		})))
+	var ref *LazySchema[int]
+	root := EXPERIMENTAL_RECURSIVE(func(self Self[int, *NumberSchema[int]]) *NumberSchema[int] {
+		ref = self(func(s *NumberSchema[int]) *NumberSchema[int] { return s })
+		return Int()
 	})
+	WithCoercer(func(any) (any, error) { return 7, nil })(ref)
 
-	// Set a custom coercer that converts int to string
-	customCoercer := func(v any) (any, error) {
-		if i, ok := v.(int); ok {
-			return string(rune(i + 48)), nil
-		}
-		return v, nil
-	}
-
-	schema.setCoercer(customCoercer)
-
-	var result *TestStruct
-	// Test that coercer is applied (though in practice, coercers work at field level)
-	errs := schema.Parse(map[string]any{"value": 10, "self": nil}, &result)
-	assert.Empty(t, errs)
-	assert.NotNil(t, result)
+	var result int
+	require.Empty(t, root.Parse("seven", &result))
+	require.Equal(t, 7, result)
 }
 
 func TestLazySchemaLazyInitialization(t *testing.T) {
@@ -482,6 +465,43 @@ func TestRecursiveValidateTree(t *testing.T) {
 // ============================================================================
 // 7. RecursiveSchemaUpdater Tests
 // ============================================================================
+
+func recursiveUnionWithUpdater() *UnionSchema[Node] {
+	return EXPERIMENTAL_RECURSIVE(func(self UnionSelf[Node]) *UnionSchema[Node] {
+		child := self(func(s *UnionSchema[Node]) *UnionSchema[Node] {
+			sentinel := Struct(nodeShape{Value: Int().EQ(-1).Required()})
+			return EXPERIMENTAL_UNION(Group(s, sentinel))
+		})
+		node := Struct(nodeShape{Value: Int().GT(0).Required(), Self: Ptr(child)})
+		return EXPERIMENTAL_UNION(Group(node))
+	})
+}
+
+func TestRecursiveUnionUpdater(t *testing.T) {
+	s := recursiveUnionWithUpdater()
+	leaf := map[string]any{"Value": "-1"}
+	input := map[string]any{"Value": "1", "Self": map[string]any{"Value": "2", "Self": leaf}}
+	var dest Node
+	require.Empty(t, s.Parse(input, &dest))
+	require.Equal(t, Node{Value: 1, Self: &Node{Value: 2, Self: &Node{Value: -1}}}, dest)
+	require.Contains(t, Issues.Flatten(s.Parse(leaf, &Node{})), "Value")
+
+	leaf["Value"] = "-2"
+	require.Contains(t, Issues.Flatten(s.Parse(input, &Node{})), "Self.Self.Value")
+}
+
+func TestRecursiveUnionUpdaterZSS(t *testing.T) {
+	doc := ToZSS(recursiveUnionWithUpdater())
+	require.Len(t, doc.Defs, 1)
+	ref := doc.Root.Children[0].Fields["Self"].Element.Ref
+	require.NotNil(t, ref)
+	require.Equal(t, "#/$defs/schema1", *ref)
+	child := doc.Defs["schema1"]
+	require.NotNil(t, child)
+	require.Len(t, child.Children, 2)
+	original := child.Children[0]
+	require.Equal(t, ref, original.Children[0].Fields["Self"].Element.Ref)
+}
 
 func TestRecursiveSchemaUpdater(t *testing.T) {
 	type DeepNode struct {
