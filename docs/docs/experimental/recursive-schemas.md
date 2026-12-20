@@ -50,14 +50,14 @@ With a typed `self`, both `self()` and `self(updater)` return a `*z.LazySchema[N
 
 Both union constructors require at least one branch. Passing zero branches, including an empty slice, panics when the schema is built.
 
-Pass a slice of branches with the same destination type, followed by any schema options. Go infers `*z.UnionSchema[int]` from `[]z.SchemaFor[int]`.
+Use `z.Group` to collect branches that share a destination type. Go infers `[]z.SchemaFor[int]` from the two integer schemas below. You can also pass a slice of that type directly to `z.EXPERIMENTAL_UNION`.
 
 ```go
 func outsideRange(opts ...z.SchemaOption) *z.UnionSchema[int] {
-    return z.EXPERIMENTAL_UNION([]z.SchemaFor[int]{
+    return z.EXPERIMENTAL_UNION(z.Group(
         z.Int().LT(0),
         z.Int().GT(10),
-    }, opts...)
+    ), opts...)
 }
 ```
 
@@ -67,10 +67,10 @@ Use `z.UnionSelf[Node]` when a child can match any branch of the union.
 
 ```go
 var nodeOrLink = z.EXPERIMENTAL_RECURSIVE(func(self z.UnionSelf[Node]) *z.UnionSchema[Node] {
-    return z.EXPERIMENTAL_UNION([]z.SchemaFor[Node]{
+    return z.EXPERIMENTAL_UNION(z.Group(
         z.Struct(NodeShape{Value: z.Int().Required()}).Strict(),
         z.Struct(NodeShape{Next: z.Ptr(self()).NotNil()}).Strict(),
-    })
+    ))
 })
 ```
 

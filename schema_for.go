@@ -9,6 +9,11 @@ type SchemaFor[T any] interface {
 	schemaType(*T)
 }
 
+// Group returns schemas with the same destination type in the order supplied.
+func Group[T any](schemas ...SchemaFor[T]) []SchemaFor[T] {
+	return schemas
+}
+
 // Dynamic schemas can still be wrapped, but cannot satisfy a typed field.
 type dynamic struct{}
 

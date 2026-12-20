@@ -185,10 +185,10 @@ func TestStructTypedRecursiveUpdater(t *testing.T) {
 
 func treeUnion() *z.UnionSchema[treeNode] {
 	return z.EXPERIMENTAL_RECURSIVE(func(self z.UnionSelf[treeNode]) *z.UnionSchema[treeNode] {
-		return z.EXPERIMENTAL_UNION([]z.SchemaFor[treeNode]{
+		return z.EXPERIMENTAL_UNION(z.Group(
 			z.Struct(treeNodeShape{Name: z.String().Required()}).Strict(),
 			z.Struct(treeNodeShape{Next: z.Ptr(self()).NotNil()}).Strict(),
-		})
+		))
 	})
 }
 

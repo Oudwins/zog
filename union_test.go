@@ -15,7 +15,7 @@ func TestUnionRejectsEmptyBranches(t *testing.T) {
 func TestUnionSchemaOptions(t *testing.T) {
 	var calls []ZogSchema
 	record := func(s ZogSchema) { calls = append(calls, s) }
-	s := EXPERIMENTAL_UNION([]SchemaFor[int]{Int().LT(0), Int().GT(10)}, record, record)
+	s := EXPERIMENTAL_UNION(Group(Int().LT(0), Int().GT(10)), record, record)
 	require.Len(t, calls, 2)
 	require.Same(t, s, calls[0])
 	require.Same(t, s, calls[1])

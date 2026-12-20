@@ -26,6 +26,16 @@ schema.Validate(dataPtr)    // validates the data structure directly. This is a 
 
 For [custom tests and transforms](/custom-tests), use `*User` with a typed `User` schema, `*[]User` with a slice of users and `*map[string]User` with a map of users. Dynamic structs use `any`.
 
+## Grouping schemas
+
+`z.Group` returns an ordered slice of schemas with the same destination type. Go infers `[]z.SchemaFor[int]` here and rejects a schema for a different type.
+
+```go
+branches := z.Group(z.Int().LT(0), z.Int().GT(10))
+branches = append(branches, z.Int().EQ(5))
+schema := z.EXPERIMENTAL_UNION(branches)
+```
+
 ## Options
 
 Utility functions used to configure schemas, executions, tests, etc...
