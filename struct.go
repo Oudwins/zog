@@ -46,7 +46,8 @@ func Struct(schema Shape) *StructSchema {
 	}
 }
 
-// Parses val into destPtr and validates each field based on the schema. Only supports val = map[string]any & dest = &struct
+// Parse reads data into the struct pointed to by destPtr and validates each field.
+// It accepts named map types such as type Payload map[string]any.
 func (v *StructSchema) Parse(data any, destPtr any, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()

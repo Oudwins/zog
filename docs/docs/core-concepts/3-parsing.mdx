@@ -23,6 +23,8 @@ var dest User
 z.Struct(z.Shape{"name": z.String().Min(3)}).Parse(map[string]any{"name": "test"}, &dest)
 ```
 
+Struct schemas also accept named types such as `type Payload map[string]any` with an underlying type of `map[string]T`, where `T` is `any`, `string`, `int`, `float64`, or `bool`.
+
 Under the hood Zog follows the [Parsing Execution Structure](#parsing-execution-structure) and does a bunch of things under the hood to make sure your data is parsed correctly. Such as checking for zero values, coercing types, etc...
 
 ## Parsing Struct Tags

@@ -56,6 +56,32 @@ func TestStructExample(t *testing.T) {
 	assert.Equal(t, o.Str, "hello")
 }
 
+func TestStructParseNamedMap(t *testing.T) {
+	type Payload map[string]any
+	schema := Struct(Shape{"name": String().Required()})
+	var dest struct{ Name string }
+	issues := schema.Parse(Payload{"name": "Zog"}, &dest)
+	assert.Nil(t, issues)
+	assert.Equal(t, "Zog", dest.Name)
+}
+
+func TestStructParseUnsupportedMaps(t *testing.T) {
+	type key string
+	type value string
+	schema := Struct(Shape{"name": String().Required()})
+	for _, input := range []any{
+		map[key]any{"name": "Zog"},
+		map[string]value{"name": "Zog"},
+		map[string]error{"name": nil},
+	} {
+		var dest struct{ Name string }
+		issues := schema.Parse(input, &dest)
+		if assert.Len(t, issues, 1) {
+			assert.Equal(t, zconst.IssueCodeCoerce, issues[0].Code)
+		}
+	}
+}
+
 func TestStructTags(t *testing.T) {
 	var o objTagged
 

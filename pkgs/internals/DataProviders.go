@@ -193,6 +193,19 @@ func (t *KeyTracker) GetByField(field reflect.StructField, fallback string) (any
 	return val, key
 }
 
+func mapDataProvider[T any](x reflect.Value, val any) (DataProvider, error) {
+	if m, ok := val.(map[string]T); ok {
+		return NewSafeMapDataProvider(m), nil
+	}
+
+	// A named map can share the underlying map type even though the assertion fails.
+	target := reflect.TypeFor[map[string]T]()
+	if !x.CanConvert(target) {
+		return &EmptyDataProvider{Underlying: val}, fmt.Errorf("could not convert %T to a data provider", val)
+	}
+	return NewSafeMapDataProvider(x.Convert(target).Interface().(map[string]T)), nil
+}
+
 func TryNewAnyDataProvider(val any) (DataProvider, error) {
 	dp, ok := val.(DataProvider)
 	if ok {
@@ -214,15 +227,15 @@ func TryNewAnyDataProvider(val any) (DataProvider, error) {
 
 		switch valTyp.Kind() { // TODO: add more types
 		case reflect.String:
-			return NewSafeMapDataProvider(x.Interface().(map[string]string)), nil
+			return mapDataProvider[string](x, val)
 		case reflect.Int:
-			return NewSafeMapDataProvider(x.Interface().(map[string]int)), nil
+			return mapDataProvider[int](x, val)
 		case reflect.Float64:
-			return NewSafeMapDataProvider(x.Interface().(map[string]float64)), nil
+			return mapDataProvider[float64](x, val)
 		case reflect.Bool:
-			return NewSafeMapDataProvider(x.Interface().(map[string]bool)), nil
+			return mapDataProvider[bool](x, val)
 		case reflect.Interface:
-			return NewSafeMapDataProvider(x.Interface().(map[string]any)), nil
+			return mapDataProvider[any](x, val)
 		default:
 			return &EmptyDataProvider{Underlying: val}, fmt.Errorf("could not convert map[string]%s to a data provider", valTyp.String())
 		}
