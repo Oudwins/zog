@@ -115,7 +115,7 @@ func (v *PointerSchema[T]) Validate(data **T, options ...ExecOption) ZogIssueLis
 
 func (v *PointerSchema[T]) validate(ctx *p.SchemaCtx) {
 	rv := reflect.ValueOf(ctx.ValPtr)
-	if rv.Kind() != reflect.Pointer || rv.Elem().Kind() != reflect.Pointer {
+	if rv.Kind() != reflect.Pointer || rv.IsNil() {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not a pointer
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer", ctx.ValPtr, "validating a pointer schema"))

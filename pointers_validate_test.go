@@ -52,6 +52,16 @@ func TestValidatePtrInStruct(t *testing.T) {
 	assert.Equal(t, 10, *out.Value)
 }
 
+func TestValidatePtrInAnyField(t *testing.T) {
+	s := Struct(Shape{"Value": Ptr(Int().GT(0))})
+	n := 1
+	dest := struct{ Value any }{Value: &n}
+	assert.Empty(t, s.Validate(&dest))
+
+	n = -1
+	assert.Contains(t, Issues.Flatten(s.Validate(&dest)), "Value")
+}
+
 func TestValidatePtrPtrInStruct(t *testing.T) {
 	type TestStruct struct {
 		Value **int
