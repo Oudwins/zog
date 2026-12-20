@@ -301,19 +301,16 @@ func shallowCopyMapFromFunc[K comparable, V any](defaultFunc func() map[K]V) any
 
 func (s *DynamicStructSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	rvP := reflect.ValueOf(s.processors)
+	fields := s.copyFields()
 	j := zss.ZSSSchema{
 		Kind:       zconst.TypeStruct,
 		Required:   toZSSRequired(s.required, zconst.TypeStruct),
 		Strict:     toZSSStrict(s.strict),
 		Processors: processorsToZSS(rvP, zconst.TypeStruct),
-		Fields:     make(map[string]*zss.ZSSSchema, len(s.fields)),
+		Fields:     make(map[string]*zss.ZSSSchema, len(fields)),
 	}
 	// Keep recursive $defs numbering stable without reordering the schema during export.
-	fields := make([]*structField, len(s.fields))
-	for i := range s.fields {
-		fields[i] = &s.fields[i]
-	}
-	slices.SortFunc(fields, func(a, b *structField) int { return cmp.Compare(a.name, b.name) })
+	slices.SortFunc(fields, func(a, b structField) int { return cmp.Compare(a.name, b.name) })
 	for _, f := range fields {
 		// Only the caller's export type supplies field types and tags.
 		meta, _ := fieldTypeForShapeKey(ctx.currentType, f.name)

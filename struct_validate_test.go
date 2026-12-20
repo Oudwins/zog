@@ -26,6 +26,18 @@ var validateObjSchema = Struct(Shape{
 	"tim": Time().Required(),
 })
 
+func TestValidateStructShapeChanges(t *testing.T) {
+	shape := Shape{"Str": String()}
+	s := Struct(shape)
+	shape["Str"] = String().Required()
+	picked := s.Pick("Str")
+	assert.NotEmpty(t, s.Validate(&validateObj{}))
+
+	delete(shape, "Str")
+	assert.Empty(t, s.Validate(&validateObj{}))
+	assert.NotEmpty(t, picked.Validate(&validateObj{}))
+}
+
 func TestValidateStructExample(t *testing.T) {
 	o := validateObj{
 		Str: "hello",

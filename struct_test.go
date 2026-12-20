@@ -39,6 +39,21 @@ type objTagged struct {
 	Tim time.Time `zog:"tim-1"`
 }
 
+func TestStructShapeChanges(t *testing.T) {
+	shape := Shape{"Str": String()}
+	s := Struct(shape).Strict()
+	delete(shape, "Str")
+	shape["In"] = Int().Required()
+
+	var dest obj
+	assert.Empty(t, s.Parse(map[string]any{"In": "42"}, &dest))
+	assert.Equal(t, 42, dest.In)
+	assert.NotEmpty(t, s.Parse(map[string]any{"In": 42, "Str": "extra"}, &obj{}))
+	fields := ToZSS(s).Root.Fields
+	assert.Len(t, fields, 1)
+	assert.Contains(t, fields, "In")
+}
+
 func TestStructExample(t *testing.T) {
 	var o obj
 

@@ -13,6 +13,7 @@ var _ ComplexZogSchema = &DynamicStructSchema{}
 
 // DynamicStructSchema resolves fields from a Shape against the destination at runtime.
 type DynamicStructSchema struct {
+	shape      Shape
 	fields     []structField
 	model      reflect.Type
 	processors []p.ZProcessor[any]
@@ -44,12 +45,26 @@ type Schema = Shape
 type structField struct {
 	name   string
 	schema ZogSchema
-	meta   reflect.StructField
+	meta   *reflect.StructField
+}
+
+// Dynamic schemas read the caller's map. Typed and derived schemas own their fields.
+func (v *DynamicStructSchema) allFields(yield func(structField) bool) {
+	for name, schema := range v.shape {
+		if !yield(structField{name: name, schema: schema}) {
+			return
+		}
+	}
+	for _, field := range v.fields {
+		if !yield(field) {
+			return
+		}
+	}
 }
 
 func (f *structField) resolve(model reflect.Type) (reflect.StructField, bool) {
-	if f.meta.Index != nil {
-		return f.meta, true
+	if f.meta != nil {
+		return *f.meta, true
 	}
 	return model.FieldByName(structFieldName(f.name))
 }
@@ -106,8 +121,7 @@ func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 		tracker = p.NewKeyTracker(dataProv)
 		dataProv = tracker
 	}
-	for i := range v.fields {
-		field := &v.fields[i]
+	for field := range v.allFields {
 		processor := field.schema
 		fieldMeta, ok := field.resolve(structVal.Type())
 		if !ok {
@@ -194,8 +208,7 @@ func (v *DynamicStructSchema) validate(ctx *p.SchemaCtx) {
 	// 3.1 tests for struct fields
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.getType())
 	defer subCtx.Free()
-	for i := range v.fields {
-		field := &v.fields[i]
+	for field := range v.allFields {
 		fieldKey := field.name
 		schema := field.schema
 		fieldMeta, ok := field.resolve(refVal.Type())

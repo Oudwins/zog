@@ -7,7 +7,7 @@ import "slices"
 func (v *DynamicStructSchema) Merge(other *DynamicStructSchema, others ...*DynamicStructSchema) *DynamicStructSchema {
 	out := v.cloneShallow()
 	merge := func(s *DynamicStructSchema) {
-		out.addFields(s.fields)
+		out.addFields(s)
 		out.processors = append(out.processors, s.processors...)
 		out.strict = s.strict
 	}
@@ -20,13 +20,18 @@ func (v *DynamicStructSchema) Merge(other *DynamicStructSchema, others ...*Dynam
 
 func (v *DynamicStructSchema) cloneShallow() *DynamicStructSchema {
 	out := *v
-	out.fields = slices.Clone(v.fields)
+	out.shape = nil
+	out.fields = v.copyFields()
 	out.processors = slices.Clone(v.processors)
 	return &out
 }
 
-func (v *DynamicStructSchema) addFields(fields []structField) {
-	for _, f := range fields {
+func (v *DynamicStructSchema) copyFields() []structField {
+	return slices.AppendSeq(make([]structField, 0, len(v.shape)+len(v.fields)), v.allFields)
+}
+
+func (v *DynamicStructSchema) addFields(other *DynamicStructSchema) {
+	for f := range other.allFields {
 		i := slices.IndexFunc(v.fields, func(existing structField) bool { return existing.name == f.name })
 		if i < 0 {
 			v.fields = append(v.fields, f)
@@ -69,6 +74,6 @@ func (v *DynamicStructSchema) selectFields(pick bool, keys []any) *DynamicStruct
 // Extend makes a shallow copy with additional or replacement fields.
 func (v *DynamicStructSchema) Extend(shape Shape) *DynamicStructSchema {
 	out := v.cloneShallow()
-	out.addFields(Struct(shape).fields)
+	out.addFields(Struct(shape))
 	return out
 }

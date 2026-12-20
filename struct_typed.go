@@ -14,11 +14,7 @@ func Struct[S any](shape interface{ buildStruct(any) S }) S {
 }
 
 func (s Shape) buildStruct(_ any) *DynamicStructSchema {
-	v := &DynamicStructSchema{fields: make([]structField, 0, len(s))}
-	for name, schema := range s {
-		v.fields = append(v.fields, structField{name: name, schema: schema})
-	}
-	return v
+	return &DynamicStructSchema{shape: s}
 }
 
 func (For[T]) buildStruct(shape any) *StructSchema[T] {
@@ -44,7 +40,7 @@ func (For[T]) buildStruct(shape any) *StructSchema[T] {
 		if !ok || !valid || !meta.IsExported() || reflect.ValueOf(schema).IsNil() {
 			panic(fmt.Sprintf("zog: invalid shape field %s for %s", f.Name, model))
 		}
-		s.fields = append(s.fields, structField{name: f.Name, meta: meta, schema: schema})
+		s.fields = append(s.fields, structField{name: f.Name, meta: &meta, schema: schema})
 	}
 	return s
 }
@@ -99,7 +95,7 @@ func (s *StructSchema[T]) Omit(keys ...any) *StructSchema[T] {
 func (s *StructSchema[T]) Extend(shape interface{ buildStruct(any) *StructSchema[T] }) *StructSchema[T] {
 	extra := Struct(shape)
 	out := s.cloneShallow()
-	out.addFields(extra.fields)
+	out.addFields(&extra.structBase)
 	return &StructSchema[T]{*out}
 }
 

@@ -17,14 +17,13 @@ func (v *DynamicStructSchema) checkStrict(ctx *p.SchemaCtx, structType reflect.T
 	}
 
 	// Slow path: walk the shape again to find the input keys it knows. Known keys set to null also land here
-	known := make(map[string]struct{}, len(v.fields))
-	for i := range v.fields {
-		key := v.fields[i].name
-		field, ok := v.fields[i].resolve(structType)
+	known := make(map[string]struct{}, len(v.shape)+len(v.fields))
+	for f := range v.allFields {
+		field, ok := f.resolve(structType)
 		if !ok {
 			continue
 		}
-		_, k := t.DataProvider.GetByField(field, key)
+		_, k := t.DataProvider.GetByField(field, f.name)
 		known[k] = struct{}{}
 	}
 
