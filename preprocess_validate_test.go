@@ -304,20 +304,3 @@ func TestPreprocessPartOfStructValidate(t *testing.T) {
 	assert.Equal(t, "John Doe", out.Name)
 	assert.Equal(t, 21, out.Age)
 }
-
-func TestValidatePreprocessValue(t *testing.T) {
-	s := Preprocess(func(value string, _ Ctx) (string, error) {
-		return strings.TrimSpace(value), nil
-	}, String().Min(3))
-	value := "  hi  "
-	assert.Len(t, s.Validate(&value), 1)
-	assert.Equal(t, "hi", value)
-	assert.Len(t, s.Validate(nil), 1)
-}
-
-func TestValidatePreprocessIncompatibleInput(t *testing.T) {
-	s := Preprocess(func(value string, _ Ctx) ([]string, error) {
-		return strings.Split(value, ","), nil
-	}, Slice(String()))
-	assert.Len(t, s.Validate(&[]string{"a"}), 1)
-}

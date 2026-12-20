@@ -17,13 +17,13 @@ var dst []string
 issues := emails.Parse("a@example.com,b@example.com", &dst)
 ```
 
-`Parse` passes the input to the callback. `Validate` starts with a value of the destination type. It passes the destination pointer if the callback accepts it, including callbacks taking `any`. Otherwise it passes the value if compatible. A callback that accepts neither returns a type issue during validation. The email example converts a string to a slice, so use it for parsing.
+`Parse` passes the input to the callback. `Validate` passes the destination pointer, including when the callback accepts `any`. If the callback cannot accept that pointer, validation returns a type issue. The email example above is for parsing because its callback takes a `string` and validation supplies a `*[]string`.
 
-For a schema that supports both operations, use a callback that can process the destination too.
+For validation, use a callback that accepts a pointer to the destination type.
 
 ```go
-name := z.Preprocess(func(data string, ctx z.Ctx) (string, error) {
-    return strings.TrimSpace(data), nil
+name := z.Preprocess(func(data *string, ctx z.Ctx) (string, error) {
+    return strings.TrimSpace(*data), nil
 }, z.String().Required())
 
 value := "  Ada  "

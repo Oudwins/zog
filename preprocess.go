@@ -34,26 +34,26 @@ func (s *PreprocessSchema[F, T]) process(ctx *p.SchemaCtx) {
 }
 
 func (s *PreprocessSchema[F, T]) validate(ctx *p.SchemaCtx) {
-	dest, ok := ctx.ValPtr.(*T)
-	if !ok || dest == nil {
-		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer matching preprocess destination", ctx.ValPtr, "validating a preprocessed schema"))
-		return
-	}
-	// Preserve pointer inputs (including any) and allow value callbacks too.
 	v, ok := ctx.ValPtr.(F)
 	if !ok {
-		v, ok = any(*dest).(F)
-		if !ok {
-			ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("preprocess input type", ctx.ValPtr, "validating a preprocessed schema"))
-			return
-		}
+		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
+		// since we cannot set the value as its not of preprocess input type
+		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("preprocess input type", ctx.ValPtr, "validating a preprocessed schema"))
+		return
 	}
 	out, err := s.fn(v, ctx)
 	if err != nil {
 		ctx.AddIssue(ctx.Issue().SetMessage(err.Error()))
 		return
 	}
-	*dest = out
+	switch v := ctx.ValPtr.(type) {
+	case *T:
+		*v = out
+	case **T:
+		*v = &out
+	default:
+		panic(fmt.Sprintf("Preprocessed should be passed in schema.Validate() a value pointer that is compatible with its returned type T. Either *T or **T. Got %T", v))
+	}
 	s.schema.validate(ctx)
 }
 
