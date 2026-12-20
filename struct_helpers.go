@@ -52,22 +52,32 @@ func (v *DynamicStructSchema) Pick(keys ...any) *DynamicStructSchema {
 }
 
 func (v *DynamicStructSchema) selectFields(pick bool, keys []any) *DynamicStructSchema {
-	out := v.cloneShallow()
-	out.fields = slices.DeleteFunc(out.fields, func(f structField) bool {
-		for _, key := range keys {
-			switch k := key.(type) {
-			case string:
-				if k == f.name {
-					return !pick
-				}
-			case map[string]bool:
-				if k[f.name] {
-					return !pick
+	selected := make(map[string]bool, len(keys))
+	for _, key := range keys {
+		switch k := key.(type) {
+		case string:
+			selected[k] = true
+		case map[string]bool:
+			for name, keep := range k {
+				if keep {
+					selected[name] = true
 				}
 			}
 		}
-		return pick
+	}
+
+	out := v.cloneShallow()
+	out.fields = slices.DeleteFunc(out.fields, func(f structField) bool {
+		match := selected[f.name]
+		delete(selected, f.name)
+		return match != pick
 	})
+	if pick && v.model == nil {
+		// Dynamic Pick retains unknown keys for field resolution at execution.
+		for name := range selected {
+			out.fields = append(out.fields, structField{name: name})
+		}
+	}
 	return out
 }
 

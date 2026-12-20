@@ -38,6 +38,13 @@ func TestValidateStructShapeChanges(t *testing.T) {
 	assert.NotEmpty(t, picked.Validate(&validateObj{}))
 }
 
+func TestValidateStructPickUnknownField(t *testing.T) {
+	s := Struct(Shape{"Str": String()}).Pick("Typo")
+	assert.PanicsWithValue(t, "Struct is missing expected schema key: Typo", func() {
+		s.Validate(&validateObj{})
+	})
+}
+
 func TestValidateStructExample(t *testing.T) {
 	o := validateObj{
 		Str: "hello",
