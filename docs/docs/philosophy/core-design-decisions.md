@@ -48,6 +48,6 @@ Most of these things are issues we would like to address in future versions.
   - `z.Map()`
 
 - `zhttp` does not support parsing into any data type that is not a struct
-- [Typed shapes](/reference#structs) check field names and types at compile time. Dynamic shapes and the keys passed to Pick and Omit still use strings.
+- [Generated shapes](/reference#structs) check field names and types at compile time. Dynamic shapes and the keys passed to Pick and Omit still use strings.
 - structs and slices don't support catch, and structs don't support default values
 - It is not recommended to use very deeply nested schemas since that requires a lot of reflection and can have a negative impact on performance
