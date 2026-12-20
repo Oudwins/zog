@@ -5,8 +5,8 @@ import (
 	"reflect"
 )
 
-// For binds a generated shape to its destination type.
-type For[T any] struct{}
+// ZShapeFor binds a typed shape to its destination model.
+type ZShapeFor[T any] struct{}
 
 // Struct builds a schema from a generated shape or a dynamic Shape.
 func Struct[S any](shape interface{ buildStruct(any) S }) S {
@@ -17,7 +17,7 @@ func (s Shape) buildStruct(_ any) *DynamicStructSchema {
 	return &DynamicStructSchema{shape: s}
 }
 
-func (For[T]) buildStruct(shape any) *StructSchema[T] {
+func (ZShapeFor[T]) buildStruct(shape any) *StructSchema[T] {
 	model := reflect.TypeFor[T]()
 	v := reflect.Indirect(reflect.ValueOf(shape))
 	if model.Kind() != reflect.Struct || !v.IsValid() || v.Kind() != reflect.Struct {
@@ -28,7 +28,7 @@ func (For[T]) buildStruct(shape any) *StructSchema[T] {
 	s.fields = make([]structField, 0, v.NumField())
 	for i := 0; i < v.NumField(); i++ {
 		f := v.Type().Field(i)
-		if f.Anonymous && f.Type == reflect.TypeFor[For[T]]() {
+		if f.Anonymous && f.Type == reflect.TypeFor[ZShapeFor[T]]() {
 			continue
 		}
 		value := v.Field(i)

@@ -51,7 +51,7 @@ func TestRecursive(t *testing.T) {
 // ============================================================================
 
 type nodeShape struct {
-	For[Node]
+	ZShapeFor[Node]
 	Value SchemaFor[int]
 	Self  SchemaFor[*Node]
 }

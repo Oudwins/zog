@@ -23,7 +23,7 @@ type Node struct {
 }
 
 type NodeShape struct {
-    z.For[Node]
+    z.ZShapeFor[Node]
     Value z.SchemaFor[int]
     Next  z.SchemaFor[*Node]
 }

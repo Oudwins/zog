@@ -76,7 +76,7 @@ func TestRequestTyped(t *testing.T) {
 	}
 
 	type UserShape struct {
-		z.For[User]
+		z.ZShapeFor[User]
 		Email     z.SchemaFor[string]
 		Name      z.SchemaFor[string]
 		Age       z.SchemaFor[int]
@@ -473,7 +473,7 @@ func TestTopLevelOptionalStruct(t *testing.T) {
 		Name string `json:"name"`
 	}
 	type UserShape struct {
-		z.For[User]
+		z.ZShapeFor[User]
 		Name z.SchemaFor[string]
 	}
 	schema := z.Ptr(z.Struct(UserShape{Name: z.String().Required()}))

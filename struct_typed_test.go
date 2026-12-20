@@ -14,7 +14,7 @@ type address struct {
 }
 
 type addressShape struct {
-	z.For[address]
+	z.ZShapeFor[address]
 	City z.SchemaFor[string]
 }
 
@@ -25,7 +25,7 @@ type account struct {
 }
 
 type accountShape struct {
-	z.For[account]
+	z.ZShapeFor[account]
 	ID   z.SchemaFor[int]
 	Home z.SchemaFor[address]
 	Past z.SchemaFor[[]*address]
@@ -145,7 +145,7 @@ type treeNode struct {
 }
 
 type treeNodeShape struct {
-	z.For[treeNode]
+	z.ZShapeFor[treeNode]
 	Name z.SchemaFor[string]
 	Next z.SchemaFor[*treeNode]
 }

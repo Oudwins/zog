@@ -184,7 +184,7 @@ z.Time(z.Time.Format(time.RFC3339)) // If input is a string, it will be parsed a
 
 #### Structs
 
-A typed shape embeds `z.For[T]` to bind it to its destination model. Give each field the same name as the model field and use `z.SchemaFor[F]` for its Go type `F`.
+A typed shape embeds `z.ZShapeFor[T]` to bind it to its destination model. Give each field the same name as the model field and use `z.SchemaFor[F]` for its Go type `F`.
 
 ```go
 type Address struct {
@@ -198,12 +198,12 @@ type User struct {
 }
 
 type AddressShape struct {
-    z.For[Address]
+    z.ZShapeFor[Address]
     City z.SchemaFor[string]
 }
 
 type UserShape struct {
-    z.For[User]
+    z.ZShapeFor[User]
     Name z.SchemaFor[string]
     Home z.SchemaFor[Address]
     Past z.SchemaFor[[]*Address]
