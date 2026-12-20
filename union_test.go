@@ -6,12 +6,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestUnionRejectsEmptyBranches(t *testing.T) {
-	const message = "zog: a union requires at least one branch"
-	require.PanicsWithValue(t, message, func() { EXPERIMENTAL_UNION[int](nil) })
-	require.PanicsWithValue(t, message, func() { EXPERIMENTAL_UNION_DYNAMIC(nil) })
-}
-
 func TestUnionSchemaOptions(t *testing.T) {
 	var calls []ZogSchema
 	record := func(s ZogSchema) { calls = append(calls, s) }

@@ -48,8 +48,6 @@ With a typed `self`, both `self()` and `self(updater)` return a `*z.LazySchema[N
 
 ## Typed unions
 
-Both union constructors require at least one branch. Passing zero branches, including an empty slice, panics when the schema is built.
-
 Use `z.Group` to collect branches that share a destination type. Go infers `[]z.SchemaFor[int]` from the two integer schemas below. You can also pass a slice of that type directly to `z.EXPERIMENTAL_UNION`.
 
 ```go
