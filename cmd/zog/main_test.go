@@ -13,6 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// Keep fixture directives out of go generate's line-based scan of this file.
+const directive = "//go:generate "
+
 func TestSSGUsage(t *testing.T) {
 	t.Setenv("GOFILE", "")
 	for _, args := range [][]string{nil, {"other"}, {"ssg"}, {"ssg", "-bad"}, {"ssg", "-output", "../x.go", "-type", "User"}} {
@@ -21,6 +24,32 @@ func TestSSGUsage(t *testing.T) {
 	require.NoError(t, run([]string{"ssg", "-h"}, io.Discard))
 	for _, file := range []string{"_shapes.go", ".shapes.go"} {
 		require.ErrorContains(t, run([]string{"ssg", "-type", "User", "-output", file}, io.Discard), "-output")
+	}
+}
+
+func TestSSGDirectiveSelection(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "models.go")
+	require.NoError(t, os.WriteFile(file, []byte(`package models
+`+directive+`go run github.com/Oudwins/zog/cmd/zog@latest ssg
+type User struct{}
+`+directive+`zog ssg -type Address,City
+`+directive+`go tool zog ssg -type Other -output other.go
+`+directive+`zog ssg -from ../models -type Remote
+`+directive+`echo zog ssg -type Ignored
+`), 0644))
+	for _, tc := range []struct {
+		line string
+		opts options
+		want []string
+	}{
+		{"2", options{from: "."}, []string{"User", "Address", "City"}},
+		{"4", options{from: ".", names: "Address,City"}, []string{"User", "Address", "City"}},
+		{"5", options{from: ".", names: "Other", output: "other.go"}, []string{"Other"}},
+		{"6", options{from: "../models", names: "Remote"}, []string{"Remote"}},
+	} {
+		names, err := tc.opts.selectedTypes(file, tc.line)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, names)
 	}
 }
 
@@ -67,7 +96,7 @@ func TestSSGConsumer(t *testing.T) {
 	write("left/item.go", "package model\ntype Item struct{ ID int }")
 	write("right/item.go", "package model\ntype Item struct{ ID int; Details struct{ Label string } }")
 	write("place/id.go", "package UserAddress\ntype Code string")
-	write("clash/item.go", "package UserShape\ntype First struct{}\ntype User struct{ ID int }")
+	write("clash/group.go", "package UserShape\ntype First struct{}\ntype User struct{ ID int }")
 	write("items/item.go", "package string\ntype Item struct{ ID int }")
 	write("models/user.go", `package models
 import (
@@ -77,7 +106,7 @@ import (
  place "example.com/app/place"
 )
 type MyID string
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+`+directive+`go run github.com/Oudwins/zog/cmd/zog ssg
 // User is a user.
 type User struct {
  Name, Email string
@@ -95,6 +124,9 @@ type User struct {
  }
  hidden int
 }
+`+directive+`go run github.com/Oudwins/zog/cmd/zog ssg
+type Profile struct{ Handle string }
+type Unselected struct{}
 `)
 	write("main.go", `package app
 import (
@@ -102,8 +134,8 @@ import (
  "example.com/app/models"
  "example.com/app/right"
 )
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg -from ./right -type Item
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg -from ./clash -type First,User
+`+directive+`go run github.com/Oudwins/zog/cmd/zog ssg -from ./right -type Item
+`+directive+`go run github.com/Oudwins/zog/cmd/zog ssg -from ./clash -type First,User
 var item = z.Struct(ItemShape{ID:z.Int(), Details:z.Struct(ItemDetailsShape{Label:z.String()})})
 var user = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructSchema[models.User] {
  return z.Struct(models.UserShape{Name:z.String(), Right:z.Slice(z.Ptr(item)), Manager:z.Ptr(self())}).Strict()
@@ -139,7 +171,7 @@ func TestInline(t *testing.T) {
 	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./right", "-type", "Item")
 	require.Contains(t, out, "ItemDetails.Label")
 	require.Contains(t, out, "shadows predeclared type string")
-	require.NoFileExists(t, filepath.Join(dir, "zog_Item_gen.go"))
+	require.NoFileExists(t, filepath.Join(dir, "item_zog_shapes_gen.go"))
 	require.NoError(t, os.Remove(filepath.Join(dir, "shadow.go")))
 	write("reserved.go", "package app\ntype Reserved struct{ ZShapeFor string }")
 	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-type", "Reserved")
@@ -147,17 +179,24 @@ func TestInline(t *testing.T) {
 	runGo(false, "generate", "./...")
 	write("platform_"+runtime.GOOS+".go", "package app\ntype Platform struct{}")
 	write("tagged.go", "//go:build !never\n\npackage app\ntype Tagged struct{}")
-	for _, name := range []string{"Platform", "Tagged"} {
+	for name, file := range map[string]string{"Platform": "platform_" + runtime.GOOS, "Tagged": "tagged"} {
 		out := runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-type", name)
 		require.Contains(t, out, "build constraints")
-		require.NoFileExists(t, filepath.Join(dir, "zog_"+name+"_gen.go"))
+		require.NoFileExists(t, filepath.Join(dir, file+"_zog_shapes_gen.go"))
 	}
 	runGo(false, "test", "./...")
-	file := filepath.Join(dir, "models/zog_User_gen.go")
+	group, err := os.ReadFile(filepath.Join(dir, "group_zog_shapes_gen.go"))
+	require.NoError(t, err)
+	require.Contains(t, string(group), "type FirstShape struct")
+	require.Contains(t, string(group), "type UserShape struct")
+	file := filepath.Join(dir, "models/user_zog_shapes_gen.go")
 	before, err := os.ReadFile(file)
 	require.NoError(t, err)
 	shape, _, _ := strings.Cut(string(before), "\n}")
 	require.NotContains(t, shape, "hidden")
+	require.Contains(t, string(before), "type UserShape struct")
+	require.Contains(t, string(before), "type ProfileShape struct")
+	require.NotContains(t, string(before), "UnselectedShape")
 	require.Contains(t, string(before), "type UserAddress = struct")
 	require.Contains(t, string(before), "type UserAddressStops = struct")
 	runGo(false, "generate", "./...")
@@ -169,15 +208,26 @@ func TestInline(t *testing.T) {
 	require.NoError(t, os.Remove(filepath.Join(dir, "models/conflict.go")))
 	write("right/extra.go", "package model\ntype Extra struct{ Label string; hidden int }")
 	runGo(false, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./right", "-type", "Item,Extra")
-	expanded, err := os.ReadFile(filepath.Join(dir, "zog_Item_gen.go"))
+	items, err := os.ReadFile(filepath.Join(dir, "item_zog_shapes_gen.go"))
+	require.NoError(t, err)
+	require.Contains(t, string(items), "type ItemDetailsShape struct")
+	require.NotContains(t, string(items), "ExtraShape")
+	expanded, err := os.ReadFile(filepath.Join(dir, "extra_zog_shapes_gen.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(expanded), "type ExtraShape struct")
 	runGo(false, "test", ".")
 	write("right/item.go", "package model\ntype Item struct{ ID int; Details struct{ Label string }; Price int }")
-	require.Contains(t, runGo(true, "test", "."), "zog_Item_gen.go")
+	require.Contains(t, runGo(true, "test", "."), "item_zog_shapes_gen.go")
 	runGo(false, "generate", ".")
 	runGo(false, "test", ".")
 	require.Contains(t, runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./left", "-type", "Item"), "refusing to overwrite")
+	write("combined.go", "package app\ntype One struct{}")
+	write("separate.go", "package app\ntype Two struct{}")
+	runGo(false, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-type", "One,Two", "-output", "custom.go")
+	custom, err := os.ReadFile(filepath.Join(dir, "custom.go"))
+	require.NoError(t, err)
+	require.Contains(t, string(custom), "type OneShape struct")
+	require.Contains(t, string(custom), "type TwoShape struct")
 	write("bad.go", `package app
 import (
  z "github.com/Oudwins/zog"
@@ -231,14 +281,18 @@ var _ = z.Boxed(user, identity, identity)
 	source, err := os.ReadFile(filepath.Join(dir, "models/user.go"))
 	require.NoError(t, err)
 	added := strings.Replace(string(source), "Name, Email", "Name, Email, Phone", 1)
+	added = strings.Replace(added, "//go:generate go run github.com/Oudwins/zog/cmd/zog ssg\ntype Profile", "type Profile", 1)
 	write("models/user.go", added)
-	require.Contains(t, runGo(true, "test", "./models"), "zog_User_gen.go")
+	require.Contains(t, runGo(true, "test", "./models"), "user_zog_shapes_gen.go")
 	runGo(false, "generate", "./models")
 	runGo(false, "test", "./models")
+	updated, err := os.ReadFile(file)
+	require.NoError(t, err)
+	require.NotContains(t, string(updated), "ProfileShape")
 	write("models/user.go", strings.Replace(added, "Name, Email", "DisplayName, Email", 1))
-	require.Contains(t, runGo(true, "test", "./models"), "zog_User_gen.go")
+	require.Contains(t, runGo(true, "test", "./models"), "user_zog_shapes_gen.go")
 	runGo(false, "generate", "./models")
 	require.Contains(t, runGo(true, "test", "."), "unknown field Name")
-	write("zog_Item_gen.go", "package app\n// handwritten\n")
+	write("item_zog_shapes_gen.go", "package app\n// handwritten\n")
 	require.Contains(t, runGo(true, "generate", "."), "refusing to overwrite")
 }
