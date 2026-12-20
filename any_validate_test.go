@@ -255,7 +255,7 @@ func TestAnyValidateTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      any
-		transform p.Transform[*any]
+		transform Transform[*any]
 		expectErr bool
 		expected  any
 	}{
@@ -320,4 +320,14 @@ func TestAnyValidateCustomTest(t *testing.T) {
 		t.Errorf("Expected no errors, got %v", errs)
 	}
 	assert.Equal(t, "test", dest)
+}
+
+func TestValidateAnyReusableTest(t *testing.T) {
+	var reject BoolTFunc[*any] = func(*any, Ctx) bool { return false }
+	s := EXPERIMENTAL_ANY().Test(TestFunc("reject", reject))
+	value := any("value")
+	issues := s.Validate(&value)
+	if assert.Len(t, issues, 1) {
+		assert.Equal(t, "reject", issues[0].Code)
+	}
 }

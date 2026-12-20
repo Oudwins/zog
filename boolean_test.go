@@ -432,7 +432,7 @@ func TestBoolTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      interface{}
-		transform p.Transform[*bool]
+		transform Transform[*bool]
 		expectErr bool
 		expected  bool
 	}{
@@ -550,5 +550,15 @@ func TestBoolInvalidType(t *testing.T) {
 		assert.NotNil(t, errs.List)
 		assert.Equal(t, errs.List[0].Code, zconst.IssueCodeInvalidType)
 
+	}
+}
+
+func TestBoolReusableTest(t *testing.T) {
+	var reject BoolTFunc[*bool] = func(*bool, Ctx) bool { return false }
+	s := Bool().Test(TestFunc("reject", reject))
+	value := true
+	issues := s.Parse(value, &value)
+	if assert.Len(t, issues, 1) {
+		assert.Equal(t, "reject", issues[0].Code)
 	}
 }

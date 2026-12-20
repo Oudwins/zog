@@ -387,7 +387,7 @@ func TestBoolLikeTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      interface{}
-		transform p.Transform[*CustomBool]
+		transform Transform[*CustomBool]
 		expectErr bool
 		expected  CustomBool
 	}{
@@ -812,7 +812,7 @@ func TestBoolLikeValidateTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      CustomBool
-		transform p.Transform[*CustomBool]
+		transform Transform[*CustomBool]
 		expectErr bool
 		expected  CustomBool
 	}{

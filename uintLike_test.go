@@ -285,7 +285,7 @@ func TestUintLikeTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      interface{}
-		transform p.Transform[*TestCustomUint]
+		transform Transform[*TestCustomUint]
 		expectErr bool
 		expected  TestCustomUint
 	}{
@@ -490,7 +490,7 @@ func TestUintLikeValidateTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      TestCustomUint
-		transform p.Transform[*TestCustomUint]
+		transform Transform[*TestCustomUint]
 		expectErr bool
 		expected  TestCustomUint
 	}{

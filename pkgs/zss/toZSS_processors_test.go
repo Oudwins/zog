@@ -227,7 +227,7 @@ func TestStructTransform(t *testing.T) {
 }
 
 func TestSliceTransform(t *testing.T) {
-	s := zog.Slice(zog.String()).Transform(func(dataPtr any, ctx zog.Ctx) error {
+	s := zog.Slice(zog.String()).Transform(func(dataPtr *[]string, ctx zog.Ctx) error {
 		return nil
 	})
 	doc := zog.EXPERIMENTAL_TO_ZSS[[]string](s)

@@ -53,7 +53,7 @@ func TestValidateSliceDefault(t *testing.T) {
 
 func TestValidateSliceDefaultFunc(t *testing.T) {
 	defaultCalls := 0
-	validator := Slice(String()).DefaultFunc(func() any {
+	validator := Slice(String()).DefaultFunc(func() []string {
 		defaultCalls++
 		return []string{"default"}
 	})
@@ -67,11 +67,9 @@ func TestValidateSliceDefaultFunc(t *testing.T) {
 }
 
 func TestValidateSliceTransform(t *testing.T) {
-	transform := func(val any, ctx Ctx) error {
-		if v, ok := val.(*[]string); ok {
-			for i := range *v {
-				(*v)[i] = strings.ToUpper((*v)[i])
-			}
+	transform := func(v *[]string, ctx Ctx) error {
+		for i := range *v {
+			(*v)[i] = strings.ToUpper((*v)[i])
 		}
 		return nil
 	}
@@ -150,11 +148,8 @@ func TestValidateSliceContains(t *testing.T) {
 }
 
 func TestValidateSliceCustomTest(t *testing.T) {
-	validator := Slice(String()).TestFunc(func(val any, ctx Ctx) bool {
-		if v, ok := val.(*[]string); ok {
-			return len(*v) > 0 && (*v)[0] == "test"
-		}
-		return false
+	validator := Slice(String()).TestFunc(func(v *[]string, ctx Ctx) bool {
+		return len(*v) > 0 && (*v)[0] == "test"
 	}, Message("custom"))
 
 	dest := []string{"test", "example"}
@@ -236,7 +231,7 @@ func TestValidateSliceMultipleValidators(t *testing.T) {
 
 func TestValidateSliceNot(t *testing.T) {
 	tests := map[string]struct {
-		schema    *SliceSchema
+		schema    *SliceSchema[int]
 		value     []int
 		expectErr bool
 	}{
@@ -251,7 +246,7 @@ func TestValidateSliceNot(t *testing.T) {
 			expectErr: true,
 		},
 		"not contains true": {
-			schema:    Slice(Int()).Not().Contains([]int{1, 3}),
+			schema:    Slice(Int()).Not().Contains(3),
 			value:     []int{1, 2},
 			expectErr: false,
 		},
@@ -273,4 +268,10 @@ func TestValidateSliceNot(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestValidateSliceTest(t *testing.T) {
+	s := Slice(Int()).Test(TestFunc("positive", func(v *[]int, _ Ctx) bool { return (*v)[0] > 0 }))
+	assert.Empty(t, s.Validate(&[]int{1}))
+	assert.Len(t, s.Validate(&[]int{-1}), 1)
 }

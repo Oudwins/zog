@@ -121,6 +121,19 @@ func TestBoxedStringValidate(t *testing.T) {
 	assert.Equal(t, "hello", box.V) // Original unchanged
 }
 
+func TestBoxedStringValidatePtr(t *testing.T) {
+	s := Boxed(
+		String().Min(3),
+		func(b *StringBox, ctx Ctx) (string, error) { return b.V, nil },
+		func(s string, ctx Ctx) (*StringBox, error) { return &StringBox{V: s}, nil },
+	)
+
+	box := &StringBox{V: "hello"}
+	errs := s.Validate(&box)
+	assert.Empty(t, errs)
+	assert.Equal(t, "hello", box.V) // Original unchanged
+}
+
 func TestBoxedStringValidateFailure(t *testing.T) {
 	s := Boxed(
 		String().Min(5),
@@ -292,10 +305,10 @@ func TestBoxedSliceValidateFailure(t *testing.T) {
 
 func TestBoxedStructValidate(t *testing.T) {
 	s := Boxed(
-		Struct(Shape{
+		Bind[BoxedUser](Struct(Shape{
 			"Id":   String().Min(1),
 			"Name": String().Min(1),
-		}),
+		})),
 		func(b UserBox, ctx Ctx) (BoxedUser, error) { return b.Value, nil },
 		func(u BoxedUser, ctx Ctx) (UserBox, error) { return UserBox{Value: u}, nil },
 	)
@@ -308,10 +321,10 @@ func TestBoxedStructValidate(t *testing.T) {
 
 func TestBoxedStructValidateFailure(t *testing.T) {
 	s := Boxed(
-		Struct(Shape{
+		Bind[BoxedUser](Struct(Shape{
 			"Id":   String().Min(1),
 			"Name": String().Min(5), // Name must be at least 5 chars
-		}),
+		})),
 		func(b UserBox, ctx Ctx) (BoxedUser, error) { return b.Value, nil },
 		func(u BoxedUser, ctx Ctx) (UserBox, error) { return UserBox{Value: u}, nil },
 	)
