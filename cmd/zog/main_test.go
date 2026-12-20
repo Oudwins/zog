@@ -1,6 +1,7 @@
 package main
 
 import (
+	"go/types"
 	"io"
 	"os"
 	"os/exec"
@@ -24,10 +25,19 @@ func TestSSGUsage(t *testing.T) {
 }
 
 func TestSSGInterfaceFields(t *testing.T) {
-	require.True(t, accessibleType("interface{ seal() }", false))
-	require.True(t, accessibleType("interface{ model.Sealed; Open() }", true))
-	require.False(t, accessibleType("interface{ seal() }", true))
-	require.False(t, accessibleType("[]map[string]interface{ seal() }", true))
+	dst := types.NewPackage("example.com/dst", "dst").Scope()
+	require.NoError(t, checkFieldType("interface{ seal() }", nil))
+	require.NoError(t, checkFieldType("interface{ model.Sealed; Open() }", dst))
+	require.Error(t, checkFieldType("interface{ seal() }", dst))
+	require.Error(t, checkFieldType("[]map[string]interface{ seal() }", dst))
+}
+
+func TestSSGShadowedTypes(t *testing.T) {
+	dst := types.NewPackage("example.com/dst", "dst")
+	dst.Scope().Insert(types.NewTypeName(0, dst, "string", types.Typ[types.Int]))
+	require.ErrorContains(t, checkFieldType("[]map[string]*model.User", dst.Scope()), "shadows predeclared type string")
+	require.NoError(t, checkFieldType("func(string int) model.User", dst.Scope()))
+	require.NoError(t, checkFieldType("string", nil))
 }
 
 func TestSSGConsumer(t *testing.T) {
@@ -124,6 +134,12 @@ func TestInline(t *testing.T) {
 	require.Contains(t, out, "User.Address")
 	require.Contains(t, out, "unexported")
 	require.NoFileExists(t, filepath.Join(dir, "private.go"))
+	write("shadow.go", "package app\ntype string int")
+	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./right", "-type", "Item")
+	require.Contains(t, out, "ItemDetails.Label")
+	require.Contains(t, out, "shadows predeclared type string")
+	require.NoFileExists(t, filepath.Join(dir, "zog_Item_gen.go"))
+	require.NoError(t, os.Remove(filepath.Join(dir, "shadow.go")))
 	runGo(false, "generate", "./...")
 	write("platform_"+runtime.GOOS+".go", "package app\ntype Platform struct{}")
 	write("tagged.go", "//go:build !never\n\npackage app\ntype Tagged struct{}")

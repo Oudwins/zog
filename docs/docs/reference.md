@@ -222,7 +222,7 @@ go run github.com/Oudwins/zog/cmd/zog ssg -type User,Address -output shapes_gen.
 go run github.com/Oudwins/zog/cmd/zog ssg -from ../models -type User -output users_gen.go
 ```
 
-Use `-from` to keep the model package independent of Zog. Its model and referenced field types must be accessible from the destination package. Named nested types, embedded fields, pointers, slices and maps retain their declared types. An embedded field appears once under its Go name. Generate nested shapes separately if you need them.
+Use `-from` to keep the model package independent of Zog. Its model and referenced field types must be accessible from the destination package. If a declaration there hides a predeclared type used by the model, such as `string`, rename the declaration or generate in the model package. Named nested types, embedded fields, pointers, slices and maps retain their declared types. An embedded field appears once under its Go name. Generate nested shapes separately if you need them.
 
 **Anonymous structs.** When a field declares its struct inline, the generator creates a type alias and a shape for it automatically. For example, `User.Address` becomes `UserAddress` and `UserAddressShape`.
 

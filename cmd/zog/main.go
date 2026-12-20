@@ -297,6 +297,10 @@ func generate(src, dst *packages.Package, names []string, header, output string)
 	if prefix != "" {
 		prefix += "."
 	}
+	var foreignDst *types.Scope
+	if src.PkgPath != dst.PkgPath {
+		foreignDst = dst.Types.Scope()
+	}
 	var body bytes.Buffer
 	for _, m := range models {
 		modelName := m.name
@@ -318,8 +322,11 @@ func generate(src, dst *packages.Package, names []string, header, output string)
 				continue
 			}
 			typ := types.TypeString(field.Type(), qualify)
-			if field.Name() == "ZShapeFor" || !accessibleType(typ, src.PkgPath != dst.PkgPath) {
+			if field.Name() == "ZShapeFor" {
 				return nil, fmt.Errorf("%s.%s: unsupported shape field (%s)", m.name, field.Name(), typ)
+			}
+			if err := checkFieldType(typ, foreignDst); err != nil {
+				return nil, fmt.Errorf("%s.%s: %w", m.name, field.Name(), err)
 			}
 			fmt.Fprintf(&body, "%s %sSchemaFor[%s]\n", field.Name(), prefix, typ)
 			fmt.Fprintf(&guard, "var _ *%s = &%s.%s\n", typ, guardName, field.Name())
@@ -353,34 +360,57 @@ func generate(src, dst *packages.Package, names []string, header, output string)
 	return format.Source(out.Bytes())
 }
 
-// A qualified type may occur inside a pointer, slice or type argument.
-// Reject private names that the generated package cannot refer to.
-func accessibleType(typ string, crossPackage bool) bool {
+// Check the type as spelled in the generated file. A nil foreignDst means
+// the shape is in the model package, where bare names already resolve correctly.
+func checkFieldType(typ string, foreignDst *types.Scope) error {
 	expr, err := parser.ParseExpr(typ)
 	if err != nil {
-		return false
+		return err
 	}
-	ok := true
-	ast.Inspect(expr, func(node ast.Node) bool {
+	var visit func(ast.Node) bool
+	visit = func(node ast.Node) bool {
+		if err != nil {
+			return false
+		}
 		switch n := node.(type) {
+		case *ast.Ident:
+			if foreignDst == nil {
+				return false
+			}
+			builtin, ok := types.Universe.Lookup(n.Name).(*types.TypeName)
+			obj := foreignDst.Lookup(n.Name)
+			if !ok || obj == nil {
+				return false
+			}
+			if local, ok := obj.(*types.TypeName); !ok || !types.Identical(local.Type(), builtin.Type()) {
+				err = fmt.Errorf("destination package shadows predeclared type %s", n.Name)
+			}
 		case *ast.SelectorExpr:
-			ok = ok && n.Sel.IsExported()
+			if !n.Sel.IsExported() {
+				err = fmt.Errorf("unsupported shape field (%s)", typ)
+			}
+			return false
+		case *ast.Field:
+			// A parameter name such as string in func(string int) is not a type.
+			ast.Inspect(n.Type, visit)
+			return false
 		case *ast.InterfaceType:
 			// Re-declaring a private method in another package changes its identity.
-			if crossPackage {
+			if foreignDst != nil {
 				for _, method := range n.Methods.List {
 					if len(method.Names) > 0 && !method.Names[0].IsExported() {
-						ok = false
+						err = fmt.Errorf("unsupported shape field (%s)", typ)
 						break
 					}
 				}
 			}
 		case *ast.StructType:
-			ok = false
+			err = fmt.Errorf("unsupported shape field (%s)", typ)
 		}
-		return ok
-	})
-	return ok
+		return err == nil
+	}
+	ast.Inspect(expr, visit)
+	return err
 }
 
 func writeGenerated(path, header string, code []byte) error {
