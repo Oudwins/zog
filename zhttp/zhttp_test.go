@@ -56,6 +56,60 @@ func TestRequest(t *testing.T) {
 	assert.Empty(t, errs)
 }
 
+func TestRequestTyped(t *testing.T) {
+	formData := "name=JohnDoe&email=john@doe.com&age=30&isMarried=true&lights=on&cash=10.5&swagger=doweird"
+
+	// Create a fake HTTP request with form data
+	req, err := http.NewRequest("POST", "/submit", strings.NewReader(formData))
+	if err != nil {
+		t.Fatalf("Error creating request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	type User struct {
+		Email     string  `zog:"email"`
+		Name      string  `zog:"name"`
+		Age       int     `zog:"age"`
+		IsMarried bool    `zog:"isMarried"`
+		Lights    bool    `zog:"lights"`
+		Cash      float64 `zog:"cash"`
+		Swagger   string  `zog:"swagger"`
+	}
+
+	type UserShape struct {
+		z.For[User]
+		Email     z.SchemaFor[string]
+		Name      z.SchemaFor[string]
+		Age       z.SchemaFor[int]
+		IsMarried z.SchemaFor[bool]
+		Lights    z.SchemaFor[bool]
+		Cash      z.SchemaFor[float64]
+		Swagger   z.SchemaFor[string]
+	}
+	schema := z.Struct(UserShape{
+		Email:     z.String().Email(),
+		Name:      z.String().Min(3).Max(10),
+		Age:       z.Int().GT(18),
+		IsMarried: z.Bool().True(),
+		Lights:    z.Bool().True(),
+		Cash:      z.Float64().GT(10.0),
+		Swagger: z.String().TestFunc(func(val *string, ctx z.Ctx) bool {
+			return *val == "doweird"
+		}),
+	})
+	u := User{}
+
+	errs := HttpParser(schema).Parse(req, &u)
+
+	assert.Equal(t, "john@doe.com", u.Email)
+	assert.Equal(t, "JohnDoe", u.Name)
+	assert.Equal(t, 30, u.Age)
+	assert.True(t, u.IsMarried)
+	assert.True(t, u.Lights)
+	assert.Equal(t, 10.5, u.Cash)
+	assert.Equal(t, u.Swagger, "doweird")
+	assert.Empty(t, errs)
+}
+
 func TestRequestParams(t *testing.T) {
 	formData := "thename=JohnDoe&mail=john@doe.com&theage=30&Married=true&light=on&money=10.5&swagger=doweird&swagger=swagger&q=test"
 
