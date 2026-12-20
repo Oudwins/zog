@@ -53,7 +53,7 @@ You are also free to create custom tests and pass them to the `schema.Test()` an
 Transforms is a list of function that are applied to the data at any point. You can think of it like a `pipeline` of transformations for a specific schema. This is the function signature:
 
 ```go
-// Transforms are generic functions that take a pointer to the data as input. For primitive types you won't have to typecast but for complex types it will just be a any type and you will have to manually typecast it.
+// T is the destination pointer type for typed schemas. Dynamic structs use any.
 type Transform[T any] func(dataPtr T, ctx Ctx) error
 ```
 

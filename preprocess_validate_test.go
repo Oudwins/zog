@@ -81,12 +81,12 @@ func TestPreprocessStructValidate(t *testing.T) {
 	}
 	s := Preprocess(func(data *User, ctx Ctx) (out User, err error) {
 		return User{Id: data.Id + "!", Name: data.Name + "!"}, nil
-	}, Struct(
+	}, Bind[User](Struct(
 		Shape{
 			"Id":   String().Min(1),
 			"Name": String().Min(1),
 		},
-	))
+	)))
 
 	user := User{Id: "1", Name: "John Doe"}
 	errs := s.Validate(&user)
@@ -105,10 +105,10 @@ func TestPreprocessSliceOfStructsValidate(t *testing.T) {
 			result[i] = User{Id: u.Id + "!", Name: u.Name + "!"}
 		}
 		return result, nil
-	}, Slice(Struct(Shape{
+	}, Slice(Bind[User](Struct(Shape{
 		"Id":   String().Min(1),
 		"Name": String().Min(1),
-	})))
+	}))))
 
 	users := []User{
 		{Id: "1", Name: "John Doe"},
@@ -136,10 +136,10 @@ func TestPreprocessStructWithSliceValidate(t *testing.T) {
 			Id:    data.Id + "!",
 			Names: names,
 		}, nil
-	}, Struct(Shape{
+	}, Bind[User](Struct(Shape{
 		"Id":    String().Min(1),
 		"Names": Slice(String().Min(1)),
-	}))
+	})))
 
 	user := User{
 		Id:    "1",
@@ -178,12 +178,12 @@ func TestPreprocessPtrStructValidate(t *testing.T) {
 	}
 	s := Preprocess(func(data **User, ctx Ctx) (out *User, err error) {
 		return &User{Id: (*data).Id + "!", Name: (*data).Name + "!"}, nil
-	}, Ptr(Struct(
+	}, Ptr(Bind[User](Struct(
 		Shape{
 			"Id":   String().Min(1),
 			"Name": String().Min(1),
 		},
-	)))
+	))))
 
 	user := User{Id: "1", Name: "John Doe"}
 	ptr := &user

@@ -17,11 +17,23 @@ schema.Default(value)    // sets default value for field
 schema.DefaultFunc(fn)   // sets default value for field using a function
 schema.Catch(value)      // sets catch value for field
 schema.CatchFunc(fn)     // sets catch value for field using a function
-schema.Transform(func(valPtr *T or any, ctx z.Ctx) (any, error)) // adds a transformation function to the schema. This is useful for things like trimming strings, etc.
+schema.Transform(fn)     // receives the destination pointer and context and returns an error
 
 // VALIDATION METHODS
 schema.Parse(data, destPtr) // parses the data into the destination
 schema.Validate(dataPtr)    // validates the data structure directly. This is a pointer to a struct, slice, string, int, etc...
+```
+
+For [custom tests and transforms](/custom-tests), use `*User` with a typed `User` schema, `*[]User` with a slice of users and `*map[string]User` with a map of users. Dynamic structs use `any`.
+
+## Grouping schemas
+
+`z.Group` returns an ordered slice of schemas with the same destination type. Go infers `[]z.SchemaFor[int]` here and rejects a schema for a different type.
+
+```go
+branches := z.Group(z.Int().LT(0), z.Int().GT(10))
+branches = append(branches, z.Int().EQ(5))
+schema := z.EXPERIMENTAL_UNION(branches)
 ```
 
 ## Options
@@ -77,9 +89,7 @@ z.UintLike[T]()
 z.BoolLike[T]()
 
 // Complex Types. Calling .Parse() on these will return ZogIssueList (same as primitives). Each issue has a Path field ([]string) indicating where the issue occurred. Root-level issues have a nil Path.
-z.Struct(z.Shape{
-	"name": z.String(),
-})
+z.Struct(UserShape{Name: z.String()}) // see Structs for the shape definition
 z.Slice(z.String())
 z.Ptr(z.String()) // pointer to string
 z.Boxed[B, T](schema, unboxFunc, boxFunc) // boxed type wrapper
@@ -88,12 +98,9 @@ z.Boxed[B, T](schema, unboxFunc, boxFunc) // boxed type wrapper
 ### Utility Schemas
 
 ```go
-z.Preprocess()
-// Usage:
-z.Preprocess(func(data any, ctx z.ctx) (any, error) {
-	s := data.(string)
-	return strings.split(s, ","), nil
-}, z.slice(z.string())))
+z.Preprocess(func(data string, ctx z.Ctx) ([]string, error) {
+    return strings.Split(data, ","), nil
+}, z.Slice(z.String()))
 ```
 
 ### Primitive Types
@@ -177,34 +184,72 @@ z.Time(z.Time.Format(time.RFC3339)) // If input is a string, it will be parsed a
 
 #### Structs
 
-> Note structs cannot be required or optional. They just pass through to the underlying ZogSchemas for their fields. If you need to express that a struct might exist and if it does it must be valid, you can use a pointer. i.e `z.Ptr(z.Struct(z.Shape{...}))`
+A typed shape embeds `z.ZShapeFor[T]` to bind it to its destination model. Give each field the same name as the model field and use `z.SchemaFor[F]` for its Go type `F`.
 
 ```go
-// usage
-s := z.Struct(z.Shape{
-	"name": String().Required(),
-	"age":  Int().Required(),
-})
+type Address struct {
+    City string `zog:"city"`
+}
 
-// STRICT
-s.Strict() // rejects input keys that are not in the shape with an "unrecognized_keys" issue. Only applies to Parse with map-like data (maps, zhttp, zjson), not to Validate or zenv
-s.Strict(z.Message("no extra keys")) // custom message
+type User struct {
+    Name string     `zog:"name"`
+    Home Address    `zog:"home"`
+    Past []*Address `zog:"past"`
+}
 
-// UTILITIES
-schema.Pick("key1", map[string]bool{"a": true, "b": false}) // creates a new shallow copy of the schema with only the specified fields. It supports both string keys and map[string]bool
-schema.Omit("key1", map[string]bool{"a": true, "b": false}) // creates a new shallow copy of the schema omitting the specified fields. It supports both string keys and map[string]bool
+type AddressShape struct {
+    z.ZShapeFor[Address]
+    City z.SchemaFor[string]
+}
 
-schema.Extend(z.Shape{"a": z.String()}) // creates a new shallow copy of the schema with the additional fields
-schema.Merge(otherSchema, otherSchema2)  // merges two or more schemas into a new schema. Last schema takes precedence for conflicting keys and for Strict
-// Tests / Validators
-// None right now
+type UserShape struct {
+    z.ZShapeFor[User]
+    Name z.SchemaFor[string]
+    Home z.SchemaFor[Address]
+    Past z.SchemaFor[[]*Address]
+}
+
+var address = z.Struct(AddressShape{City: z.String().Required()})
+var user = z.Struct(UserShape{
+    Name: z.String().Min(3),
+    Home: address,
+    Past: z.Slice(z.Ptr(address).NotNil()),
+}).Strict()
 ```
+
+Go infers `*z.StructSchema[User]` from `UserShape`. Both `user.Parse(data, &u)` and `user.Validate(&u)` expect a `*User`. A misspelled field, `Name: z.Int()` or a missing `z.Ptr` inside `Past` fails to compile. Omit fields you don't want to process. To make a nested struct optional, use a pointer field and `z.Ptr(address)`.
+
+Tags stay on the model. By default a typed field uses its exact Go name as the input key. Set a `zog` tag or a provider-specific tag such as `json` to change it.
+
+```go
+names := user.Pick("Name")
+withoutPast := user.Omit("Past")
+withHome := names.Extend(UserShape{Home: address})
+merged := names.Merge(withHome)
+```
+
+Pick and Omit accept field names or a `map[string]bool` and retain the same destination type. Extend and Merge return shallow copies. Later fields replace earlier ones, and Merge takes Strict from the last schema. Strict rejects unknown keys only during parsing of map-like input, including JSON and HTTP. A field excluded from the shape counts as unknown.
+
+**Dynamic shapes.** Use `z.Struct(z.Shape{"Name": z.String()})` for keys chosen at runtime. It returns a `*z.DynamicStructSchema` with runtime destination checks. Changes to the original shape map affect the schema. Use `Extend(z.Shape{...})` to add fields to a separate schema. When using a dynamic child in a typed container, supply its destination explicitly with `z.Bind`. Only dynamic schemas can be bound. Go checks the container type, while the dynamic child's rules and field names are checked at runtime.
+
+```go
+legacy := z.Struct(z.Shape{"Name": z.String().Required()})
+users := z.Slice(z.Bind[User](legacy))
+var dst []User
+issues := users.Validate(&dst)
+```
+
+**Migrating explicit Go types.** Keep the concrete schema or `z.SchemaFor[T]` when passing a child to `z.Slice` or `z.Ptr`. An erased `z.ZogSchema` lacks the element type. A slice of strings uses `*z.SliceSchema[string]` and a pointer to a string uses `*z.PointerSchema[string]`. Both `Parse` and `Validate` expect a pointer to the inferred destination. For example, `z.Slice(z.String())` takes a `*[]string`, and `z.Ptr(address)` takes a `**Address`. Use `*z.DynamicPointerSchema` to name the result of wrapping an unbound dynamic shape with `z.Ptr`.
+
+`z.EXPERIMENTAL_MAP(z.String(), z.Int())` infers `map[string]int`. Both the key and value schemas must match the declared map types. A boxed schema parses into a pointer to the box. Its inner schema must match the unboxed type.
 
 #### Slices
 
 ```go
 // usage
-schema := z.Slice(String())
+schema := z.Slice(z.String()).Default([]string{"guest"})
+schema.DefaultFunc(func() []string { return []string{"guest"} })
+schema.Contains("guest")
 
 // Tests / Validators
 z.Slice(Int()).Min(5)             // validates slice has at least 5 elements
@@ -235,7 +280,7 @@ Boxed schemas allow you to wrap any Zog schema with custom box/unbox logic. This
 type UnboxFunc[B any, T any] func(data B, ctx Ctx) (T, error)
 type CreateBoxFunc[T any, B any] func(data T, ctx Ctx) (B, error)
 
-z.Boxed[B, T](schema ZogSchema, unboxFunc UnboxFunc[B, T], boxFunc CreateBoxFunc[T, B]) *BoxedSchema[B, T]
+z.Boxed[B, T](schema SchemaFor[T], unboxFunc UnboxFunc[B, T], boxFunc CreateBoxFunc[T, B]) *BoxedSchema[B, T]
 ```
 
 **Parameters:**

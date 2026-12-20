@@ -153,7 +153,7 @@ func TestPtrSchemaNotNil(t *testing.T) {
 }
 
 func TestSliceSchema(t *testing.T) {
-	s := zog.Slice(zog.String().Min(1)).Required().Default([]any{"a", "b"}).Min(2).Max(10)
+	s := zog.Slice(zog.String().Min(1)).Required().Default([]string{"a", "b"}).Min(2).Max(10)
 	doc := zog.EXPERIMENTAL_TO_ZSS[[]string](s)
 
 	assertDocumentBasics(t, doc)
@@ -272,7 +272,7 @@ func TestStructSchemaNested(t *testing.T) {
 
 func TestPreprocessSchema(t *testing.T) {
 	s := zog.Preprocess(
-		func(data any, ctx zog.Ctx) (any, error) {
+		func(data string, ctx zog.Ctx) (string, error) {
 			return data, nil
 		},
 		zog.String().Min(1),
