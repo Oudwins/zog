@@ -10,39 +10,39 @@ import (
 )
 
 // ! INTERNALS
-var _ ComplexZogSchema = &SliceSchema{}
+var _ SchemaFor[[]any] = &SliceSchema[any]{}
 
-type SliceSchema struct {
+type SliceSchema[T any] struct {
 	processors  []p.ZProcessor[any]
-	schema      ZogSchema
+	schema      SchemaFor[T]
 	required    *p.Test[any]
-	defaultFunc func() any
+	defaultFunc func() []T
 	// catch          any
 	coercer conf.CoercerFunc
 	isNot   bool
 }
 
-type NotSliceSchema interface {
-	Len(n int, options ...TestOption) *SliceSchema
-	Contains(value any, options ...TestOption) *SliceSchema
+type NotSliceSchema[T any] interface {
+	Len(n int, options ...TestOption) *SliceSchema[T]
+	Contains(value T, options ...TestOption) *SliceSchema[T]
 }
 
 // Returns the type of the schema
-func (v *SliceSchema) getType() zconst.ZogType {
+func (v *SliceSchema[T]) getType() zconst.ZogType {
 	return zconst.TypeSlice
 }
 
 // Sets the coercer for the schema
-func (v *SliceSchema) setCoercer(c conf.CoercerFunc) {
+func (v *SliceSchema[T]) setCoercer(c conf.CoercerFunc) {
 	v.coercer = c
 }
 
 // ! USER FACING FUNCTIONS
 
 // Creates a slice schema. That is a Zog representation of a slice.
-// It takes a ZogSchema which will be used to validate against all the items in the slice.
-func Slice(schema ZogSchema, opts ...SchemaOption) *SliceSchema {
-	s := &SliceSchema{
+// It takes a SchemaFor[T] which will be used to validate against all the items in the slice.
+func Slice[T any](schema SchemaFor[T], opts ...SchemaOption) *SliceSchema[T] {
+	s := &SliceSchema[T]{
 		schema:  schema,
 		coercer: conf.Coercers.Slice, // default coercer
 	}
@@ -53,7 +53,7 @@ func Slice(schema ZogSchema, opts ...SchemaOption) *SliceSchema {
 }
 
 // Validates a slice
-func (v *SliceSchema) Validate(data any, options ...ExecOption) ZogIssueList {
+func (v *SliceSchema[T]) Validate(data *[]T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 
@@ -71,7 +71,7 @@ func (v *SliceSchema) Validate(data any, options ...ExecOption) ZogIssueList {
 }
 
 // Internal function to validate the data
-func (v *SliceSchema) validate(ctx *p.SchemaCtx) {
+func (v *SliceSchema[T]) validate(ctx *p.SchemaCtx) {
 
 	sliceRefVal := reflect.ValueOf(ctx.ValPtr)
 	if !sliceRefVal.IsValid() || sliceRefVal.Kind() != reflect.Pointer {
@@ -125,8 +125,8 @@ func (v *SliceSchema) validate(ctx *p.SchemaCtx) {
 	}
 }
 
-// Only supports parsing from data=slice[any] to a dest =&slice[] (this can be typed. Doesn't have to be any)
-func (v *SliceSchema) Parse(data any, dest any, options ...ExecOption) ZogIssueList {
+// Parse decodes the input into a slice of T.
+func (v *SliceSchema[T]) Parse(data any, dest *[]T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -144,7 +144,7 @@ func (v *SliceSchema) Parse(data any, dest any, options ...ExecOption) ZogIssueL
 }
 
 // Internal function to process the data
-func (v *SliceSchema) process(ctx *p.SchemaCtx) {
+func (v *SliceSchema[T]) process(ctx *p.SchemaCtx) {
 
 	// 2. cast data to string & handle default/required
 	isZeroVal := p.IsParseZeroValue(ctx.Data, ctx)
@@ -211,17 +211,15 @@ func (v *SliceSchema) process(ctx *p.SchemaCtx) {
 }
 
 // Adds transform function to schema.
-func (v *SliceSchema) Transform(transform Transform[any]) *SliceSchema {
-	v.processors = append(v.processors, &p.TransformProcessor[any]{
-		Transform: p.Transform[any](transform),
-	})
+func (v *SliceSchema[T]) Transform(fn Transform[*[]T]) *SliceSchema[T] {
+	v.processors = append(v.processors, adaptTransform(fn))
 	return v
 }
 
 // !MODIFIERS
 
 // marks field as required
-func (v *SliceSchema) Required(options ...TestOption) *SliceSchema {
+func (v *SliceSchema[T]) Required(options ...TestOption) *SliceSchema[T] {
 	r := p.Required[any]()
 	for _, opt := range options {
 		opt(&r)
@@ -231,27 +229,27 @@ func (v *SliceSchema) Required(options ...TestOption) *SliceSchema {
 }
 
 // marks field as optional
-func (v *SliceSchema) Optional() *SliceSchema {
+func (v *SliceSchema[T]) Optional() *SliceSchema[T] {
 	v.required = nil
 	return v
 }
 
 // sets the default value
-func (v *SliceSchema) Default(val any) *SliceSchema {
-	return v.DefaultFunc(func() any {
+func (v *SliceSchema[T]) Default(val []T) *SliceSchema[T] {
+	return v.DefaultFunc(func() []T {
 		return val
 	})
 }
 
 // sets the default value using a function
-func (v *SliceSchema) DefaultFunc(defaultFunc func() any) *SliceSchema {
+func (v *SliceSchema[T]) DefaultFunc(defaultFunc func() []T) *SliceSchema[T] {
 	v.defaultFunc = defaultFunc
 	return v
 }
 
 // NOT IMPLEMENTED YET
 // sets the catch value (i.e the value to use if the validation fails)
-// func (v *SliceSchema) Catch(val string) *SliceSchema {
+// func (v *SliceSchema[T]) Catch(val string) *SliceSchema[T] {
 // 	v.catch = &val
 // 	return v
 // }
@@ -259,42 +257,39 @@ func (v *SliceSchema) DefaultFunc(defaultFunc func() any) *SliceSchema {
 // !TESTS
 
 // custom test function call it -> schema.Test(t z.Test)
-func (v *SliceSchema) Test(t Test[any]) *SliceSchema {
-	x := p.Test[any](t)
-	v.processors = append(v.processors, &x)
+func (v *SliceSchema[T]) Test(t Test[*[]T]) *SliceSchema[T] {
+	v.processors = append(v.processors, adaptTest(t))
 	return v
 }
 
 // Create a custom test function for the schema. This is similar to Zod's `.refine()` method.
-func (v *SliceSchema) TestFunc(testFunc BoolTFunc[any], opts ...TestOption) *SliceSchema {
-	t := p.NewTestFunc("", p.BoolTFunc[any](testFunc), opts...)
-	v.Test(Test[any](*t))
-	return v
+func (v *SliceSchema[T]) TestFunc(fn BoolTFunc[*[]T], opts ...TestOption) *SliceSchema[T] {
+	return v.Test(TestFunc("", fn, opts...))
 }
 
 // Minimum number of items
-func (v *SliceSchema) Min(n int, options ...TestOption) *SliceSchema {
+func (v *SliceSchema[T]) Min(n int, options ...TestOption) *SliceSchema[T] {
 	t, fn := sliceMin(n)
 
 	return v.addTest(&t, fn, options...)
 }
 
 // Maximum number of items
-func (v *SliceSchema) Max(n int, options ...TestOption) *SliceSchema {
+func (v *SliceSchema[T]) Max(n int, options ...TestOption) *SliceSchema[T] {
 	t, fn := sliceMax(n)
 
 	return v.addTest(&t, fn, options...)
 }
 
 // Exact number of items
-func (v *SliceSchema) Len(n int, options ...TestOption) *SliceSchema {
+func (v *SliceSchema[T]) Len(n int, options ...TestOption) *SliceSchema[T] {
 	t, fn := sliceLength(n)
 
 	return v.addTest(&t, fn, options...)
 }
 
 // Slice contains a specific value
-func (v *SliceSchema) Contains(value any, options ...TestOption) *SliceSchema {
+func (v *SliceSchema[T]) Contains(value T, options ...TestOption) *SliceSchema[T] {
 	fn := func(val any, ctx Ctx) bool {
 		rv := reflect.ValueOf(val).Elem()
 		if rv.Kind() != reflect.Slice {
@@ -369,12 +364,12 @@ func sliceLength(n int) (p.Test[any], p.BoolTFunc[any]) {
 	return t, fn
 }
 
-func (v *SliceSchema) Not() NotSliceSchema {
+func (v *SliceSchema[T]) Not() NotSliceSchema[T] {
 	v.isNot = true
 	return v
 }
 
-func (v *SliceSchema) addTest(t *p.Test[any], fn p.BoolTFunc[any], options ...TestOption) *SliceSchema {
+func (v *SliceSchema[T]) addTest(t *p.Test[any], fn p.BoolTFunc[any], options ...TestOption) *SliceSchema[T] {
 	if v.isNot {
 		p.TestNotFuncFromBool(fn, t)
 		t.IssueCode = zconst.NotIssueCode(t.IssueCode)

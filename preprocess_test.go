@@ -86,12 +86,12 @@ func TestPreprocessStruct(t *testing.T) {
 	s := Preprocess(func(data string, ctx Ctx) (out User, err error) {
 		parts := strings.Split(data, ",")
 		return User{Id: parts[0], Name: parts[1]}, nil
-	}, Struct(
+	}, Bind[User](Struct(
 		Shape{
 			"Id":   String().Min(1),
 			"Name": String().Min(1),
 		},
-	))
+	)))
 	var out User
 	errs := s.Parse("1,John Doe", &out)
 	assert.Nil(t, errs)
@@ -112,10 +112,10 @@ func TestPreprocessSliceOfStructs(t *testing.T) {
 			result[i] = User{Id: parts[0], Name: parts[1]}
 		}
 		return result, nil
-	}, Slice(Struct(Shape{
+	}, Slice(Bind[User](Struct(Shape{
 		"Id":   String().Min(1),
 		"Name": String().Min(1),
-	})))
+	}))))
 
 	var out []User
 	errs := s.Parse("1,John Doe;2,Jane Doe", &out)
@@ -138,10 +138,10 @@ func TestPreprocessStructWithSlice(t *testing.T) {
 			Id:    parts[0],
 			Names: strings.Split(parts[1], ","),
 		}, nil
-	}, Struct(Shape{
+	}, Bind[User](Struct(Shape{
 		"Id":    String().Min(1),
 		"Names": Slice(String().Min(1)),
-	}))
+	})))
 
 	var out User
 	errs := s.Parse("1:John,Jane,Joe", &out)
@@ -177,12 +177,12 @@ func TestPreprocessPtrStruct(t *testing.T) {
 	s := Preprocess(func(data string, ctx Ctx) (out *User, err error) {
 		parts := strings.Split(data, ",")
 		return &User{Id: parts[0], Name: parts[1]}, nil
-	}, Ptr(Struct(
+	}, Ptr(Bind[User](Struct(
 		Shape{
 			"Id":   String().Min(1),
 			"Name": String().Min(1),
 		},
-	)))
+	))))
 	var out *User
 	errs := s.Parse("1,John Doe", &out)
 	assert.Nil(t, errs)

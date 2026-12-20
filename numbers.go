@@ -231,8 +231,8 @@ func (v *NumberSchema[T]) validate(ctx *p.SchemaCtx) {
 // GLOBAL METHODS
 
 // Adds a transform function to the schema. Runs in the order it is called
-func (v *NumberSchema[T]) Transform(transform p.Transform[*T]) *NumberSchema[T] {
-	v.processors = append(v.processors, &p.TransformProcessor[*T]{Transform: transform})
+func (v *NumberSchema[T]) Transform(transform Transform[*T]) *NumberSchema[T] {
+	v.processors = append(v.processors, &p.TransformProcessor[*T]{Transform: p.Transform[*T](transform)})
 	return v
 }
 

@@ -24,6 +24,7 @@ func TestBoxedStringParse(t *testing.T) {
 	errs := s.Parse("hello", &box)
 	assert.Empty(t, errs)
 	assert.Equal(t, "hello", box.V)
+	assert.Len(t, s.Parse("hello", nil), 1)
 }
 
 func TestBoxedStringParseFailure(t *testing.T) {
@@ -267,10 +268,10 @@ func TestBoxedSliceParseFailure(t *testing.T) {
 
 func TestBoxedStructParse(t *testing.T) {
 	s := Boxed(
-		Struct(Shape{
+		Bind[BoxedUser](Struct(Shape{
 			"Id":   String().Min(1),
 			"Name": String().Min(1),
-		}),
+		})),
 		func(b UserBox, ctx Ctx) (BoxedUser, error) { return b.Value, nil },
 		func(u BoxedUser, ctx Ctx) (UserBox, error) { return UserBox{Value: u}, nil },
 	)
@@ -287,10 +288,10 @@ func TestBoxedStructParse(t *testing.T) {
 
 func TestBoxedStructParseFailure(t *testing.T) {
 	s := Boxed(
-		Struct(Shape{
+		Bind[BoxedUser](Struct(Shape{
 			"Id":   String().Min(1),
 			"Name": String().Min(5), // Name must be at least 5 chars
-		}),
+		})),
 		func(b UserBox, ctx Ctx) (BoxedUser, error) { return b.Value, nil },
 		func(u BoxedUser, ctx Ctx) (UserBox, error) { return UserBox{Value: u}, nil },
 	)

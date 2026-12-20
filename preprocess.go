@@ -9,12 +9,12 @@ import (
 )
 
 type PreprocessSchema[F any, T any] struct {
-	schema ZogSchema
+	schema SchemaFor[T]
 	fn     func(data F, ctx Ctx) (out T, err error)
 }
 
-// out should never be a pointer type
-func Preprocess[F any, T any](fn func(data F, ctx Ctx) (out T, err error), schema ZogSchema) *PreprocessSchema[F, T] {
+// Preprocess transforms input into the destination type of the inner schema.
+func Preprocess[F any, T any](fn func(data F, ctx Ctx) (out T, err error), schema SchemaFor[T]) *PreprocessSchema[F, T] {
 	return &PreprocessSchema[F, T]{fn: fn, schema: schema}
 }
 

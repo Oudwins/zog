@@ -154,9 +154,9 @@ func TestPtrSliceStruct(t *testing.T) {
 		Value int
 	}
 
-	schema := Slice(Ptr(Struct(Shape{
+	schema := Slice(Ptr(Bind[TestStruct](Struct(Shape{
 		"value": Int(),
-	})))
+	}))))
 	var out []*TestStruct
 
 	data := []any{
@@ -203,9 +203,9 @@ func TestPtrToStruct(t *testing.T) {
 	}
 
 	var dest *TestStruct
-	s := Ptr(Struct(Shape{
+	s := Ptr(Bind[TestStruct](Struct(Shape{
 		"value": Ptr(Int()),
-	}))
+	})))
 	in := map[string]any{
 		"value": 10,
 	}

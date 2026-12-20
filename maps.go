@@ -10,12 +10,12 @@ import (
 )
 
 // ! INTERNALS
-var _ ComplexZogSchema = &MapSchema[string, any]{}
+var _ SchemaFor[map[string]any] = &MapSchema[string, any]{}
 
 type MapSchema[K p.ZogPrimitive, V any] struct {
 	processors  []p.ZProcessor[any]
-	keySchema   PrimitiveZogSchema[K]
-	valueSchema ZogSchema
+	keySchema   SchemaFor[K]
+	valueSchema SchemaFor[V]
 	required    *p.Test[any]
 	defaultFunc func() map[K]V
 }
@@ -33,8 +33,8 @@ func (v *MapSchema[K, V]) setCoercer(c conf.CoercerFunc) {
 // ! USER FACING FUNCTIONS
 
 // Creates a map schema. That is a Zog representation of a map.
-// It takes a PrimitiveZogSchema for keys and a ZogSchema for values.
-func EXPERIMENTAL_MAP[K p.ZogPrimitive, V any](keySchema PrimitiveZogSchema[K], valueSchema ZogSchema, opts ...SchemaOption) *MapSchema[K, V] {
+// Key and value types are inferred from their schemas.
+func EXPERIMENTAL_MAP[K p.ZogPrimitive, V any](keySchema SchemaFor[K], valueSchema SchemaFor[V], opts ...SchemaOption) *MapSchema[K, V] {
 	s := &MapSchema[K, V]{
 		keySchema:   keySchema,
 		valueSchema: valueSchema,
@@ -134,7 +134,7 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 }
 
 // Parse the data into the destination map
-func (v *MapSchema[K, V]) Parse(data any, dest any, options ...ExecOption) ZogIssueList {
+func (v *MapSchema[K, V]) Parse(data any, dest *map[K]V, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -253,10 +253,8 @@ func (v *MapSchema[K, V]) process(ctx *p.SchemaCtx) {
 }
 
 // Adds transform function to schema.
-func (v *MapSchema[K, V]) Transform(transform Transform[any]) *MapSchema[K, V] {
-	v.processors = append(v.processors, &p.TransformProcessor[any]{
-		Transform: p.Transform[any](transform),
-	})
+func (v *MapSchema[K, V]) Transform(fn Transform[*map[K]V]) *MapSchema[K, V] {
+	v.processors = append(v.processors, adaptTransform(fn))
 	return v
 }
 
@@ -294,17 +292,14 @@ func (v *MapSchema[K, V]) DefaultFunc(defaultFunc func() map[K]V) *MapSchema[K, 
 // !TESTS
 
 // custom test function call it -> schema.Test(t z.Test)
-func (v *MapSchema[K, V]) Test(t Test[any]) *MapSchema[K, V] {
-	x := p.Test[any](t)
-	v.processors = append(v.processors, &x)
+func (v *MapSchema[K, V]) Test(t Test[*map[K]V]) *MapSchema[K, V] {
+	v.processors = append(v.processors, adaptTest(t))
 	return v
 }
 
 // Create a custom test function for the schema. This is similar to Zod's `.refine()` method.
-func (v *MapSchema[K, V]) TestFunc(testFunc BoolTFunc[any], opts ...TestOption) *MapSchema[K, V] {
-	t := p.NewTestFunc("", p.BoolTFunc[any](testFunc), opts...)
-	v.Test(Test[any](*t))
-	return v
+func (v *MapSchema[K, V]) TestFunc(fn BoolTFunc[*map[K]V], opts ...TestOption) *MapSchema[K, V] {
+	return v.Test(TestFunc("", fn, opts...))
 }
 
 // Minimum number of entries

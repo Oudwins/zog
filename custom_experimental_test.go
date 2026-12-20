@@ -467,7 +467,7 @@ func TestCustomSchemaInSlice_Parse(t *testing.T) {
 		errorMsg:  "string too short",
 	}
 
-	schema := Slice(Use(customSchema))
+	schema := Slice(Bind[string](Use(customSchema)))
 
 	var result []string
 	data := []any{"abc", "def", "ghi"}
@@ -494,7 +494,7 @@ func TestCustomSchemaInSlice_Validate(t *testing.T) {
 		errorMsg:  "value must be positive",
 	}
 
-	schema := Slice(Use(customSchema))
+	schema := Slice(Bind[int](Use(customSchema)))
 
 	// Test validation success
 	values := []int{1, 2, 3}
@@ -523,7 +523,7 @@ func TestCustomSchemaInSlice_ErrorPaths(t *testing.T) {
 		errorMsg:  "string too short",
 	}
 
-	schema := Slice(Use(customSchema))
+	schema := Slice(Bind[string](Use(customSchema)))
 
 	var result []string
 	data := []any{"abc", "ab", "defg"}
@@ -595,7 +595,7 @@ func TestPtrCustomSchema_Parse_Nil(t *testing.T) {
 		errorMsg:  "invalid value",
 	}
 
-	schema := Ptr(Use(customSchema))
+	schema := Ptr(Bind[string](Use(customSchema)))
 
 	var result *string
 	errs := schema.Parse(nil, &result)
@@ -617,7 +617,7 @@ func TestPtrCustomSchema_Parse_Value(t *testing.T) {
 		errorMsg:  "string too short",
 	}
 
-	schema := Ptr(Use(customSchema))
+	schema := Ptr(Bind[string](Use(customSchema)))
 
 	var result *string
 	errs := schema.Parse("test", &result)
@@ -640,7 +640,7 @@ func TestPtrCustomSchema_Validate_Nil(t *testing.T) {
 		errorMsg:  "invalid value",
 	}
 
-	schema := Ptr(Use(customSchema))
+	schema := Ptr(Bind[string](Use(customSchema)))
 
 	var result *string
 	errs := schema.Validate(&result)
@@ -794,9 +794,9 @@ func TestNestedSliceOfStructWithCustomSchema(t *testing.T) {
 		errorMsg:  "invalid ID",
 	}
 
-	schema := Slice(Struct(Shape{
+	schema := Slice(Bind[User](Struct(Shape{
 		"ID": Use(customSchema), // Match struct field name
-	}))
+	})))
 
 	var users []User
 	data := []any{
@@ -825,7 +825,7 @@ func TestNestedPtrToSliceOfCustomSchema(t *testing.T) {
 		errorMsg:  "string too short",
 	}
 
-	schema := Ptr(Slice(Use(customSchema)))
+	schema := Ptr(Slice(Bind[string](Use(customSchema))))
 
 	var result *[]string
 	data := []any{"abc", "def"}

@@ -70,7 +70,7 @@ func TestTimeSchemaNoMeta_FormatBehavior(t *testing.T) {
 
 func TestPreprocessSchemaNoMeta_GoTypeUsesRootType(t *testing.T) {
 	s := zog.Preprocess(
-		func(data any, ctx zog.Ctx) (any, error) {
+		func(data string, ctx zog.Ctx) (string, error) {
 			return data, nil
 		},
 		zog.String(),

@@ -155,8 +155,8 @@ func (v *StringSchema[T]) Trim() *StringSchema[T] {
 }
 
 // Adds a transform function to the schema. Runs in the order it is called
-func (v *StringSchema[T]) Transform(transform p.Transform[*T]) *StringSchema[T] {
-	v.processors = append(v.processors, &p.TransformProcessor[*T]{Transform: transform})
+func (v *StringSchema[T]) Transform(transform Transform[*T]) *StringSchema[T] {
+	v.processors = append(v.processors, &p.TransformProcessor[*T]{Transform: p.Transform[*T](transform)})
 
 	if EXHAUSTIVE_METADATA {
 		RegistryAdd(exMetaRegistry, v.processors[len(v.processors)-1], "ID", "custom")

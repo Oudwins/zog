@@ -18,16 +18,29 @@ z.String().TestFunc(func(data *string, ctx z.Ctx) bool { // notice that here Zog
 })
 ```
 
-Test funcs for structs and slices instead receive a pointer to the data to avoid copying large data structures. For example:
+Typed structs, slices and maps pass a pointer to the destination into `TestFunc`, `Test` and `Transform`. Go checks the callback type when you build the schema. With a [typed shape](/reference#structs), you can access the fields directly.
 
 ```go
-z.Struct(z.Shape{
-	"name": z.String(),
-}).TestFunc(func(dataPtr any, ctx z.Ctx) bool { // notice that here we have to cast the dataPtr because no inference for struct types
-	user := dataPtr.(*User)
-	return user.Name == "test"
+user := z.Struct(UserShape{Name: z.String()}).
+    Transform(func(u *User, ctx z.Ctx) error {
+        u.Name = strings.TrimSpace(u.Name)
+        return nil
+    }).
+    TestFunc(func(u *User, ctx z.Ctx) bool {
+        return u.Name != ""
+    }, z.Message("Enter a name"))
+
+users := z.Slice(user).TestFunc(func(values *[]User, ctx z.Ctx) bool {
+    return len(*values) <= 10
 })
+
+scores := z.EXPERIMENTAL_MAP(z.String(), z.Int()).
+    TestFunc(func(values *map[string]int, ctx z.Ctx) bool {
+        return (*values)["total"] >= 0
+    })
 ```
+
+A dynamic struct built with `z.Struct(z.Shape{...})` still passes the destination pointer as `any`. When wrapping a dynamic child in a typed container, supply its type first, for example `z.Slice(z.Bind[User](legacyUser))`.
 
 > **Pro tip**
 > It is very likely that you may want to set custom messages or paths, you can do that like with any other tests with `TestOptions`. For more on this checkout the [Anatomy of a Schema](/core-concepts/anatomy-of-schema#test-options) page.
@@ -65,32 +78,28 @@ sessionSchema := z.String().Test(z.Test{
 
 ## Making Reusable Tests
 
-In general, I recommend you wrap your reusable tests in a function. Here are examples for both simple and complex tests:
+Use the public types `z.BoolTFunc[*T]`, `z.Test[*T]` and `z.Transform[*T]` for reusable callbacks on a schema with destination `T`. A dynamic struct uses `any` for the destination pointer.
 
 ```go
+var enabled z.BoolTFunc[*bool] = func(v *bool, _ z.Ctx) bool { return *v }
+var flag = z.Bool().Test(z.TestFunc("enabled", enabled))
 
-// Notice how we can pass default values to the test which can then be overriden by the function called. This is super nice if you need it!
-func MySimpleTest(opts ...z.TestOption) z.Test[any] {
-	options := []TestOption{
-		Message("Default message, can be overriden"),
-	}
-	options = append(options, opts...)
-  return z.TestFunc(
-    func (val any, ctx z.Ctx) bool {
-      user := val.(*User)
-      return user.Name == "test" // or any other validation
-    },
-   ...options
-  )
+var trim z.Transform[*string] = func(v *string, _ z.Ctx) error {
+    *v = strings.TrimSpace(*v)
+    return nil
+}
+var name = z.String().Transform(trim)
+```
+
+You can also return a reusable test from a function.
+
+```go
+func HasName(opts ...z.TestOption) z.Test[*User] {
+    return z.TestFunc("has_name", func(user *User, ctx z.Ctx) bool {
+        return user.Name != ""
+    }, opts...)
 }
 
-
-func MyComplexTest() z.Test[*string] {
-  return z.Test{
-    Func: func (valPtr *string, ctx z.Ctx) {
-      // complex test here
-    }
-  }
-}
-
+var user = z.Struct(UserShape{Name: z.String()}).
+    Test(HasName(z.Message("Enter a name")))
 ```

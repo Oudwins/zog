@@ -100,7 +100,7 @@ func TestGeneratedSchemaValidatesRecursiveZSSDocument(t *testing.T) {
 		Value    string
 		Children []*Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
 			"value":    zog.String(),
 			"children": zog.Slice(self()),

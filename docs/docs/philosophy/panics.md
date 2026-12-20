@@ -40,6 +40,13 @@ schema.Parse(map[string]any{"name": "zog"}, &User{}) // this will panic even if 
 schema.Validate(&User2{})                            // This will panic because the structure does not match the schema
 ```
 
+[Typed shapes](/reference#structs) are checked when you call `z.Struct`. It panics if the model is not a struct, or if a shape field holds a nil schema pointer or does not match an exported field of the model. Generated shapes always match their model, so there this only happens when you pass a nil schema pointer:
+
+```go
+var name *z.StringSchema[string] // nil
+z.Struct(UserShape{Name: name})  // this will panic. Leave the field out if you don't want to process it
+```
+
 ### Type Cast Errors
 
 There are multiple ways in which a type cast error can occur. For example:

@@ -139,20 +139,22 @@ func form(data url.Values, tag *string) p.DataProvider {
 // 	return form(data)
 // }
 
-type HttpParserSchema struct {
+type HttpParserSchema[D any] struct {
 	s zog.ZogSchema
 }
 
-// Wraps a schema so it can parse an *http.Request
-// Usage:
-// zhttp.HttpParser(schema).Parse(r, &dest)
-func HttpParser(s zog.ZogSchema) *HttpParserSchema {
-	return &HttpParserSchema{s}
+// HttpParser wraps a schema and preserves its Parse destination.
+// For a typed User schema, D is *User. For a dynamic shape, D is any.
+func HttpParser[I, D any](s interface {
+	zog.ZogSchema
+	Parse(I, D, ...zog.ExecOption) zog.ZogIssueList
+}) *HttpParserSchema[D] {
+	return &HttpParserSchema[D]{s}
 }
 
 // Parses JSON, Form & Query data from the request based on the Content-Type header and then parses it into dest with the wrapped schema.
 // If the request data cannot be parsed, a single root issue is returned and the schema is not run.
-func (h *HttpParserSchema) Parse(r *http.Request, dest any, options ...zog.ExecOption) zog.ZogIssueList {
+func (h *HttpParserSchema[D]) Parse(r *http.Request, dest D, options ...zog.ExecOption) zog.ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)

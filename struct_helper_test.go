@@ -133,6 +133,18 @@ func TestStructPick(t *testing.T) {
 	assert.Equal(t, o.Age, 0) // Age should be zero since it was not picked
 }
 
+func TestStructPickUnknownField(t *testing.T) {
+	s := Struct(Shape{"Name": String().Required()})
+	for _, key := range []any{"Nmae", map[string]bool{"Nmae": true, "Ignored": false}} {
+		var dest struct{ Name string }
+		issues := s.Pick("Name", key).Parse(map[string]any{"Name": "Ada"}, &dest)
+		assert.Equal(t, "Ada", dest.Name)
+		if assert.Len(t, issues, 1) {
+			assert.Equal(t, zconst.IssueCodeMissingField, issues[0].Code)
+		}
+	}
+}
+
 func TestStructOmit(t *testing.T) {
 	type User struct {
 		Name  string

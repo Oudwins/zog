@@ -9,19 +9,19 @@ import (
 type CreateBoxFunc[T any, B any] func(data T, ctx Ctx) (B, error)
 type UnboxFunc[B any, T any] func(data B, ctx Ctx) (T, error)
 
-var _ ComplexZogSchema = &BoxedSchema[any, any]{}
+var _ SchemaFor[any] = &BoxedSchema[any, any]{}
 
 type BoxedSchema[B any, T any] struct {
-	schema ZogSchema
+	schema SchemaFor[T]
 	unbox  UnboxFunc[B, T]
 	box    CreateBoxFunc[T, B]
 }
 
-func Boxed[B any, T any](schema ZogSchema, unboxFunc UnboxFunc[B, T], boxFunc CreateBoxFunc[T, B]) *BoxedSchema[B, T] {
+func Boxed[B any, T any](schema SchemaFor[T], unboxFunc UnboxFunc[B, T], boxFunc CreateBoxFunc[T, B]) *BoxedSchema[B, T] {
 	return &BoxedSchema[B, T]{schema: schema, unbox: unboxFunc, box: boxFunc}
 }
 
-func (s *BoxedSchema[B, T]) Parse(data any, dest any, options ...ExecOption) ZogIssueList {
+func (s *BoxedSchema[B, T]) Parse(data any, dest *B, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -83,7 +83,7 @@ func (s *BoxedSchema[B, T]) validate(ctx *p.SchemaCtx) {
 
 func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 	boxPtr, ok := ctx.ValPtr.(*B)
-	if !ok {
+	if !ok || boxPtr == nil {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not of type *B
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer matching boxed schema type", ctx.ValPtr, "processing a boxed schema"))

@@ -1,13 +1,15 @@
 package zog
 
 import (
+	"reflect"
+
 	p "github.com/Oudwins/zog/pkgs/internals"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
 )
 
 // The ZogSchema is the interface all schemas must implement
-// This is most useful for internal use. If you are looking to pass schemas around, use the ComplexZogSchema or PrimitiveZogSchema interfaces if possible.
+// Use SchemaFor[T] to preserve the destination when composing schemas.
 type ZogSchema interface {
 	process(ctx *p.SchemaCtx)
 	validate(ctx *p.SchemaCtx)
@@ -16,8 +18,7 @@ type ZogSchema interface {
 	toZSS(*ZSSSerializeCtx) *zss.ZSSSchema
 }
 
-// This is a common interface for all complex schemas (i.e structs, slices, pointers...)
-// You can use this to pass any complex schema around
+// ComplexZogSchema is a schema with a dynamic Parse destination.
 type ComplexZogSchema interface {
 	ZogSchema
 	Parse(val any, dest any, options ...ExecOption) ZogIssueList
@@ -48,6 +49,50 @@ type BoolTFunc[T any] p.BoolTFunc[T]
 // Creates a reusable testFunc you can add to schemas by doing schema.Test(z.TestFunc()). Has the same API as schema.TestFunc() so it is recommended you use that one for non reusable tests.
 func TestFunc[T any](IssueCode zconst.ZogIssueCode, fn BoolTFunc[T], options ...p.TestOption) Test[T] {
 	return Test[T](*p.NewTestFunc(IssueCode, p.BoolTFunc[T](fn), options...))
+}
+
+// Typed callbacks share the existing processor lists. Embedding the original
+// processors keeps their test options and serialization metadata intact.
+type testAdapter[T any] struct{ p.Test[*T] }
+
+func adaptTest[T any](t Test[*T]) *testAdapter[T] {
+	return &testAdapter[T]{p.Test[*T](t)}
+}
+
+func (a *testAdapter[T]) ZProcess(value any, ctx Ctx) {
+	if dest := callbackDestination[T](value, ctx); dest != nil {
+		a.Test.ZProcess(dest, ctx)
+	}
+}
+
+type transformAdapter[T any] struct{ p.TransformProcessor[*T] }
+
+func adaptTransform[T any](fn Transform[*T]) *transformAdapter[T] {
+	return &transformAdapter[T]{p.TransformProcessor[*T]{Transform: p.Transform[*T](fn)}}
+}
+
+func (a *transformAdapter[T]) ZProcess(value any, ctx Ctx) {
+	if dest := callbackDestination[T](value, ctx); dest != nil {
+		a.TransformProcessor.ZProcess(dest, ctx)
+	}
+}
+
+func callbackDestination[T any](value any, ctx Ctx) *T {
+	dest, ok := value.(*T)
+	if !ok {
+		// A dynamic shape can target a named slice or map. Convert the pointer
+		// so a transform that replaces the container updates the original field.
+		v := reflect.ValueOf(value)
+		if target := reflect.TypeFor[*T](); v.Kind() == reflect.Pointer && v.CanConvert(target) {
+			dest = v.Convert(target).Interface().(*T)
+		}
+	}
+	if dest == nil {
+		c := ctx.(*p.SchemaCtx)
+		c.ExecCtx.AddIssue(c.IssueFromInvalidType("pointer matching callback destination", value, "running a typed callback"))
+		c.Exit = true
+	}
+	return dest
 }
 
 // ! PRIMITIVE PROCESSING -> Not userspace code
