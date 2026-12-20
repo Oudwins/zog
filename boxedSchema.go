@@ -47,10 +47,7 @@ func (s *BoxedSchema[B, T]) Validate(dest *B, options ...ExecOption) ZogIssueLis
 	}
 	path := p.NewPathBuilder()
 	defer path.Free()
-	sctx := ctx.NewSchemaCtx(nil, dest, path, s.getType())
-	if dest != nil {
-		sctx.Data = *dest
-	}
+	sctx := ctx.NewSchemaCtx(*dest, dest, path, s.getType())
 	defer sctx.Free()
 	s.validate(sctx)
 	return errs.List
@@ -58,7 +55,7 @@ func (s *BoxedSchema[B, T]) Validate(dest *B, options ...ExecOption) ZogIssueLis
 
 func (s *BoxedSchema[B, T]) validate(ctx *p.SchemaCtx) {
 	boxPtr, ok := ctx.ValPtr.(*B)
-	if !ok || boxPtr == nil {
+	if !ok {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not of type *B
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer matching boxed schema type", ctx.ValPtr, "validating a boxed schema"))

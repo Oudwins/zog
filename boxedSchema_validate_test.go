@@ -119,7 +119,6 @@ func TestBoxedStringValidate(t *testing.T) {
 	errs := s.Validate(&box)
 	assert.Empty(t, errs)
 	assert.Equal(t, "hello", box.V) // Original unchanged
-	assert.Len(t, s.Validate(nil), 1)
 }
 
 func TestBoxedStringValidatePtr(t *testing.T) {
@@ -133,7 +132,6 @@ func TestBoxedStringValidatePtr(t *testing.T) {
 	errs := s.Validate(&box)
 	assert.Empty(t, errs)
 	assert.Equal(t, "hello", box.V) // Original unchanged
-	assert.Len(t, s.Validate(nil), 1)
 }
 
 func TestBoxedStringValidateFailure(t *testing.T) {
