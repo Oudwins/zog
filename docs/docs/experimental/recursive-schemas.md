@@ -12,20 +12,15 @@ Define schemas that reference themselves recursively, enabling validation of rec
 
 Recursive schemas solve the problem of defining schemas for data structures that contain references to themselves. Without recursive schemas, you cannot define a schema for a struct that contains a field of its own type.
 
-## Typed shapes
+## Generated shapes
 
-Use `z.StructSelf[Node]` to refer to a [typed struct schema](/reference#structs) inside its own definition. Go infers the model and the concrete schema from the callback.
+Generate `NodeShape` with `go generate ./...`. Use `z.StructSelf[Node]` to refer to a [typed struct schema](/reference#structs) inside its own definition. Go infers the model and the concrete schema from the callback.
 
 ```go
+//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
 type Node struct {
     Value int
     Next  *Node
-}
-
-type NodeShape struct {
-    z.ZShapeFor[Node]
-    Value z.SchemaFor[int]
-    Next  z.SchemaFor[*Node]
 }
 
 var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[Node]) *z.StructSchema[Node] {
