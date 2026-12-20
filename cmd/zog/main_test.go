@@ -81,6 +81,7 @@ type MyID string
 // User is a user.
 type User struct {
  Name, Email string
+ For string
  Left l.Item
  Right []*r.Item
  Item items.Item
@@ -118,13 +119,13 @@ import (
 )
 func TestInline(t *testing.T) {
  address := z.Struct(UserAddressShape{ID:z.Int().GT(0), Stops:z.Slice(z.Ptr(z.Struct(UserAddressStopsShape{})))})
- schema := z.Struct(UserShape{ID:z.StringLike[MyID](), Address:address})
+ schema := z.Struct(UserShape{ID:z.StringLike[MyID](), For:z.String().Required(), Address:address})
  var u User
  u.Address.name = "private"
- if issues := schema.Parse(map[string]any{"ID":"abc", "Address":map[string]any{"id":"42"}}, &u); len(issues)!=0 {
+ if issues := schema.Parse(map[string]any{"ID":"abc", "For":"Ada", "Address":map[string]any{"id":"42"}}, &u); len(issues)!=0 {
   t.Fatal(issues)
  }
- if u.ID!="abc" || u.Address.ID!=42 || u.Address.name!="private" { t.Fatal(u) }
+ if u.ID!="abc" || u.For!="Ada" || u.Address.ID!=42 || u.Address.name!="private" { t.Fatal(u) }
  if issues := address.Validate(&u.Address); len(issues)!=0 { t.Fatal(issues) }
  u.Address.ID = -1
  if issues := schema.Validate(&u); len(issues)!=1 { t.Fatal(issues) }
@@ -140,6 +141,9 @@ func TestInline(t *testing.T) {
 	require.Contains(t, out, "shadows predeclared type string")
 	require.NoFileExists(t, filepath.Join(dir, "zog_Item_gen.go"))
 	require.NoError(t, os.Remove(filepath.Join(dir, "shadow.go")))
+	write("reserved.go", "package app\ntype Reserved struct{ ZShapeFor string }")
+	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-type", "Reserved")
+	require.Contains(t, out, "Reserved.ZShapeFor: field name conflicts with the embedded shape marker")
 	runGo(false, "generate", "./...")
 	write("platform_"+runtime.GOOS+".go", "package app\ntype Platform struct{}")
 	write("tagged.go", "//go:build !never\n\npackage app\ntype Tagged struct{}")

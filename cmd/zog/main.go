@@ -23,6 +23,7 @@ import (
 )
 
 const zogPath = "github.com/Oudwins/zog"
+const shapeMarker = "ZShapeFor"
 
 func main() {
 	if err := run(os.Args[1:], os.Stderr); err != nil {
@@ -309,7 +310,7 @@ func generate(src, dst *packages.Package, names []string, header, output string)
 		} else {
 			modelName = types.TypeString(m.model, qualify)
 		}
-		fmt.Fprintf(&body, "type %sShape struct {\n%sZShapeFor[%s]\n", m.name, prefix, modelName)
+		fmt.Fprintf(&body, "type %sShape struct {\n%s[%s]\n", m.name, prefix+shapeMarker, modelName)
 		var guard bytes.Buffer
 		exact := true
 		for i := 0; i < m.fields.NumFields(); i++ {
@@ -322,8 +323,8 @@ func generate(src, dst *packages.Package, names []string, header, output string)
 				continue
 			}
 			typ := types.TypeString(field.Type(), qualify)
-			if field.Name() == "ZShapeFor" {
-				return nil, fmt.Errorf("%s.%s: unsupported shape field (%s)", m.name, field.Name(), typ)
+			if field.Name() == shapeMarker {
+				return nil, fmt.Errorf("%s.%s: field name conflicts with the embedded shape marker", m.name, field.Name())
 			}
 			if err := checkFieldType(typ, foreignDst); err != nil {
 				return nil, fmt.Errorf("%s.%s: %w", m.name, field.Name(), err)
