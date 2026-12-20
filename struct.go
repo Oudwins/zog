@@ -134,7 +134,6 @@ func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
 		subCtx.DType = processor.getType()
-		subCtx.CanCatch = false
 		subCtx.Exit = false
 		processor.process(subCtx)
 		subCtx.Path.Pop()
@@ -224,8 +223,6 @@ func (v *DynamicStructSchema) validate(ctx *p.SchemaCtx) {
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
 		subCtx.DType = schema.getType()
-		subCtx.CanCatch = false
-		subCtx.Exit = false
 		schema.validate(subCtx)
 		subCtx.Path.Pop()
 	}

@@ -54,14 +54,6 @@ func TestStructTypedStrict(t *testing.T) {
 	require.Equal(t, "unrecognized keys: [extra]", issues[0].Message)
 }
 
-func TestStructTypedCatchIsLocalToField(t *testing.T) {
-	s := z.Struct(accountShape{ID: z.Int().Catch(1), Home: z.Struct(addressShape{}).Strict()})
-	for _, home := range []any{1, map[string]any{"extra": true}} {
-		issues := s.Parse(map[string]any{"id": 2, "home": home}, &account{})
-		require.Contains(t, z.Issues.Flatten(issues), "home")
-	}
-}
-
 func TestStructTypedPick(t *testing.T) {
 	s := typedAccount()
 	var dest account

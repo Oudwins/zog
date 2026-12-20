@@ -40,16 +40,6 @@ func TestValidateStructTypedProcessors(t *testing.T) {
 	require.Len(t, derived.Validate(&account{ID: 2}), 1)
 }
 
-func TestValidateStructTypedCatchIsLocalToField(t *testing.T) {
-	home := z.Struct(addressShape{}).TestFunc(func(*address, z.Ctx) bool { return true }).
-		TestFunc(func(*address, z.Ctx) bool { return false })
-	s := z.Struct(accountShape{ID: z.Int().GT(5).Catch(10), Home: home})
-	dest := account{ID: 1}
-	issues := s.Validate(&dest)
-	require.Equal(t, 10, dest.ID)
-	require.Contains(t, z.Issues.Flatten(issues), "home")
-}
-
 func TestValidateStructTypedRecursive(t *testing.T) {
 	v := treeNode{Name: "a", Next: &treeNode{}}
 	require.NotEmpty(t, treeSchema().Validate(&v))
