@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -107,6 +108,53 @@ type NullString struct {
 // ============================================================================
 // 1. Primitive Type Boxing (struct box)
 // ============================================================================
+
+func TestBoxedValidateNilPointer(t *testing.T) {
+	unboxed, boxed := 0, 0
+	s := Boxed(
+		String().Min(3),
+		func(b *StringBox, _ Ctx) (string, error) {
+			unboxed++
+			return b.V, nil
+		},
+		func(v string, _ Ctx) (*StringBox, error) {
+			boxed++
+			return &StringBox{V: v}, nil
+		},
+	)
+
+	var box *StringBox
+	for name, dest := range map[string]**StringBox{"nil destination": nil, "nil box": &box} {
+		t.Run(name, func(t *testing.T) {
+			errs := s.Validate(dest)
+			if assert.Len(t, errs, 1) {
+				assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+			}
+			assert.Zero(t, unboxed)
+			assert.Zero(t, boxed)
+			assert.Nil(t, box)
+		})
+	}
+	box = &StringBox{V: "hello"}
+	assert.Empty(t, s.Validate(&box))
+	assert.Equal(t, 1, unboxed)
+	assert.Equal(t, 1, boxed)
+	assert.Equal(t, "hello", box.V)
+}
+
+func TestBoxedValidateNilInterface(t *testing.T) {
+	s := Boxed(
+		String(),
+		func(b StringValuer, _ Ctx) (string, error) { return b.Value() },
+		nil,
+	)
+	for _, box := range []StringValuer{nil, (*myStringValuer)(nil)} {
+		errs := s.Validate(&box)
+		if assert.Len(t, errs, 1) {
+			assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+		}
+	}
+}
 
 func TestBoxedStringValidate(t *testing.T) {
 	s := Boxed(

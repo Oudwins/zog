@@ -318,6 +318,8 @@ schema := z.Boxed(
 - **Parse**: Accepts raw data, box values (`B`), or pointers to boxes (`*B`). If the input is a box, it unboxes it first before processing. The value will be boxed back into the original type if a `boxFunc` is provided.
 - **Validate**: Validates an existing box value, applies transformations, and re-boxes the result back into the original box if a `boxFunc` is provided.
 
+Pass a non-nil destination to both methods. When the box itself is a pointer, `Validate` also requires a non-nil box. A missing destination or a nil box during validation returns an invalid-type issue before either callback runs. A valid box can still contain an optional nil field.
+
 **Notes:**
 
 - Transforms, defaults, catch values, and all other schema features work normally and propagate back to the box

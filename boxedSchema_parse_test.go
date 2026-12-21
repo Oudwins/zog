@@ -6,12 +6,29 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
 // ============================================================================
 // 1. Primitive Type Parsing (struct box) - Raw Data Input
 // ============================================================================
+
+func TestBoxedParseNilDestination(t *testing.T) {
+	s := Boxed(
+		String(),
+		func(b StringBox, _ Ctx) (string, error) { return b.V, nil },
+		func(v string, _ Ctx) (StringBox, error) {
+			t.Fatal("unexpected box callback")
+			return StringBox{}, nil
+		},
+	)
+	var dest *StringBox
+	errs := s.Parse("hello", dest)
+	if assert.Len(t, errs, 1) {
+		assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+	}
+}
 
 func TestBoxedStringParse(t *testing.T) {
 	s := Boxed(

@@ -1,6 +1,8 @@
 package zog
 
 import (
+	"reflect"
+
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/zconst"
@@ -47,7 +49,11 @@ func (s *BoxedSchema[B, T]) Validate(dest *B, options ...ExecOption) ZogIssueLis
 	}
 	path := p.NewPathBuilder()
 	defer path.Free()
-	sctx := ctx.NewSchemaCtx(*dest, dest, path, s.getType())
+	var data any
+	if dest != nil {
+		data = *dest
+	}
+	sctx := ctx.NewSchemaCtx(data, dest, path, s.getType())
 	defer sctx.Free()
 	s.validate(sctx)
 	return errs.List
@@ -55,10 +61,14 @@ func (s *BoxedSchema[B, T]) Validate(dest *B, options ...ExecOption) ZogIssueLis
 
 func (s *BoxedSchema[B, T]) validate(ctx *p.SchemaCtx) {
 	boxPtr, ok := ctx.ValPtr.(*B)
-	if !ok {
+	if !ok || boxPtr == nil {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not of type *B
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer matching boxed schema type", ctx.ValPtr, "validating a boxed schema"))
+		return
+	}
+	if box := reflect.ValueOf(*boxPtr); !box.IsValid() || (box.Kind() == reflect.Pointer && box.IsNil()) {
+		ctx.AddIssue(ctx.IssueFromInvalidType("non-nil box", *boxPtr, "validating a boxed schema"))
 		return
 	}
 	unboxed, err := s.unbox(*boxPtr, ctx)
@@ -83,7 +93,7 @@ func (s *BoxedSchema[B, T]) validate(ctx *p.SchemaCtx) {
 
 func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 	boxPtr, ok := ctx.ValPtr.(*B)
-	if !ok {
+	if !ok || boxPtr == nil {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not of type *B
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer matching boxed schema type", ctx.ValPtr, "processing a boxed schema"))
