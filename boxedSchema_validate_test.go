@@ -152,6 +152,7 @@ func TestBoxedValidateNilAfterCatch(t *testing.T) {
 	errs := s.Validate(&boxes)
 	if assert.Len(t, errs, 1) {
 		assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+		assert.Equal(t, boxes[1], errs[0].Value)
 	}
 	assert.Nil(t, boxes[1])
 }

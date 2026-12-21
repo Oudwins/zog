@@ -73,6 +73,7 @@ func (s *BoxedSchema[B, T]) validate(ctx *p.SchemaCtx) {
 		return
 	}
 	if isNilBox(*boxPtr) {
+		ctx.Data = *boxPtr
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("non-nil box", *boxPtr, "validating a boxed schema"))
 		return
 	}
