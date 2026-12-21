@@ -142,6 +142,20 @@ func TestBoxedValidateNilPointer(t *testing.T) {
 	assert.Equal(t, "hello", box.V)
 }
 
+func TestBoxedValidateNilAfterCatch(t *testing.T) {
+	s := Slice(Boxed(
+		String().Catch("fallback"),
+		func(b *StringBox, _ Ctx) (string, error) { return b.V, nil },
+		nil,
+	))
+	boxes := []*StringBox{{V: "hello"}, nil}
+	errs := s.Validate(&boxes)
+	if assert.Len(t, errs, 1) {
+		assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+	}
+	assert.Nil(t, boxes[1])
+}
+
 func TestBoxedValidateNilInterface(t *testing.T) {
 	s := Boxed(
 		String(),

@@ -30,6 +30,23 @@ func TestBoxedParseNilDestination(t *testing.T) {
 	}
 }
 
+func TestBoxedParseNilInputPointer(t *testing.T) {
+	s := Boxed(
+		String(),
+		func(b *StringBox, _ Ctx) (string, error) { return b.V, nil },
+		func(v string, _ Ctx) (*StringBox, error) { return &StringBox{V: v}, nil },
+	)
+	var box *StringBox
+	for _, data := range []any{box, &box, (**StringBox)(nil)} {
+		dest := &StringBox{V: "original"}
+		errs := s.Parse(data, &dest)
+		if assert.Len(t, errs, 1) {
+			assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+		}
+		assert.Equal(t, "original", dest.V)
+	}
+}
+
 func TestBoxedStringParse(t *testing.T) {
 	s := Boxed(
 		String().Min(3),

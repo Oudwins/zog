@@ -59,6 +59,11 @@ func (s *BoxedSchema[B, T]) Validate(dest *B, options ...ExecOption) ZogIssueLis
 	return errs.List
 }
 
+func isNilBox(value any) bool {
+	box := reflect.ValueOf(value)
+	return !box.IsValid() || (box.Kind() == reflect.Pointer && box.IsNil())
+}
+
 func (s *BoxedSchema[B, T]) validate(ctx *p.SchemaCtx) {
 	boxPtr, ok := ctx.ValPtr.(*B)
 	if !ok || boxPtr == nil {
@@ -67,8 +72,8 @@ func (s *BoxedSchema[B, T]) validate(ctx *p.SchemaCtx) {
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer matching boxed schema type", ctx.ValPtr, "validating a boxed schema"))
 		return
 	}
-	if box := reflect.ValueOf(*boxPtr); !box.IsValid() || (box.Kind() == reflect.Pointer && box.IsNil()) {
-		ctx.AddIssue(ctx.IssueFromInvalidType("non-nil box", *boxPtr, "validating a boxed schema"))
+	if isNilBox(*boxPtr) {
+		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("non-nil box", *boxPtr, "validating a boxed schema"))
 		return
 	}
 	unboxed, err := s.unbox(*boxPtr, ctx)
@@ -104,7 +109,10 @@ func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 	var innerData any
 	switch d := ctx.Data.(type) {
 	case B:
-		// Unbox B to get T
+		if isNilBox(d) {
+			ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("non-nil box", d, "processing a boxed schema"))
+			return
+		}
 		unboxed, err := s.unbox(d, ctx)
 		if err != nil {
 			ctx.AddIssue(ctx.IssueFromUnknownError(err))
@@ -112,7 +120,10 @@ func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 		}
 		innerData = unboxed
 	case *B:
-		// Dereference and unbox
+		if d == nil || isNilBox(*d) {
+			ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("non-nil box", d, "processing a boxed schema"))
+			return
+		}
 		unboxed, err := s.unbox(*d, ctx)
 		if err != nil {
 			ctx.AddIssue(ctx.IssueFromUnknownError(err))
