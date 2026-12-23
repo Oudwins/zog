@@ -1,6 +1,8 @@
 package zog
 
 import (
+	"math"
+	"sync"
 	"testing"
 	"time"
 
@@ -384,4 +386,37 @@ func TestValidateMapValueTransformAndDefaultWriteBack(t *testing.T) {
 
 	assert.Empty(t, issues)
 	assert.Equal(t, map[string]string{"a": "hello!", "b": "fallback!"}, m)
+}
+
+func TestValidateMapKeepsReplacementWithEqualContent(t *testing.T) {
+	original := []int{1}
+	value := EXPERIMENTAL_ANY().Transform(func(v *any, _ Ctx) error {
+		*v = append([]int(nil), (*v).([]int)...)
+		return nil
+	})
+	m := map[string]any{"a": original}
+
+	issues := EXPERIMENTAL_MAP[string, any](String(), value).Validate(&m)
+	original[0] = 2
+
+	assert.Empty(t, issues)
+	assert.Equal(t, []int{1}, m["a"])
+}
+
+// Run with -race: validating an unchanged map must not write to it.
+func TestValidateMapDoesNotWriteUnchangedValues(t *testing.T) {
+	s := EXPERIMENTAL_MAP[string, any](String(), EXPERIMENTAL_ANY())
+	m := map[string]any{"nan": math.NaN(), "func": func() {}}
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 100 {
+				assert.Empty(t, s.Validate(&m))
+			}
+		}()
+	}
+	wg.Wait()
 }

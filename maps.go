@@ -3,6 +3,7 @@ package zog
 import (
 	"fmt"
 	"reflect"
+	"unsafe"
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
@@ -116,8 +117,12 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 		// This ensures proper handling of interface types like `any`
 		valueType := refVal.Type().Elem()
 		valuePtr := reflect.New(valueType).Interface()
-		original := refVal.MapIndex(key)
-		reflect.ValueOf(valuePtr).Elem().Set(original)
+		validated := reflect.ValueOf(valuePtr).Elem()
+		validated.Set(refVal.MapIndex(key))
+		// The raw bytes of the copy tell whether it was assigned to. reflect.DeepEqual
+		// can't: NaN and funcs are never equal, and a cloned slice is equal to its source.
+		raw := unsafe.Slice((*byte)(validated.Addr().UnsafePointer()), valueType.Size())
+		before := string(raw)
 		subCtx.ValPtr = valuePtr
 		subCtx.Path.Push(&k)
 		subCtx.Exit = false
@@ -126,8 +131,7 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 
 		// The value was validated in a copy, so store changes made by transforms or
 		// defaults. Unchanged entries are not written, to keep the map read only then.
-		validated := reflect.ValueOf(valuePtr).Elem()
-		if !reflect.DeepEqual(original.Interface(), validated.Interface()) {
+		if string(raw) != before {
 			refVal.SetMapIndex(key, validated)
 		}
 	}
