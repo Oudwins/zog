@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Oudwins/zog/pkgs/internals/tutils"
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -303,4 +305,35 @@ func TestPreprocessPartOfStructValidate(t *testing.T) {
 	assert.Equal(t, "ONE", out.Id)
 	assert.Equal(t, "John Doe", out.Name)
 	assert.Equal(t, 21, out.Age)
+}
+
+func TestPreprocessNilDestinationValidate(t *testing.T) {
+	calls := 0
+	toHello := func(_ any, _ Ctx) (string, error) {
+		calls++
+		return "hello", nil
+	}
+
+	for _, s := range []*PreprocessSchema[any, string]{
+		Preprocess(toHello, String()),
+		Preprocess(toHello, String().Catch("caught")),
+	} {
+		errs := s.Validate(nil)
+		if assert.Len(t, errs, 1) {
+			assert.Equal(t, zconst.IssueCodeInvalidType, errs[0].Code)
+			tutils.VerifyDefaultIssueMessages(t, errs)
+		}
+	}
+	assert.Zero(t, calls)
+}
+
+func TestPreprocessPointerToNilValidate(t *testing.T) {
+	word := "hello"
+	s := Preprocess(func(_ any, _ Ctx) (*string, error) {
+		return &word, nil
+	}, Ptr(String()).NotNil())
+
+	var out *string
+	assert.Empty(t, s.Validate(&out))
+	assert.Equal(t, &word, out)
 }

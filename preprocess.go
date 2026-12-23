@@ -41,6 +41,18 @@ func (s *PreprocessSchema[F, T]) validate(ctx *p.SchemaCtx) {
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("preprocess input type", ctx.ValPtr, "validating a preprocessed schema"))
 		return
 	}
+	destIsNil := false
+	switch dest := ctx.ValPtr.(type) {
+	case *T:
+		destIsNil = dest == nil
+	case **T:
+		destIsNil = dest == nil
+	}
+	if destIsNil {
+		// This issue is uncatchable too, there is nowhere to write the value
+		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("non-nil pointer", ctx.ValPtr, "validating a preprocessed schema"))
+		return
+	}
 	out, err := s.fn(v, ctx)
 	if err != nil {
 		ctx.AddIssue(ctx.Issue().SetMessage(err.Error()))
