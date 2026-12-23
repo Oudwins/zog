@@ -357,3 +357,31 @@ func TestValidateMapKeyValidation(t *testing.T) {
 	assert.NotEmpty(t, errs)
 	tutils.VerifyDefaultIssueMessages(t, errs)
 }
+
+func TestValidateMapTransformWritesBackValue(t *testing.T) {
+	value := EXPERIMENTAL_ANY().Transform(func(v *any, _ Ctx) error {
+		*v = 42
+		return nil
+	})
+	s := EXPERIMENTAL_MAP[string, any](String(), value)
+	m := map[string]any{"a": "hello"}
+
+	issues := s.Validate(&m)
+
+	assert.Empty(t, issues)
+	assert.Equal(t, 42, m["a"])
+}
+
+func TestValidateMapValueTransformAndDefaultWriteBack(t *testing.T) {
+	value := String().Default("fallback").Transform(func(v *string, _ Ctx) error {
+		*v = *v + "!"
+		return nil
+	})
+	s := EXPERIMENTAL_MAP[string, string](String(), value)
+	m := map[string]string{"a": "hello", "b": ""}
+
+	issues := s.Validate(&m)
+
+	assert.Empty(t, issues)
+	assert.Equal(t, map[string]string{"a": "hello!", "b": "fallback!"}, m)
+}

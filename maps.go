@@ -116,12 +116,20 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 		// This ensures proper handling of interface types like `any`
 		valueType := refVal.Type().Elem()
 		valuePtr := reflect.New(valueType).Interface()
-		reflect.ValueOf(valuePtr).Elem().Set(refVal.MapIndex(key))
+		original := refVal.MapIndex(key)
+		reflect.ValueOf(valuePtr).Elem().Set(original)
 		subCtx.ValPtr = valuePtr
 		subCtx.Path.Push(&k)
 		subCtx.Exit = false
 		v.valueSchema.validate(subCtx)
 		subCtx.Path.Pop()
+
+		// The value was validated in a copy, so store changes made by transforms or
+		// defaults. Unchanged entries are not written, to keep the map read only then.
+		validated := reflect.ValueOf(valuePtr).Elem()
+		if !reflect.DeepEqual(original.Interface(), validated.Interface()) {
+			refVal.SetMapIndex(key, validated)
+		}
 	}
 
 	for _, processor := range v.processors {
