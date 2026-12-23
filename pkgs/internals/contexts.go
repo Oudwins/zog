@@ -216,6 +216,14 @@ func (c *SchemaCtx) IssueFromUnknownError(err error) *ZogIssue {
 	return zerr
 }
 
+// Reset clears per-schema execution state so a reused context does not leak
+// catch/exit state between sibling evaluations.
+func (c *SchemaCtx) Reset() {
+	c.CanCatch = false
+	c.Exit = false
+	c.HasCaught = false
+}
+
 // Frees the context to be reused
 func (c *SchemaCtx) Free() {
 	SchemaCtxPool.Put(c)

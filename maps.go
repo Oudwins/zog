@@ -108,7 +108,7 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 		keyPtr := &keyVal
 		keySubCtx.ValPtr = keyPtr
 		keySubCtx.Path.Push(&k)
-		keySubCtx.Exit = false
+		keySubCtx.Reset()
 		v.keySchema.validate(keySubCtx)
 		keySubCtx.Path.Pop()
 
@@ -119,7 +119,7 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 		reflect.ValueOf(valuePtr).Elem().Set(refVal.MapIndex(key))
 		subCtx.ValPtr = valuePtr
 		subCtx.Path.Push(&k)
-		subCtx.Exit = false
+		subCtx.Reset()
 		v.valueSchema.validate(subCtx)
 		subCtx.Path.Pop()
 	}
@@ -216,7 +216,7 @@ func (v *MapSchema[K, V]) process(ctx *p.SchemaCtx) {
 		keySubCtx.Data = keyData
 		keySubCtx.ValPtr = keyPtr
 		keySubCtx.Path.Push(&k)
-		keySubCtx.Exit = false
+		keySubCtx.Reset()
 		v.keySchema.process(keySubCtx)
 		keySubCtx.Path.Pop()
 		if keySubCtx.Exit {
@@ -229,7 +229,7 @@ func (v *MapSchema[K, V]) process(ctx *p.SchemaCtx) {
 		subCtx.Data = valueData
 		subCtx.ValPtr = valuePtr
 		subCtx.Path.Push(&k)
-		subCtx.Exit = false
+		subCtx.Reset()
 		v.valueSchema.process(subCtx)
 		subCtx.Path.Pop()
 

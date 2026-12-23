@@ -218,3 +218,31 @@ func TestValidateStructGetType(t *testing.T) {
 	})
 	assert.Equal(t, zconst.TypeStruct, s.getType())
 }
+
+func TestValidateStructCatchDoesNotHideSiblingIssue(t *testing.T) {
+	type Input struct {
+		A string
+		B *int
+	}
+
+	schema := Struct(Shape{
+		"A": String().Min(5).Catch("fixed"),
+		"B": Ptr(Int()).NotNil(),
+	})
+
+	// A fails validation and uses its catch fallback; B is still missing and must be reported.
+	for i := 0; i < 50; i++ {
+		out := Input{A: "hi"}
+		errs := schema.Validate(&out)
+		assert.Equal(t, "fixed", out.A)
+		assert.NotEmpty(t, errs)
+	}
+
+	// A already passes; B is still missing and must be reported.
+	for i := 0; i < 50; i++ {
+		out := Input{A: "hello"}
+		errs := schema.Validate(&out)
+		assert.Equal(t, "hello", out.A)
+		assert.NotEmpty(t, errs)
+	}
+}

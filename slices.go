@@ -110,7 +110,7 @@ func (v *SliceSchema) validate(ctx *p.SchemaCtx) {
 		k := fmt.Sprintf("[%d]", idx)
 		subCtx.ValPtr = item
 		subCtx.Path.Push(&k)
-		subCtx.Exit = false
+		subCtx.Reset()
 		v.schema.validate(subCtx)
 		subCtx.Path.Pop()
 	}
@@ -196,6 +196,7 @@ func (v *SliceSchema) process(ctx *p.SchemaCtx) {
 		subCtx.Data = item
 		subCtx.ValPtr = ptr
 		subCtx.Path.Push(&k)
+		subCtx.Reset()
 		v.schema.process(subCtx)
 		subCtx.Path.Pop()
 	}

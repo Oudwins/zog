@@ -114,7 +114,7 @@ func (v *StructSchema) process(ctx *p.SchemaCtx) {
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
 		subCtx.DType = processor.getType()
-		subCtx.Exit = false
+		subCtx.Reset()
 		processor.process(subCtx)
 		subCtx.Path.Pop()
 	}
@@ -210,6 +210,7 @@ func (v *StructSchema) validate(ctx *p.SchemaCtx) {
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
 		subCtx.DType = schema.getType()
+		subCtx.Reset()
 		schema.validate(subCtx)
 		subCtx.Path.Pop()
 	}
