@@ -2,6 +2,9 @@ package zog
 
 import (
 	"reflect"
+	"sort"
+	"strings"
+	"unsafe"
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
@@ -149,6 +152,15 @@ type unionValue struct {
 	original   reflect.Value
 	working    reflect.Value
 	hasWorking bool
+	blocks     []unionBlock
+}
+
+// unionBlock is the state of one allocation of a working copy right after it was
+// cloned. copies holds what the bytes point to, so no address can be reused.
+type unionBlock struct {
+	clone  reflect.Value
+	bytes  string
+	copies []reflect.Value
 }
 
 func newUnionValue(value any) unionValue {
@@ -157,14 +169,32 @@ func newUnionValue(value any) unionValue {
 
 func (v *unionValue) next() any {
 	if !v.hasWorking {
-		v.working = cloneUnionValue(v.original, make(map[unionCloneVisit]reflect.Value))
+		visited := make(map[unionCloneVisit]reflect.Value)
+		v.working = cloneUnionValue(v.original, visited)
 		v.hasWorking = true
+		v.blocks = v.blocks[:0]
+		for _, clone := range visited {
+			bytes, copies := unionContents(clone)
+			v.blocks = append(v.blocks, unionBlock{clone: clone, bytes: bytes, copies: copies})
+		}
 	}
 	return unionValueInterface(v.working)
 }
 
+// changed reports whether a schema assigned to anything in the working copy.
+// reflect.DeepEqual against the original can't tell: NaN and funcs are never
+// equal, and a replaced slice can be equal to the one it replaced.
+func (v *unionValue) changed() bool {
+	for _, block := range v.blocks {
+		if bytes, _ := unionContents(block.clone); bytes != block.bytes {
+			return true
+		}
+	}
+	return false
+}
+
 func (v *unionValue) rollback() {
-	if reflect.DeepEqual(unionValueInterface(v.original), unionValueInterface(v.working)) {
+	if !v.changed() {
 		return
 	}
 	v.working = reflect.Value{}
@@ -175,9 +205,44 @@ func (v *unionValue) commit() {
 	if !v.original.IsValid() || v.original.Kind() != reflect.Pointer || v.original.IsNil() {
 		return
 	}
-	if !reflect.DeepEqual(v.original.Interface(), v.working.Interface()) {
+	if v.changed() {
 		v.original.Elem().Set(v.working.Elem())
 	}
+}
+
+// unionContents returns the raw bytes held by a cloned pointer, slice or map,
+// along with the typed copy they were read from.
+func unionContents(clone reflect.Value) (string, []reflect.Value) {
+	switch clone.Kind() {
+	case reflect.Pointer:
+		elems := reflect.MakeSlice(reflect.SliceOf(clone.Type().Elem()), 1, 1)
+		elems.Index(0).Set(clone.Elem())
+		return unionBytes(elems), []reflect.Value{elems}
+	case reflect.Slice:
+		elems := reflect.MakeSlice(clone.Type(), clone.Len(), clone.Len())
+		reflect.Copy(elems, clone)
+		return unionBytes(elems), []reflect.Value{elems}
+	}
+
+	entries := make([]string, 0, clone.Len())
+	copies := make([]reflect.Value, 0, clone.Len())
+	iter := clone.MapRange()
+	for iter.Next() {
+		key := reflect.MakeSlice(reflect.SliceOf(clone.Type().Key()), 1, 1)
+		key.Index(0).Set(iter.Key())
+		value := reflect.MakeSlice(reflect.SliceOf(clone.Type().Elem()), 1, 1)
+		value.Index(0).Set(iter.Value())
+		entries = append(entries, unionBytes(key)+unionBytes(value))
+		copies = append(copies, key, value)
+	}
+	// Map iteration order is random.
+	sort.Strings(entries)
+	return strings.Join(entries, ""), copies
+}
+
+func unionBytes(elems reflect.Value) string {
+	size := uintptr(elems.Len()) * elems.Type().Elem().Size()
+	return string(unsafe.Slice((*byte)(elems.UnsafePointer()), size))
 }
 
 func unionValueInterface(value reflect.Value) any {

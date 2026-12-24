@@ -420,3 +420,52 @@ func TestValidateMapDoesNotWriteUnchangedValues(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func cloneFloatsTransform(dataPtr any, _ Ctx) error {
+	s := dataPtr.(*[]float64)
+	*s = append([]float64(nil), *s...)
+	return nil
+}
+
+func TestValidateMapUnionKeepsEqualReplacement(t *testing.T) {
+	s := EXPERIMENTAL_MAP[string, []float64](String(), EXPERIMENTAL_UNION([]ZogSchema{Slice(Float64()).Transform(cloneFloatsTransform)}))
+	m := map[string][]float64{"a": {1}}
+	before := &m["a"][0]
+
+	assert.Empty(t, s.Validate(&m))
+	assert.NotSame(t, before, &m["a"][0])
+}
+
+func TestValidateMapUnionDoesNotWriteUnchangedValues(t *testing.T) {
+	floats := EXPERIMENTAL_MAP[string, []float64](String(), EXPERIMENTAL_UNION([]ZogSchema{Slice(Float64())}))
+	f := map[string][]float64{"a": {math.NaN()}}
+	beforeFloat := &f["a"][0]
+	assert.Empty(t, floats.Validate(&f))
+	assert.Same(t, beforeFloat, &f["a"][0])
+
+	funcs := EXPERIMENTAL_MAP[string, []any](String(), EXPERIMENTAL_UNION([]ZogSchema{Slice(EXPERIMENTAL_ANY())}))
+	g := map[string][]any{"a": {func() {}}}
+	beforeFunc := &g["a"][0]
+	assert.Empty(t, funcs.Validate(&g))
+	assert.Same(t, beforeFunc, &g["a"][0])
+}
+
+func TestValidateMapUnionDiscardsFailedBranchReplacement(t *testing.T) {
+	s := EXPERIMENTAL_MAP[string, []float64](String(), EXPERIMENTAL_UNION([]ZogSchema{
+		Slice(Float64()).Transform(cloneFloatsTransform).Min(2),
+		Slice(Float64()),
+	}))
+	m := map[string][]float64{"a": {1}}
+	before := &m["a"][0]
+
+	assert.Empty(t, s.Validate(&m))
+	assert.Same(t, before, &m["a"][0])
+}
+
+func TestValidateMapUnionKeepsInPlaceTransform(t *testing.T) {
+	s := EXPERIMENTAL_MAP[string, []string](String(), EXPERIMENTAL_UNION([]ZogSchema{Slice(String().Trim())}))
+	m := map[string][]string{"a": {" x "}}
+
+	assert.Empty(t, s.Validate(&m))
+	assert.Equal(t, []string{"x"}, m["a"])
+}
