@@ -6,6 +6,17 @@ Contributions are welcome, and they are greatly appreciated!
 
 Before you start working on a contribution, create an issue describing what you want to build. It's possible someone else is already working on something similar, or perhaps there is a reason that feature isn't implemented. The maintainers will point you in the right direction.
 
+### Pull request policy
+
+Maintainers and bots can always open PRs. Everyone else's PRs are closed automatically unless one of these is true:
+
+- You are a vouched contributor (listed in [.github/VOUCHED.td](.github/VOUCHED.td)).
+- Your PR fixes an issue in this repo that a maintainer has **assigned to you**. Link it in the PR description with `Fixes #<issue-number>`.
+
+PRs from denounced users are always closed.
+
+So the flow for new contributors is: open or find an issue, discuss it, ask to be assigned, then open the PR. Maintainers can vouch for you by commenting `vouch` on one of your issues or PRs.
+
 <!-- ## Submitting a Pull Request
 
 - Fork the repo

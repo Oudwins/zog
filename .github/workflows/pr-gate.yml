@@ -1,0 +1,75 @@
+name: pr-gate
+
+# Vouched contributors can open PRs freely. Everyone else must link an issue in
+# this repo that is assigned to them, otherwise the PR is closed. Denounced
+# users are always closed. This workflow never checks out PR code.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - id: vouch
+        uses: mitchellh/vouch/action/check-user@v1
+        with:
+          user: ${{ github.event.pull_request.user.login }}
+          allow-fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Require an assigned issue for unvouched authors
+        if: steps.vouch.outputs.vouched != 'true'
+        # Explicit bash enables pipefail so a failed lookup never closes the PR.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          STATUS: ${{ steps.vouch.outputs.status }}
+        run: |
+          if [ "$STATUS" = "denounced" ]; then
+            gh pr close "$PR" --repo "$REPO" --comment "This PR was closed automatically because its author is not allowed to contribute to this repository."
+            exit 0
+          fi
+
+          # shellcheck disable=SC2016 # $owner etc. are GraphQL variables, not shell
+          assigned=$(gh api graphql -F owner="${REPO%/*}" -F name="${REPO#*/}" -F pr="$PR" -f query='
+            query($owner: String!, $name: String!, $pr: Int!) {
+              repository(owner: $owner, name: $name) {
+                pullRequest(number: $pr) {
+                  closingIssuesReferences(first: 25) {
+                    nodes {
+                      repository { nameWithOwner }
+                      assignees(first: 25) { nodes { login } }
+                    }
+                  }
+                }
+              }
+            }' | jq --arg repo "$REPO" --arg author "$AUTHOR" '
+              [.data.repository.pullRequest.closingIssuesReferences.nodes[]
+                | select(.repository.nameWithOwner == $repo and any(.assignees.nodes[]; .login == $author))]
+              | length')
+
+          if [ "$assigned" -gt 0 ]; then
+            echo "PR fixes an issue assigned to $AUTHOR"
+            exit 0
+          fi
+
+          gh pr close "$PR" --repo "$REPO" --comment "$(cat <<MSG
+          Thanks for your interest in contributing to Zog! This PR was closed automatically because PRs from new contributors must fix an issue that is assigned to them.
+
+          To contribute:
+          1. Open or find an issue and discuss the change there.
+          2. Ask a maintainer to assign the issue to you.
+          3. Open a new PR whose description includes \`Fixes #<issue-number>\`.
+
+          See [CONTRIBUTING.md]($GITHUB_SERVER_URL/$REPO/blob/master/CONTRIBUTING.md) for details.
+          MSG
+          )"
