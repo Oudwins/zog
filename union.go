@@ -3,6 +3,7 @@ package zog
 import (
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"unsafe"
 
@@ -237,7 +238,8 @@ func unionContents(clone reflect.Value) (string, []reflect.Value) {
 	}
 	// Map iteration order is random.
 	sort.Strings(entries)
-	return strings.Join(entries, ""), copies
+	// Zero-size keys and values add no bytes, so record the entry count too.
+	return strconv.Itoa(clone.Len()) + ":" + strings.Join(entries, ""), copies
 }
 
 func unionBytes(elems reflect.Value) string {

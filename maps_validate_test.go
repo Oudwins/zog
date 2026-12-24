@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"errors"
 	"math"
 	"sync"
 	"testing"
@@ -486,4 +487,35 @@ func TestValidateMapUnionConcurrentReadOnly(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+// Entries of map[struct{}]struct{} occupy no memory, so only the entry count shows a change.
+func deleteEmptyEntryTransform(dataPtr *any, _ Ctx) error {
+	delete((*dataPtr).(map[struct{}]struct{}), struct{}{})
+	return nil
+}
+
+func TestValidateUnionKeepsDeletedZeroSizeEntry(t *testing.T) {
+	s := EXPERIMENTAL_UNION([]ZogSchema{EXPERIMENTAL_ANY().Transform(deleteEmptyEntryTransform)})
+	var v any = map[struct{}]struct{}{{}: {}}
+
+	assert.Empty(t, s.Validate(&v))
+	assert.Empty(t, v)
+}
+
+func TestValidateUnionDiscardsDeletedZeroSizeEntryOfFailedBranch(t *testing.T) {
+	fail := func(*any, Ctx) error { return errors.New("no") }
+	seen := 0
+	s := EXPERIMENTAL_UNION([]ZogSchema{
+		EXPERIMENTAL_ANY().Transform(deleteEmptyEntryTransform).Transform(fail),
+		EXPERIMENTAL_ANY().Transform(func(dataPtr *any, _ Ctx) error {
+			seen = len((*dataPtr).(map[struct{}]struct{}))
+			return nil
+		}),
+	})
+	var v any = map[struct{}]struct{}{{}: {}}
+
+	assert.Empty(t, s.Validate(&v))
+	assert.Equal(t, 1, seen)
+	assert.Len(t, v, 1)
 }
