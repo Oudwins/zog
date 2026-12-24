@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.1](https://github.com/Oudwins/zog/compare/v0.24.0...v0.24.1) (2026-12-24)
+
+
+### Features
+
+* [v] stable $defs and root self-refs for recursive ZSS schemas ([#240](https://github.com/Oudwins/zog/issues/240)) ([6ae3403](https://github.com/Oudwins/zog/commit/6ae34037a07cfbcf7c92f87dc3a1eeb6036b391e))
+* add String().MAC() validator ([#242](https://github.com/Oudwins/zog/issues/242)) ([f7bba05](https://github.com/Oudwins/zog/commit/f7bba05b280eb9f080de5daf7227550263eb157e))
+
 ## [0.24.0](https://github.com/Oudwins/zog/compare/v0.23.0...v0.24.0) (2026-12-13)
 
 
