@@ -8,6 +8,8 @@ on:
 concurrency:
   group: vouch-manage
   cancel-in-progress: false
+  # Keep every pending run; the default keeps only one and drops older commands.
+  queue: max
 
 permissions:
   contents: write
