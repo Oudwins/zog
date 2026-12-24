@@ -469,3 +469,21 @@ func TestValidateMapUnionKeepsInPlaceTransform(t *testing.T) {
 	assert.Empty(t, s.Validate(&m))
 	assert.Equal(t, []string{"x"}, m["a"])
 }
+
+// Run with -race: a union branch that changes nothing must not write to the map.
+func TestValidateMapUnionConcurrentReadOnly(t *testing.T) {
+	s := EXPERIMENTAL_MAP[string, []float64](String(), EXPERIMENTAL_UNION([]ZogSchema{Slice(Float64())}))
+	m := map[string][]float64{"a": {math.NaN()}}
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 100 {
+				assert.Empty(t, s.Validate(&m))
+			}
+		}()
+	}
+	wg.Wait()
+}
