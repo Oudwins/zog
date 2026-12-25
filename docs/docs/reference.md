@@ -184,15 +184,15 @@ z.Time(z.Time.Format(time.RFC3339)) // If input is a string, it will be parsed a
 
 #### Structs
 
-Give each model a generation directive, then run `go generate ./...`. Install the CLI dependency with `go get github.com/Oudwins/zog/cmd/zog` in the same module so the tool and library share a version.
+Give each model a generation directive, then run `go generate ./...`. Install the generator with `go get github.com/Oudwins/zog/cmd/gen/shapes` in the same module so the tool and library share a version.
 
 ```go
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type Address struct {
     City string `zog:"city"`
 }
 
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type User struct {
     Name string     `zog:"name"`
     Home Address    `zog:"home"`
@@ -220,8 +220,8 @@ Tags stay on the model. By default a generated field uses its exact Go name as t
 Use `-type` to select structs by their Go names instead of placing a directive above each one. For example, `-type User,Address` selects both models. Run the command in the package where the shapes belong. When running it manually, list all the models you want from each source file in one command. Each run replaces the corresponding generated files.
 
 ```sh
-go run github.com/Oudwins/zog/cmd/zog ssg -type User,Address
-go run github.com/Oudwins/zog/cmd/zog ssg -from ../models -type User -output users_gen.go
+go run github.com/Oudwins/zog/cmd/gen/shapes -type User,Address
+go run github.com/Oudwins/zog/cmd/gen/shapes -from ../models -type User -output users_gen.go
 ```
 
 By default, models from `user.go` and `address.go` produce separate files named `user_zog_shapes_gen.go` and `address_zog_shapes_gen.go`. Use `-output shapes_gen.go` to put all selected shapes in one file with a custom name.
@@ -233,7 +233,7 @@ Use `-from` to keep the model package independent of Zog. It requires `-type`. I
 ```go
 type MyID string
 
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type User struct {
     ID MyID
     Address struct {

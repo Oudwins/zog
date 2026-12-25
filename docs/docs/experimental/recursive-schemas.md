@@ -17,7 +17,7 @@ Recursive schemas solve the problem of defining schemas for data structures that
 Generate `NodeShape` with `go generate ./...`. Use `z.StructSelf[Node]` to refer to a [typed struct schema](/reference#structs) inside its own definition. Go infers the model and the concrete schema from the callback.
 
 ```go
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type Node struct {
     Value int
     Next  *Node

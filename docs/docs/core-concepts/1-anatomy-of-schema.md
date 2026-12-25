@@ -60,7 +60,7 @@ type Transform[T any] func(dataPtr T, ctx Ctx) error
 As you can see the function takes a pointer to the data as input. This is to allow the function to modify the data.
 
 ```go
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type User struct {
 	Phone    string
 	AreaCode string

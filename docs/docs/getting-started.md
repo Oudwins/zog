@@ -16,7 +16,7 @@ Install it via `npx skills add https://github.com/Oudwins/zog` or by copying it 
 #### **1 Install**
 
 ```bash
-go get github.com/Oudwins/zog/cmd/zog
+go get github.com/Oudwins/zog/cmd/gen/shapes
 ```
 
 #### **2 Create a user schema and its struct**
@@ -26,7 +26,7 @@ import (
 	z "github.com/Oudwins/zog"
 )
 
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type User struct {
     Name string `zog:"name" json:"name"`
     Age  int    `zog:"age" json:"age"`

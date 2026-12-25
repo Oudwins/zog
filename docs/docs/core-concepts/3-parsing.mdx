@@ -30,7 +30,7 @@ Under the hood Zog follows the [Parsing Execution Structure](#parsing-execution-
 Generated shapes use the exact Go field name by default. Tags on the destination tell a provider which input key to read.
 
 ```go
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type User struct {
     Name string `zog:"name"`
 }

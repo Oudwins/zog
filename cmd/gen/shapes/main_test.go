@@ -16,26 +16,26 @@ import (
 // Keep fixture directives out of go generate's line-based scan of this file.
 const directive = "//go:generate "
 
-func TestSSGUsage(t *testing.T) {
+func TestShapesUsage(t *testing.T) {
 	t.Setenv("GOFILE", "")
-	for _, args := range [][]string{nil, {"other"}, {"ssg"}, {"ssg", "-bad"}, {"ssg", "-output", "../x.go", "-type", "User"}} {
+	for _, args := range [][]string{nil, {"other"}, {"-bad"}, {"-output", "../x.go", "-type", "User"}} {
 		require.Error(t, run(args, io.Discard))
 	}
-	require.NoError(t, run([]string{"ssg", "-h"}, io.Discard))
+	require.NoError(t, run([]string{"-h"}, io.Discard))
 	for _, file := range []string{"_shapes.go", ".shapes.go"} {
-		require.ErrorContains(t, run([]string{"ssg", "-type", "User", "-output", file}, io.Discard), "-output")
+		require.ErrorContains(t, run([]string{"-type", "User", "-output", file}, io.Discard), "-output")
 	}
 }
 
-func TestSSGDirectiveSelection(t *testing.T) {
+func TestShapesDirectiveSelection(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "models.go")
 	require.NoError(t, os.WriteFile(file, []byte(`package models
-`+directive+`go run github.com/Oudwins/zog/cmd/zog@latest ssg
+`+directive+`go run github.com/Oudwins/zog/cmd/gen/shapes@latest
 type User struct{}
-`+directive+`zog ssg -type Address,City
-`+directive+`go tool zog ssg -type Other -output other.go
-`+directive+`zog ssg -from ../models -type Remote
-`+directive+`echo zog ssg -type Ignored
+`+directive+`shapes -type Address,City
+`+directive+`go tool shapes -type Other -output other.go
+`+directive+`shapes -from ../models -type Remote
+`+directive+`echo shapes -type Ignored
 `), 0644))
 	for _, tc := range []struct {
 		line string
@@ -53,7 +53,7 @@ type User struct{}
 	}
 }
 
-func TestSSGInterfaceFields(t *testing.T) {
+func TestShapesInterfaceFields(t *testing.T) {
 	dst := types.NewPackage("example.com/dst", "dst").Scope()
 	require.NoError(t, checkFieldType("interface{ seal() }", nil))
 	require.NoError(t, checkFieldType("interface{ model.Sealed; Open() }", dst))
@@ -61,7 +61,7 @@ func TestSSGInterfaceFields(t *testing.T) {
 	require.Error(t, checkFieldType("[]map[string]interface{ seal() }", dst))
 }
 
-func TestSSGShadowedTypes(t *testing.T) {
+func TestShapesShadowedTypes(t *testing.T) {
 	dst := types.NewPackage("example.com/dst", "dst")
 	dst.Scope().Insert(types.NewTypeName(0, dst, "string", types.Typ[types.Int]))
 	require.ErrorContains(t, checkFieldType("[]map[string]*model.User", dst.Scope()), "shadows predeclared type string")
@@ -69,8 +69,8 @@ func TestSSGShadowedTypes(t *testing.T) {
 	require.NoError(t, checkFieldType("string", nil))
 }
 
-func TestSSGConsumer(t *testing.T) {
-	root, err := filepath.Abs("../..")
+func TestShapesConsumer(t *testing.T) {
+	root, err := filepath.Abs("../../..")
 	require.NoError(t, err)
 	dir := t.TempDir()
 	write := func(name, content string) {
@@ -106,7 +106,7 @@ import (
  place "example.com/app/place"
 )
 type MyID string
-`+directive+`go run github.com/Oudwins/zog/cmd/zog ssg
+`+directive+`go run github.com/Oudwins/zog/cmd/gen/shapes
 // User is a user.
 type User struct {
  Name, Email string
@@ -124,7 +124,7 @@ type User struct {
  }
  hidden int
 }
-`+directive+`go run github.com/Oudwins/zog/cmd/zog ssg
+`+directive+`go run github.com/Oudwins/zog/cmd/gen/shapes
 type Profile struct{ Handle string }
 type Unselected struct{}
 `)
@@ -134,8 +134,8 @@ import (
  "example.com/app/models"
  "example.com/app/right"
 )
-`+directive+`go run github.com/Oudwins/zog/cmd/zog ssg -from ./right -type Item
-`+directive+`go run github.com/Oudwins/zog/cmd/zog ssg -from ./clash -type First,User
+`+directive+`go run github.com/Oudwins/zog/cmd/gen/shapes -from ./right -type Item
+`+directive+`go run github.com/Oudwins/zog/cmd/gen/shapes -from ./clash -type First,User
 var item = z.Struct(ItemShape{ID:z.Int(), Details:z.Struct(ItemDetailsShape{Label:z.String()})})
 var user = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructSchema[models.User] {
  return z.Struct(models.UserShape{Name:z.String(), Right:z.Slice(z.Ptr(item)), Manager:z.Ptr(self())}).Strict()
@@ -163,24 +163,24 @@ func TestInline(t *testing.T) {
  if issues := schema.Validate(&u); len(issues)!=1 { t.Fatal(issues) }
 }
 `)
-	out := runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./models", "-type", "User", "-output", "private.go")
+	out := runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-from", "./models", "-type", "User", "-output", "private.go")
 	require.Contains(t, out, "User.Address")
 	require.Contains(t, out, "unexported")
 	require.NoFileExists(t, filepath.Join(dir, "private.go"))
 	write("shadow.go", "package app\ntype string int")
-	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./right", "-type", "Item")
+	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-from", "./right", "-type", "Item")
 	require.Contains(t, out, "ItemDetails.Label")
 	require.Contains(t, out, "shadows predeclared type string")
 	require.NoFileExists(t, filepath.Join(dir, "item_zog_shapes_gen.go"))
 	require.NoError(t, os.Remove(filepath.Join(dir, "shadow.go")))
 	write("reserved.go", "package app\ntype Reserved struct{ ZShapeFor string }")
-	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-type", "Reserved")
+	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-type", "Reserved")
 	require.Contains(t, out, "Reserved.ZShapeFor: field name conflicts with the embedded shape marker")
 	runGo(false, "generate", "./...")
 	write("platform_"+runtime.GOOS+".go", "package app\ntype Platform struct{}")
 	write("tagged.go", "//go:build !never\n\npackage app\ntype Tagged struct{}")
 	for name, file := range map[string]string{"Platform": "platform_" + runtime.GOOS, "Tagged": "tagged"} {
-		out := runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-type", name)
+		out := runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-type", name)
 		require.Contains(t, out, "build constraints")
 		require.NoFileExists(t, filepath.Join(dir, file+"_zog_shapes_gen.go"))
 	}
@@ -207,7 +207,7 @@ func TestInline(t *testing.T) {
 	require.Contains(t, runGo(true, "generate", "./models"), "UserAddressStopsShape")
 	require.NoError(t, os.Remove(filepath.Join(dir, "models/conflict.go")))
 	write("right/extra.go", "package model\ntype Extra struct{ Label string; hidden int }")
-	runGo(false, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./right", "-type", "Item,Extra")
+	runGo(false, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-from", "./right", "-type", "Item,Extra")
 	items, err := os.ReadFile(filepath.Join(dir, "item_zog_shapes_gen.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(items), "type ItemDetailsShape struct")
@@ -220,10 +220,10 @@ func TestInline(t *testing.T) {
 	require.Contains(t, runGo(true, "test", "."), "item_zog_shapes_gen.go")
 	runGo(false, "generate", ".")
 	runGo(false, "test", ".")
-	require.Contains(t, runGo(true, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-from", "./left", "-type", "Item"), "refusing to overwrite")
+	require.Contains(t, runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-from", "./left", "-type", "Item"), "refusing to overwrite")
 	write("combined.go", "package app\ntype One struct{}")
 	write("separate.go", "package app\ntype Two struct{}")
-	runGo(false, "run", "github.com/Oudwins/zog/cmd/zog", "ssg", "-type", "One,Two", "-output", "custom.go")
+	runGo(false, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-type", "One,Two", "-output", "custom.go")
 	custom, err := os.ReadFile(filepath.Join(dir, "custom.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(custom), "type OneShape struct")
@@ -281,7 +281,7 @@ var _ = z.Boxed(user, identity, identity)
 	source, err := os.ReadFile(filepath.Join(dir, "models/user.go"))
 	require.NoError(t, err)
 	added := strings.Replace(string(source), "Name, Email", "Name, Email, Phone", 1)
-	added = strings.Replace(added, "//go:generate go run github.com/Oudwins/zog/cmd/zog ssg\ntype Profile", "type Profile", 1)
+	added = strings.Replace(added, "//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes\ntype Profile", "type Profile", 1)
 	write("models/user.go", added)
 	require.Contains(t, runGo(true, "test", "./models"), "user_zog_shapes_gen.go")
 	runGo(false, "generate", "./models")

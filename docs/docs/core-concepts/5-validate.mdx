@@ -48,7 +48,7 @@ z.Ptr(z.Int()).NotNil().Validate(&data) // No issues will be returned
 Some people prefer calling validate method on the struct themselves. For that you can use this:
 
 ```go
-//go:generate go run github.com/Oudwins/zog/cmd/zog ssg
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type User struct {
 	ID   int
 	Name string
