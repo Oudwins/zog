@@ -196,23 +196,48 @@ func TestSchemaMetadataMethods(t *testing.T) {
 		})
 	})
 	t.Run("NumberSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *NumberSchema[int] { return Int() }) })
-	t.Run("PointerSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *PointerSchema { return Ptr(String()) }) })
+	t.Run("PointerSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *PointerSchema[string] { return Ptr(String()) })
+	})
 	t.Run("PreprocessSchema", func(t *testing.T) {
 		testSchemaMetadataMethods(t, func() *PreprocessSchema[string, string] {
 			return Preprocess(func(data string, _ Ctx) (string, error) { return data, nil }, String())
 		})
 	})
-	t.Run("SliceSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *SliceSchema { return Slice(String()) }) })
+	t.Run("SliceSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *SliceSchema[string] { return Slice(String()) })
+	})
 	t.Run("StringSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *StringSchema[string] { return String() }) })
 	t.Run("StructSchema", func(t *testing.T) {
-		testSchemaMetadataMethods(t, func() *StructSchema { return Struct(Shape{"name": String()}) })
+		type user struct{ Name string }
+		type userShape struct {
+			ZShapeFor[user]
+			Name SchemaFor[string]
+		}
+		testSchemaMetadataMethods(t, func() *StructSchema[user] { return Struct(userShape{Name: String()}) })
+	})
+	t.Run("DynamicStructSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *DynamicStructSchema { return Struct(Shape{"name": String()}) })
 	})
 	t.Run("TimeSchema", func(t *testing.T) { testSchemaMetadataMethods(t, func() *TimeSchema { return Time() }) })
 	t.Run("UnionSchema", func(t *testing.T) {
-		testSchemaMetadataMethods(t, func() *UnionSchema { return EXPERIMENTAL_UNION([]ZogSchema{String(), Int()}) })
+		testSchemaMetadataMethods(t, func() *UnionSchema[string] { return EXPERIMENTAL_UNION(Group(String(), String().Email())) })
+	})
+	t.Run("DynamicUnionSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *DynamicUnionSchema { return EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{String(), Int()}) })
 	})
 	t.Run("lazySchema", func(t *testing.T) {
 		testSchemaMetadataMethods(t, func() *lazySchema { return lazy(func() ZogSchema { return String() }) })
+	})
+	t.Run("LazySchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *LazySchema[string] {
+			return &LazySchema[string]{lazy(func() ZogSchema { return String() })}
+		})
+	})
+	t.Run("boundSchema", func(t *testing.T) {
+		testSchemaMetadataMethods(t, func() *boundSchema[struct{}] {
+			return Bind[struct{}](Struct(Shape{})).(*boundSchema[struct{}])
+		})
 	})
 }
 

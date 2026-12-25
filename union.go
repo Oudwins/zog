@@ -16,6 +16,10 @@ type unionBase = DynamicUnionSchema
 
 func (*UnionSchema[T]) schemaType(*T) {}
 
+func (u *UnionSchema[T]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(u)
+}
+
 // EXPERIMENTAL_UNION infers the destination from the branch slice and applies options to the union.
 func EXPERIMENTAL_UNION[T any](schemas []SchemaFor[T], options ...SchemaOption) *UnionSchema[T] {
 	u := &UnionSchema[T]{}

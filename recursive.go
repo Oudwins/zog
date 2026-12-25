@@ -66,6 +66,8 @@ type LazySchema[T any] struct{ *lazySchema }
 
 func (*LazySchema[T]) schemaType(*T) {}
 
+func (l *LazySchema[T]) metaRef() weakmap.Ref { return weakmap.NewRef(l) }
+
 // Parse parses data into dest using the referenced schema.
 func (l *LazySchema[T]) Parse(data any, dest *T, opts ...ExecOption) ZogIssueList {
 	return l.execute(data, dest, opts, ZogSchema.process)

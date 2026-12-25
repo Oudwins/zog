@@ -3,6 +3,8 @@ package zog
 import (
 	"fmt"
 	"reflect"
+
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 )
 
 // ZShapeFor binds a typed shape to its destination model.
@@ -50,6 +52,10 @@ type StructSchema[T any] struct{ structBase }
 
 // Keep the shared executor private so callers cannot bypass the typed methods.
 type structBase = DynamicStructSchema
+
+func (s *StructSchema[T]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(s)
+}
 
 func (s *StructSchema[T]) Parse(input any, dst *T, opts ...ExecOption) ZogIssueList {
 	return s.structBase.Parse(input, dst, opts...)
