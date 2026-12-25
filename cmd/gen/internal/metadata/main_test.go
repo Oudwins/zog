@@ -8,7 +8,7 @@ import (
 )
 
 func TestGeneratedMetadataIsCurrent(t *testing.T) {
-	root := filepath.Join("..", "..", "..")
+	root := filepath.Join("..", "..", "..", "..")
 	generated, err := generate(root)
 	if err != nil {
 		t.Fatal(err)

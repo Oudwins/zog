@@ -1,6 +1,6 @@
 package zog
 
-//go:generate go run ./cmd/gen/metadata
+//go:generate go run ./cmd/gen/internal/metadata
 
 import (
 	"maps"
