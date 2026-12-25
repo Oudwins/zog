@@ -5,6 +5,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
 )
@@ -34,6 +35,7 @@ func (l *lazySchema) validate(ctx *p.SchemaCtx) {
 }
 func (l *lazySchema) getType() zconst.ZogType  { return l.get().getType() }
 func (l *lazySchema) setCoercer(c CoercerFunc) { l.get().setCoercer(c) }
+func (l *lazySchema) metaRef() weakmap.Ref     { return weakmap.NewRef(l) }
 func (l *lazySchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	inner := l.get().(ZSSSerializable)
 	if inner == ctx.root && !l.edited {

@@ -77,10 +77,6 @@ func (s *%[1]s) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *%[1]s) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 `, schema)
 	}
 

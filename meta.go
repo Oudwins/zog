@@ -4,10 +4,10 @@ package zog
 
 import (
 	"maps"
-	"runtime"
 	"sync"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
 )
 
@@ -37,35 +37,19 @@ func NewMetaRegistry() ZogMetaRegistry {
 // DefaultZogMetaRegistry is safe for concurrent use. It does not keep schemas alive, unless they are registered with an id
 // or referenced from metadata values in the same registry.
 type DefaultZogMetaRegistry struct {
-	m        map[any]SchemaMetadata
-	cleanups map[any]runtime.Cleanup
-	ids      map[string]ZogSchema
-	mux      sync.RWMutex
-	self     *metaRegistryHandle
-}
-
-// metaRegistryHandle is a heap allocated pointer back to its registry. Cleanups hold it weakly, because Go 1.24 cannot make weak pointers to registries stored in package level variables.
-type metaRegistryHandle struct {
-	r *DefaultZogMetaRegistry
-}
-
-// schemaMetaRef is how a registry identifies a schema. key is a weak pointer and onCollect runs a cleanup once the schema is garbage collected.
-type schemaMetaRef struct {
-	key       any
-	owner     any
-	onCollect func(cleanup func(key any)) runtime.Cleanup
+	m   weakmap.Map[SchemaMetadata]
+	ids map[string]ZogSchema
+	mux sync.RWMutex
 }
 
 // metaRefFor panics unless s is one of zog's schema types. A type that embeds a schema inherits its metaRef,
-// so the owner check rejects it instead of letting it share the embedded schema's entry.
-func metaRefFor(s ZogSchema) schemaMetaRef {
-	if r, ok := s.(interface{ metaRef() schemaMetaRef }); ok {
-		if ref := r.metaRef(); ref.owner == any(s) {
-			return ref
-		}
+// so the pointer check rejects it instead of letting it share the embedded schema's entry.
+func metaRefFor(s ZogSchema) weakmap.Ref {
+	ref := s.metaRef()
+	if ref.Pointer() != any(s) {
+		p.Panicf(p.PanicMetaUnsupportedSchema, s)
 	}
-	p.Panicf(p.PanicMetaUnsupportedSchema, s)
-	return schemaMetaRef{}
+	return ref
 }
 
 func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
@@ -82,17 +66,10 @@ func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
 		p.Panicf(p.PanicMetaDuplicateID, idStr)
 	}
 
-	if r.m == nil {
-		r.m = map[any]SchemaMetadata{}
-	}
-	current, ok := r.m[ref.key]
+	current, ok := r.m.Get(ref)
 	if !ok {
 		current = SchemaMetadata{}
-		r.m[ref.key] = current
-		if r.cleanups == nil {
-			r.cleanups = map[any]runtime.Cleanup{}
-		}
-		r.cleanups[ref.key] = ref.onCollect(r.collector())
+		r.m.Set(ref, current)
 	}
 	if hasID {
 		if old, ok := current[zconst.MetaKeyID].(string); ok {
@@ -106,50 +83,34 @@ func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
 	maps.Copy(current, m)
 }
 
-func (r *DefaultZogMetaRegistry) collect(key any) {
-	r.mux.Lock()
-	defer r.mux.Unlock()
-	delete(r.m, key)
-	delete(r.cleanups, key)
-}
-
 func (r *DefaultZogMetaRegistry) Get(s ZogSchema) SchemaMetadata {
-	key := metaRefFor(s).key
+	ref := metaRefFor(s)
 	r.mux.RLock()
 	defer r.mux.RUnlock()
-	defer runtime.KeepAlive(s)
-	return maps.Clone(r.m[key])
+	metadata, _ := r.m.Get(ref)
+	return maps.Clone(metadata)
 }
 
 func (r *DefaultZogMetaRegistry) Has(s ZogSchema) bool {
-	key := metaRefFor(s).key
-	r.mux.RLock()
-	defer r.mux.RUnlock()
-	defer runtime.KeepAlive(s)
-	_, ok := r.m[key]
+	_, ok := r.m.Get(metaRefFor(s))
 	return ok
 }
 
 func (r *DefaultZogMetaRegistry) Remove(s ZogSchema) {
-	key := metaRefFor(s).key
+	ref := metaRefFor(s)
 	r.mux.Lock()
 	defer r.mux.Unlock()
-	if id, ok := r.m[key][zconst.MetaKeyID].(string); ok {
+	metadata, _ := r.m.Get(ref)
+	if id, ok := metadata[zconst.MetaKeyID].(string); ok {
 		delete(r.ids, id)
 	}
-	delete(r.m, key)
-	r.cleanups[key].Stop()
-	delete(r.cleanups, key)
+	r.m.Delete(ref)
 }
 
 func (r *DefaultZogMetaRegistry) Clear() {
 	r.mux.Lock()
 	defer r.mux.Unlock()
-	for _, cleanup := range r.cleanups {
-		cleanup.Stop()
-	}
-	r.m = nil
-	r.cleanups = nil
+	r.m.Clear()
 	r.ids = nil
 }
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
 )
@@ -94,6 +95,10 @@ func (c *Custom[T]) setCoercer(coercer CoercerFunc) {
 	// no op
 }
 
+func (c *Custom[T]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(c)
+}
+
 func (c *Custom[T]) getType() zconst.ZogType {
 	return "custom"
 }
@@ -133,6 +138,10 @@ func (c *CustomSchema) getType() zconst.ZogType {
 
 func (c *CustomSchema) setCoercer(coercer CoercerFunc) {
 	c.schema.SetCoercer(coercer)
+}
+
+func (c *CustomSchema) metaRef() weakmap.Ref {
+	return weakmap.NewRef(c)
 }
 
 func (c *CustomSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {

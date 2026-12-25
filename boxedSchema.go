@@ -3,6 +3,7 @@ package zog
 import (
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
 )
 
@@ -140,4 +141,8 @@ func (s *BoxedSchema[B, T]) getType() zconst.ZogType {
 
 func (s *BoxedSchema[B, T]) setCoercer(c CoercerFunc) {
 	s.schema.setCoercer(c)
+}
+
+func (s *BoxedSchema[B, T]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(s)
 }

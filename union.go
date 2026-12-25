@@ -5,6 +5,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
 )
@@ -306,6 +307,10 @@ func (u *DynamicUnionSchema) getType() zconst.ZogType {
 	return zconst.TypeUnion
 }
 func (u *DynamicUnionSchema) setCoercer(c CoercerFunc) {}
+
+func (u *DynamicUnionSchema) metaRef() weakmap.Ref {
+	return weakmap.NewRef(u)
+}
 
 func (u *DynamicUnionSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	children := make([]*zss.ZSSSchema, 0, len(u.schemas))
