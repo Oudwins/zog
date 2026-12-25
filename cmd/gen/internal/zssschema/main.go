@@ -2,9 +2,9 @@ package main
 
 // Usage:
 //
-//	go run ./cmd/gen/zssschema -version 0.0.1
-//	go run ./cmd/gen/zssschema -version 0.0.1 -inline
-//	go run ./cmd/gen/zssschema -version 0.0.1 -out /tmp/schema.json
+//	go run ./cmd/gen/internal/zssschema -version 0.0.1
+//	go run ./cmd/gen/internal/zssschema -version 0.0.1 -inline
+//	go run ./cmd/gen/internal/zssschema -version 0.0.1 -out /tmp/schema.json
 
 import (
 	"bytes"
@@ -35,7 +35,7 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) error {
-	fs := flag.NewFlagSet("zssschema-gen", flag.ContinueOnError)
+	fs := flag.NewFlagSet("zssschema", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 
 	version := fs.String("version", "", "ZSS schema version to generate, e.g. 0.0.1 or 0.1.0-beta.1")

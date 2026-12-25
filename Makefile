@@ -15,10 +15,10 @@ docs-install:
 docs-dev:
 	cd ./docs && npm start
 
-.PHONY: schema-gen
-schema-gen:
-	go run ./cmd/gen/zssschema -version "$(VERSION)"
+.PHONY: gen-zss-schema
+gen-zss-schema:
+	go run ./cmd/gen/internal/zssschema -version "$(VERSION)"
 
-.PHONY: metadata-gen
-metadata-gen:
+.PHONY: gen-metadata
+gen-metadata:
 	go generate meta.go
