@@ -47,21 +47,6 @@ z.String().Meta(zconst.MetaKeyID, "email")
 z.String().Meta(zconst.MetaKeyID, "email") // panics: "email" is already registered to another schema
 ```
 
-Registries only accept zog's own schema types. Passing your own type that embeds a zog schema to a registry method panics. Register the embedded schema instead:
-
-```go
-type TaggedString struct {
-	*z.StringSchema[string]
-	Tags []string
-}
-
-ts := &TaggedString{StringSchema: z.String()}
-meta := z.SchemaMetadata{zconst.MetaKeyTitle: "Tagged"}
-z.GlobalMetaRegistry.Add(ts, meta)              // panics
-z.GlobalMetaRegistry.Add(ts.StringSchema, meta) // ok
-ts.Describe("A tagged string")                  // ok, stores on ts.StringSchema
-```
-
 ### Type Cast Errors
 
 There are multiple ways in which a type cast error can occur. For example:

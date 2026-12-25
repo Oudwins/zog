@@ -42,18 +42,8 @@ type DefaultZogMetaRegistry struct {
 	mux sync.RWMutex
 }
 
-// metaRefFor panics unless s is one of zog's schema types. A type that embeds a schema inherits its metaRef,
-// so the pointer check rejects it instead of letting it share the embedded schema's entry.
-func metaRefFor(s ZogSchema) weakmap.Ref {
-	ref := s.metaRef()
-	if ref.Pointer() != any(s) {
-		p.Panicf(p.PanicMetaUnsupportedSchema, s)
-	}
-	return ref
-}
-
 func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
-	ref := metaRefFor(s)
+	ref := s.metaRef()
 	r.mux.Lock()
 	defer r.mux.Unlock()
 
@@ -62,11 +52,11 @@ func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
 	if hasID && !isString {
 		p.Panicf(p.PanicMetaIDType, id)
 	}
-	if other, ok := r.ids[idStr]; hasID && ok && other != s {
+	current, ok := r.m.Get(ref)
+	if _, taken := r.ids[idStr]; hasID && taken && current[zconst.MetaKeyID] != id {
 		p.Panicf(p.PanicMetaDuplicateID, idStr)
 	}
 
-	current, ok := r.m.Get(ref)
 	if !ok {
 		current = SchemaMetadata{}
 		r.m.Set(ref, current)
@@ -84,7 +74,7 @@ func (r *DefaultZogMetaRegistry) Add(s ZogSchema, m SchemaMetadata) {
 }
 
 func (r *DefaultZogMetaRegistry) Get(s ZogSchema) SchemaMetadata {
-	ref := metaRefFor(s)
+	ref := s.metaRef()
 	r.mux.RLock()
 	defer r.mux.RUnlock()
 	metadata, _ := r.m.Get(ref)
@@ -92,12 +82,12 @@ func (r *DefaultZogMetaRegistry) Get(s ZogSchema) SchemaMetadata {
 }
 
 func (r *DefaultZogMetaRegistry) Has(s ZogSchema) bool {
-	_, ok := r.m.Get(metaRefFor(s))
+	_, ok := r.m.Get(s.metaRef())
 	return ok
 }
 
 func (r *DefaultZogMetaRegistry) Remove(s ZogSchema) {
-	ref := metaRefFor(s)
+	ref := s.metaRef()
 	r.mux.Lock()
 	defer r.mux.Unlock()
 	metadata, _ := r.m.Get(ref)

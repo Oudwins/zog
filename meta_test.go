@@ -1,14 +1,12 @@
 package zog
 
 import (
-	"fmt"
 	"runtime"
 	"sync"
 	"testing"
 	"time"
 	"weak"
 
-	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/require"
 )
@@ -105,27 +103,51 @@ type embeddedInterface struct{ ZogSchema }
 // embeddedSchema inherits the embedded schema's methods, including metaRef.
 type embeddedSchema struct{ *StringSchema[string] }
 
-// embeddedSchemaValue cannot be a map key because of its slice field.
+// embeddedSchemaValue cannot be compared because of its slice field.
 type embeddedSchemaValue struct {
 	*StringSchema[string]
 	tags []string
 }
 
-func TestDefaultZogMetaRegistryRejectsNonZogSchemas(t *testing.T) {
-	for name, schema := range map[string]ZogSchema{
-		"embedded interface":    &embeddedInterface{String()},
-		"embedded schema":       &embeddedSchema{String()},
-		"embedded schema value": embeddedSchemaValue{String(), nil},
+func TestDefaultZogMetaRegistrySharesMetadataWithEmbeddedSchema(t *testing.T) {
+	for name, wrap := range map[string]func(*StringSchema[string]) ZogSchema{
+		"embedded interface":    func(s *StringSchema[string]) ZogSchema { return &embeddedInterface{s} },
+		"embedded schema":       func(s *StringSchema[string]) ZogSchema { return &embeddedSchema{s} },
+		"embedded schema value": func(s *StringSchema[string]) ZogSchema { return embeddedSchemaValue{s, nil} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			registry := NewMetaRegistry()
-			message := fmt.Sprintf(p.PanicMetaUnsupportedSchema, schema)
-			require.PanicsWithValue(t, message, func() { registry.Add(schema, SchemaMetadata{"a": 1}) })
-			require.PanicsWithValue(t, message, func() { registry.Get(schema) })
-			require.PanicsWithValue(t, message, func() { registry.Has(schema) })
-			require.PanicsWithValue(t, message, func() { registry.Remove(schema) })
+			inner := String()
+			outer := wrap(inner)
+
+			registry.Add(outer, SchemaMetadata{"a": 1})
+			registry.Add(inner, SchemaMetadata{"b": 2})
+			require.True(t, registry.Has(inner))
+			require.Equal(t, SchemaMetadata{"a": 1, "b": 2}, registry.Get(outer))
+			require.Equal(t, SchemaMetadata{"a": 1, "b": 2}, registry.Get(inner))
+
+			registry.Add(outer, SchemaMetadata{zconst.MetaKeyID: "id"})
+			registry.Add(outer, SchemaMetadata{zconst.MetaKeyID: "id"})
+			require.Equal(t, outer, registry.GetByID("id"))
+			registry.Add(inner, SchemaMetadata{zconst.MetaKeyID: "id"})
+			require.Equal(t, inner, registry.GetByID("id"))
+			require.Panics(t, func() { registry.Add(String(), SchemaMetadata{zconst.MetaKeyID: "id"}) })
+
+			registry.Remove(outer)
+			require.False(t, registry.Has(inner))
+			require.Nil(t, registry.GetByID("id"))
 		})
 	}
+}
+
+func TestBindHasItsOwnMetadata(t *testing.T) {
+	registry := NewMetaRegistry()
+	inner := Struct(Shape{})
+	bound := Bind[struct{}](inner)
+	registry.Add(inner, SchemaMetadata{"a": "inner"})
+	registry.Add(bound, SchemaMetadata{"a": "bound"})
+	require.Equal(t, SchemaMetadata{"a": "inner"}, registry.Get(inner))
+	require.Equal(t, SchemaMetadata{"a": "bound"}, registry.Get(bound))
 }
 
 func TestEmbeddedSchemaMetadataMethods(t *testing.T) {
