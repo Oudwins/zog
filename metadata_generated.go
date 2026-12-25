@@ -42,10 +42,6 @@ func (s *AnySchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *AnySchema) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 func (s *BoolSchema[T]) Meta(k zconst.ZogMetaKey, v any) *BoolSchema[T] {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
@@ -82,10 +78,6 @@ func (s *BoolSchema[T]) Description() string {
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *BoolSchema[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
-}
-
-func (s *BoolSchema[T]) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
 }
 
 func (s *BoxedSchema[B, T]) Meta(k zconst.ZogMetaKey, v any) *BoxedSchema[B, T] {
@@ -126,10 +118,6 @@ func (s *BoxedSchema[B, T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *BoxedSchema[B, T]) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 func (s *CustomSchema) Meta(k zconst.ZogMetaKey, v any) *CustomSchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
@@ -166,10 +154,6 @@ func (s *CustomSchema) Description() string {
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *CustomSchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
-}
-
-func (s *CustomSchema) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
 }
 
 func (s *Custom[T]) Meta(k zconst.ZogMetaKey, v any) *Custom[T] {
@@ -210,10 +194,6 @@ func (s *Custom[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *Custom[T]) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 func (s *MapSchema[K, V]) Meta(k zconst.ZogMetaKey, v any) *MapSchema[K, V] {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
@@ -250,10 +230,6 @@ func (s *MapSchema[K, V]) Description() string {
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *MapSchema[K, V]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
-}
-
-func (s *MapSchema[K, V]) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
 }
 
 func (s *NumberSchema[T]) Meta(k zconst.ZogMetaKey, v any) *NumberSchema[T] {
@@ -294,10 +270,6 @@ func (s *NumberSchema[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *NumberSchema[T]) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 func (s *PointerSchema) Meta(k zconst.ZogMetaKey, v any) *PointerSchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
@@ -334,10 +306,6 @@ func (s *PointerSchema) Description() string {
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *PointerSchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
-}
-
-func (s *PointerSchema) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
 }
 
 func (s *PreprocessSchema[F, T]) Meta(k zconst.ZogMetaKey, v any) *PreprocessSchema[F, T] {
@@ -378,10 +346,6 @@ func (s *PreprocessSchema[F, T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *PreprocessSchema[F, T]) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 func (s *SliceSchema) Meta(k zconst.ZogMetaKey, v any) *SliceSchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
@@ -418,10 +382,6 @@ func (s *SliceSchema) Description() string {
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *SliceSchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
-}
-
-func (s *SliceSchema) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
 }
 
 func (s *StringSchema[T]) Meta(k zconst.ZogMetaKey, v any) *StringSchema[T] {
@@ -462,10 +422,6 @@ func (s *StringSchema[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *StringSchema[T]) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 func (s *StructSchema) Meta(k zconst.ZogMetaKey, v any) *StructSchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
@@ -502,10 +458,6 @@ func (s *StructSchema) Description() string {
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *StructSchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
-}
-
-func (s *StructSchema) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
 }
 
 func (s *TimeSchema) Meta(k zconst.ZogMetaKey, v any) *TimeSchema {
@@ -546,10 +498,6 @@ func (s *TimeSchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *TimeSchema) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 func (s *UnionSchema) Meta(k zconst.ZogMetaKey, v any) *UnionSchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
@@ -588,10 +536,6 @@ func (s *UnionSchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
 }
 
-func (s *UnionSchema) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
-}
-
 func (s *lazySchema) Meta(k zconst.ZogMetaKey, v any) *lazySchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{k: v})
 	return s
@@ -628,8 +572,4 @@ func (s *lazySchema) Description() string {
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *lazySchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
-}
-
-func (s *lazySchema) metaRef() schemaMetaRef {
-	return newSchemaMetaRef(s)
 }

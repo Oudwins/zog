@@ -5,6 +5,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
 )
 
@@ -63,6 +64,10 @@ func (s *PreprocessSchema[F, T]) getType() zconst.ZogType {
 
 func (s *PreprocessSchema[F, T]) setCoercer(coercer CoercerFunc) {
 	s.schema.setCoercer(coercer)
+}
+
+func (s *PreprocessSchema[F, T]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(s)
 }
 
 func (s *PreprocessSchema[F, T]) Parse(data F, destPtr *T, options ...ExecOption) ZogIssueList {

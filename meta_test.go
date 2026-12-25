@@ -2,8 +2,11 @@ package zog
 
 import (
 	"fmt"
+	"runtime"
 	"sync"
 	"testing"
+	"time"
+	"weak"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/zconst"
@@ -96,8 +99,8 @@ func TestDefaultZogMetaRegistryConcurrentUse(t *testing.T) {
 	require.Contains(t, registry.Get(schema), "i")
 }
 
-// schemaWithoutMetaRef implements ZogSchema through an embedded interface, so it has no generated metaRef method.
-type schemaWithoutMetaRef struct{ ZogSchema }
+// embeddedInterface inherits the metaRef of whichever schema it holds.
+type embeddedInterface struct{ ZogSchema }
 
 // embeddedSchema inherits the embedded schema's methods, including metaRef.
 type embeddedSchema struct{ *StringSchema[string] }
@@ -110,7 +113,7 @@ type embeddedSchemaValue struct {
 
 func TestDefaultZogMetaRegistryRejectsNonZogSchemas(t *testing.T) {
 	for name, schema := range map[string]ZogSchema{
-		"embedded interface":    &schemaWithoutMetaRef{String()},
+		"embedded interface":    &embeddedInterface{String()},
 		"embedded schema":       &embeddedSchema{String()},
 		"embedded schema value": embeddedSchemaValue{String(), nil},
 	} {
@@ -131,6 +134,35 @@ func TestEmbeddedSchemaMetadataMethods(t *testing.T) {
 	outer.Describe("description")
 	require.Equal(t, "description", inner.Description())
 	require.Equal(t, "description", outer.Description())
+}
+
+func TestDefaultZogMetaRegistryDoesNotKeepSchemasAlive(t *testing.T) {
+	registry := NewMetaRegistry()
+	withID := String()
+	registry.Add(withID, SchemaMetadata{zconst.MetaKeyID: "id"})
+	withIDRef := weak.Make(withID)
+	withoutID := String()
+	registry.Add(withoutID, SchemaMetadata{"a": 1})
+	withoutIDRef := weak.Make(withoutID)
+
+	require.Eventually(t, func() bool {
+		runtime.GC()
+		return withoutIDRef.Value() == nil
+	}, 5*time.Second, 10*time.Millisecond)
+	require.NotNil(t, withIDRef.Value())
+	require.Equal(t, SchemaMetadata{zconst.MetaKeyID: "id"}, registry.Get(registry.GetByID("id")))
+}
+
+func TestDroppedMetaRegistryWithIDCanBeCollected(t *testing.T) {
+	registry := func() weak.Pointer[DefaultZogMetaRegistry] {
+		r := &DefaultZogMetaRegistry{}
+		r.Add(String(), SchemaMetadata{zconst.MetaKeyID: "id"})
+		return weak.Make(r)
+	}()
+	require.Eventually(t, func() bool {
+		runtime.GC()
+		return registry.Value() == nil
+	}, 5*time.Second, 10*time.Millisecond)
 }
 
 type schemaWithMetadata[S ZogSchema] interface {

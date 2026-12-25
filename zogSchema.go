@@ -4,6 +4,7 @@ import (
 	"reflect"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
 )
@@ -15,6 +16,8 @@ type ZogSchema interface {
 	validate(ctx *p.SchemaCtx)
 	getType() zconst.ZogType
 	setCoercer(c CoercerFunc)
+	// metaRef identifies the schema in metadata registries. Types that embed a schema must define their own.
+	metaRef() weakmap.Ref
 	toZSS(*ZSSSerializeCtx) *zss.ZSSSchema
 }
 
