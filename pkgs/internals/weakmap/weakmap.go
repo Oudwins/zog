@@ -10,8 +10,6 @@ import (
 // Ref is a key for a Map. It hides the type of the pointer it was made from, so one Map can hold keys of different types.
 // A Ref keeps its pointer alive. A Map does not hold on to the Refs passed to it.
 type Ref interface {
-	// Pointer returns the pointer the Ref was made from.
-	Pointer() any
 	// key returns a weak pointer. Refs made from the same pointer return equal keys.
 	key() any
 	// onCollect calls f with key once the pointer is garbage collected.
@@ -23,8 +21,6 @@ type ref[T any] struct{ ptr *T }
 func NewRef[T any](ptr *T) Ref {
 	return ref[T]{ptr}
 }
-
-func (r ref[T]) Pointer() any { return r.ptr }
 
 func (r ref[T]) key() any { return weak.Make(r.ptr) }
 

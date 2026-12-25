@@ -27,11 +27,6 @@ func eventually(t *testing.T, condition func() bool) {
 	}, 5*time.Second, 10*time.Millisecond)
 }
 
-func TestRefPointer(t *testing.T) {
-	o := &object{"a"}
-	require.Same(t, o, NewRef(o).Pointer())
-}
-
 func TestMap(t *testing.T) {
 	var m Map[int]
 	a, b, c := &object{"same"}, &object{"same"}, &other{"same"}

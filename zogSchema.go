@@ -16,7 +16,8 @@ type ZogSchema interface {
 	validate(ctx *p.SchemaCtx)
 	getType() zconst.ZogType
 	setCoercer(c CoercerFunc)
-	// metaRef identifies the schema in metadata registries. Types that embed a schema must define their own.
+	// metaRef identifies the schema in metadata registries. Types that embed a schema must define their own,
+	// otherwise they share the embedded schema's metadata.
 	metaRef() weakmap.Ref
 	toZSS(*ZSSSerializeCtx) *zss.ZSSSchema
 }
