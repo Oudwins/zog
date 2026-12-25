@@ -49,7 +49,7 @@ func instance(t *testing.T, raw string) any {
 }
 
 func TestFromZSSRecursiveSchemaValidatesNestedData(t *testing.T) {
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
 			"value":    zog.String().Min(1).Required(),
 			"children": zog.Slice(self()),
@@ -69,10 +69,10 @@ func TestFromZSSRecursiveSchemaValidatesNestedData(t *testing.T) {
 }
 
 func TestFromZSSMultipleRecursiveSchemasValidateNestedData(t *testing.T) {
-	a := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	a := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{"name": zog.String().Required(), "nextA": self()}))
 	})
-	b := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	b := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{"count": zog.Float64().Required(), "nextB": self()}))
 	})
 
@@ -90,9 +90,9 @@ func TestFromZSSRecursiveRootKeepsUpdaterConstraints(t *testing.T) {
 	type Node struct {
 		Children []*Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.PointerSchema]) *zog.PointerSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicPointerSchema]) *zog.DynamicPointerSchema {
 		return zog.Ptr(zog.Struct(zog.Shape{
-			"children": zog.Slice(self(func(original *zog.PointerSchema) *zog.PointerSchema { c := *original; return c.NotNil() })),
+			"children": zog.Slice(self(func(original *zog.DynamicPointerSchema) *zog.DynamicPointerSchema { c := *original; return c.NotNil() })),
 		}))
 	})
 
@@ -108,9 +108,9 @@ func TestFromZSSRecursiveUpdaterResolvedViaGetTypeKeepsConstraints(t *testing.T)
 	type Node struct {
 		Children []*Node
 	}
-	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.StructSchema]) *zog.StructSchema {
+	s := zog.EXPERIMENTAL_RECURSIVE(func(self zog.RecursiveSchema[*zog.DynamicStructSchema]) *zog.DynamicStructSchema {
 		return zog.Struct(zog.Shape{
-			"children": zog.Slice(zog.Ptr(self(func(original *zog.StructSchema) *zog.StructSchema { c := *original; return c.Strict() }))),
+			"children": zog.Slice(zog.Ptr(self(func(original *zog.DynamicStructSchema) *zog.DynamicStructSchema { c := *original; return c.Strict() }))),
 		})
 	})
 

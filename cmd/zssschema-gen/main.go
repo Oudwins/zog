@@ -92,7 +92,7 @@ func defaultOutputPath(version string) string {
 }
 
 func generate(id, version string) (zjsonschema.Schema, error) {
-	doc := zog.EXPERIMENTAL_TO_ZSS[zsscore.ZSSDocument](zssschema.ZSSDocumentSchema)
+	doc := zog.ToZSS(zssschema.ZSSDocumentSchema)
 	schema, err := zjsonschema.FromZSS(doc, zjsonschema.Options{})
 	if err != nil {
 		return nil, fmt.Errorf("convert ZSS schema to JSON Schema: %w", err)

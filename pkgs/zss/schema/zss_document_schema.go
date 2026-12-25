@@ -6,53 +6,55 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
+//go:generate go run ../../../cmd/gen/shapes -from ../core -type ZSSGoType,ZSSFieldMeta,ZSSTransformer,ZSSTest,ZSSProcessor,ZSSExtension,ZSSSchema,ZSSDocument
+
 // ZSSGoTypeSchema defines the schema for ZSSGoType
-var ZSSGoTypeSchema = z.Struct(z.Shape{
-	"pkgPath": z.String(),
-	"name":    z.String(),
-	"display": z.String().Required(),
+var ZSSGoTypeSchema = z.Struct(ZSSGoTypeShape{
+	PkgPath: z.String(),
+	Name:    z.String(),
+	Display: z.String().Required(),
 })
 
-var ZSSFieldMetaSchema = z.Struct(z.Shape{
-	"tags": z.String(),
+var ZSSFieldMetaSchema = z.Struct(ZSSFieldMetaShape{
+	Tags: z.String(),
 })
 
 // ZSSTransformerSchema defines the schema for ZSSTransformer
-var ZSSTransformerSchema = z.Struct(z.Shape{
-	"ID": z.String().Required(),
+var ZSSTransformerSchema = z.Struct(ZSSTransformerShape{
+	ID: z.String().Required(),
 })
 
 // ZSSTestSchema defines the schema for ZSSTest
-var ZSSTestSchema = z.Struct(z.Shape{
-	"ID":        z.String().Required(),
-	"message":   z.String().Required(),
-	"issuePath": z.Slice(z.String()),
-	"params":    z.EXPERIMENTAL_MAP[string, any](z.String(), z.EXPERIMENTAL_ANY()),
+var ZSSTestSchema = z.Struct(ZSSTestShape{
+	ID:        z.String().Required(),
+	Message:   z.String().Required(),
+	IssuePath: z.Slice(z.String()),
+	Params:    z.EXPERIMENTAL_MAP(z.String(), z.EXPERIMENTAL_ANY()),
 })
 
 // ZSSProcessorSchema defines the schema for ZSSProcessor
-var ZSSProcessorSchema = z.Struct(z.Shape{
-	"kind":        z.String().Required(),
-	"test":        z.Ptr(ZSSTestSchema),
-	"transformer": z.Ptr(ZSSTransformerSchema),
+var ZSSProcessorSchema = z.Struct(ZSSProcessorShape{
+	Kind:        z.String().Required(),
+	Test:        z.Ptr(ZSSTestSchema),
+	Transformer: z.Ptr(ZSSTransformerSchema),
 })
 
-var ZSSCustomTestSchema = z.Struct(z.Shape{
-	"ID":        z.String(),
-	"message":   z.String(),
-	"issuePath": z.Slice(z.String()),
-	"params":    z.EXPERIMENTAL_MAP[string, any](z.String(), z.EXPERIMENTAL_ANY()),
+var ZSSCustomTestSchema = z.Struct(ZSSTestShape{
+	ID:        z.String(),
+	Message:   z.String(),
+	IssuePath: z.Slice(z.String()),
+	Params:    z.EXPERIMENTAL_MAP(z.String(), z.EXPERIMENTAL_ANY()),
 })
 
-var ZSSCustomProcessorSchema = z.Struct(z.Shape{
-	"kind": z.StringLike[zconst.ZogProcessor]().OneOf([]zconst.ZogProcessor{zconst.ZogProcessorTest}),
-	"test": z.Ptr(ZSSCustomTestSchema).NotNil(),
+var ZSSCustomProcessorSchema = z.Struct(ZSSProcessorShape{
+	Kind: z.StringLike[zconst.ZogProcessor]().OneOf([]zconst.ZogProcessor{zconst.ZogProcessorTest}),
+	Test: z.Ptr(ZSSCustomTestSchema).NotNil(),
 })
 
 // ZSSExtensionSchema defines the schema for ZSSExtension.
-var ZSSExtensionSchema = z.Struct(z.Shape{
-	"URI":     URISchema,
-	"Content": z.EXPERIMENTAL_ANY(),
+var ZSSExtensionSchema = z.Struct(ZSSExtensionShape{
+	URI:     URISchema,
+	Content: z.EXPERIMENTAL_ANY(),
 })
 
 var zssKind = func(k zconst.ZogType) *z.StringSchema[zconst.ZogType] {
@@ -62,135 +64,136 @@ var zssKind = func(k zconst.ZogType) *z.StringSchema[zconst.ZogType] {
 
 // ZSSSchemaSchema defines the schema for ZSSSchema.
 // Note: defaultValue and catchValue are intentionally loose because ZSS allows arbitrary values.
-var ZSSSchemaSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.RecursiveSchema[*z.UnionSchema]) *z.UnionSchema {
-	ref := z.Struct(z.Shape{
-		"Ref": z.Ptr(z.String().Required().Min(1)).NotNil(),
+var ZSSSchemaSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.UnionSelf[zsscore.ZSSSchema]) *z.UnionSchema[zsscore.ZSSSchema] {
+	nested := self()
+	ref := z.Struct(ZSSSchemaShape{
+		Ref: z.Ptr(z.String().Required().Min(1)).NotNil(),
 	})
 
-	str := z.Struct(z.Shape{
-		"Kind":         zssKind(zconst.TypeString),
-		"processors":   z.Slice(ZSSProcessorSchema),
-		"goTypes":      z.Slice(ZSSGoTypeSchema),
-		"required":     z.Ptr(ZSSTestSchema),
-		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"catchValue":   z.EXPERIMENTAL_ANY(),
+	str := z.Struct(ZSSSchemaShape{
+		Kind:         zssKind(zconst.TypeString),
+		Processors:   z.Slice(ZSSProcessorSchema),
+		GoTypes:      z.Slice(ZSSGoTypeSchema),
+		Required:     z.Ptr(ZSSTestSchema),
+		DefaultValue: z.EXPERIMENTAL_ANY(),
+		CatchValue:   z.EXPERIMENTAL_ANY(),
 	})
 
-	num := z.Struct(z.Shape{
-		"Kind":         zssKind(zconst.TypeNumber),
-		"processors":   z.Slice(ZSSProcessorSchema),
-		"goTypes":      z.Slice(ZSSGoTypeSchema),
-		"required":     z.Ptr(ZSSTestSchema),
-		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"catchValue":   z.EXPERIMENTAL_ANY(),
+	num := z.Struct(ZSSSchemaShape{
+		Kind:         zssKind(zconst.TypeNumber),
+		Processors:   z.Slice(ZSSProcessorSchema),
+		GoTypes:      z.Slice(ZSSGoTypeSchema),
+		Required:     z.Ptr(ZSSTestSchema),
+		DefaultValue: z.EXPERIMENTAL_ANY(),
+		CatchValue:   z.EXPERIMENTAL_ANY(),
 	})
 	// bool
-	bl := z.Struct(z.Shape{
-		"Kind":         zssKind(zconst.TypeBool),
-		"processors":   z.Slice(ZSSProcessorSchema),
-		"goTypes":      z.Slice(ZSSGoTypeSchema),
-		"required":     z.Ptr(ZSSTestSchema),
-		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"catchValue":   z.EXPERIMENTAL_ANY(),
+	bl := z.Struct(ZSSSchemaShape{
+		Kind:         zssKind(zconst.TypeBool),
+		Processors:   z.Slice(ZSSProcessorSchema),
+		GoTypes:      z.Slice(ZSSGoTypeSchema),
+		Required:     z.Ptr(ZSSTestSchema),
+		DefaultValue: z.EXPERIMENTAL_ANY(),
+		CatchValue:   z.EXPERIMENTAL_ANY(),
 	})
 
 	// time
-	tm := z.Struct(z.Shape{
-		"Kind":         zssKind(zconst.TypeTime),
-		"format":       z.Ptr(z.String()),
-		"processors":   z.Slice(ZSSProcessorSchema),
-		"goTypes":      z.Slice(ZSSGoTypeSchema),
-		"required":     z.Ptr(ZSSTestSchema),
-		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"catchValue":   z.EXPERIMENTAL_ANY(),
+	tm := z.Struct(ZSSSchemaShape{
+		Kind:         zssKind(zconst.TypeTime),
+		Format:       z.Ptr(z.String()),
+		Processors:   z.Slice(ZSSProcessorSchema),
+		GoTypes:      z.Slice(ZSSGoTypeSchema),
+		Required:     z.Ptr(ZSSTestSchema),
+		DefaultValue: z.EXPERIMENTAL_ANY(),
+		CatchValue:   z.EXPERIMENTAL_ANY(),
 	})
 
-	list := z.Struct(z.Shape{
-		"Kind":         zssKind(zconst.TypeSlice),
-		"processors":   z.Slice(ZSSProcessorSchema),
-		"goTypes":      z.Slice(ZSSGoTypeSchema),
-		"element":      z.Ptr(self()).NotNil(),
-		"required":     z.Ptr(ZSSTestSchema),
-		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"catchValue":   z.EXPERIMENTAL_ANY(),
+	list := z.Struct(ZSSSchemaShape{
+		Kind:         zssKind(zconst.TypeSlice),
+		Processors:   z.Slice(ZSSProcessorSchema),
+		GoTypes:      z.Slice(ZSSGoTypeSchema),
+		Element:      z.Ptr(nested).NotNil(),
+		Required:     z.Ptr(ZSSTestSchema),
+		DefaultValue: z.EXPERIMENTAL_ANY(),
+		CatchValue:   z.EXPERIMENTAL_ANY(),
 	})
 
-	mp := z.Struct(z.Shape{
-		"Kind":         zssKind(zconst.TypeMap),
-		"processors":   z.Slice(ZSSProcessorSchema),
-		"goTypes":      z.Slice(ZSSGoTypeSchema),
-		"key":          z.Ptr(self()).NotNil(),
-		"value":        z.Ptr(self()).NotNil(),
-		"required":     z.Ptr(ZSSTestSchema),
-		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"catchValue":   z.EXPERIMENTAL_ANY(),
+	mp := z.Struct(ZSSSchemaShape{
+		Kind:         zssKind(zconst.TypeMap),
+		Processors:   z.Slice(ZSSProcessorSchema),
+		GoTypes:      z.Slice(ZSSGoTypeSchema),
+		Key:          z.Ptr(nested).NotNil(),
+		Value:        z.Ptr(nested).NotNil(),
+		Required:     z.Ptr(ZSSTestSchema),
+		DefaultValue: z.EXPERIMENTAL_ANY(),
+		CatchValue:   z.EXPERIMENTAL_ANY(),
 	})
 
-	strct := z.Struct(z.Shape{
-		"Kind":         zssKind(zconst.TypeStruct),
-		"processors":   z.Slice(ZSSProcessorSchema),
-		"goTypes":      z.Slice(ZSSGoTypeSchema),
-		"required":     z.Ptr(ZSSTestSchema),
-		"strict":       z.Ptr(ZSSTestSchema),
-		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"fields":       z.EXPERIMENTAL_MAP[string, *zsscore.ZSSSchema](z.String(), z.Ptr(self()).NotNil()),
-		"fieldMeta":    z.EXPERIMENTAL_MAP[string, zsscore.ZSSFieldMeta](z.String(), ZSSFieldMetaSchema),
+	strct := z.Struct(ZSSSchemaShape{
+		Kind:         zssKind(zconst.TypeStruct),
+		Processors:   z.Slice(ZSSProcessorSchema),
+		GoTypes:      z.Slice(ZSSGoTypeSchema),
+		Required:     z.Ptr(ZSSTestSchema),
+		Strict:       z.Ptr(ZSSTestSchema),
+		DefaultValue: z.EXPERIMENTAL_ANY(),
+		Fields:       z.EXPERIMENTAL_MAP(z.String(), z.Ptr(nested).NotNil()),
+		FieldMeta:    z.EXPERIMENTAL_MAP(z.String(), ZSSFieldMetaSchema),
 	})
 
-	ptr := z.Struct(z.Shape{
-		"Kind":     zssKind(zconst.TypePtr),
-		"element":  z.Ptr(self()).NotNil(),
-		"goTypes":  z.Slice(ZSSGoTypeSchema),
-		"required": z.Ptr(ZSSTestSchema),
+	ptr := z.Struct(ZSSSchemaShape{
+		Kind:     zssKind(zconst.TypePtr),
+		Element:  z.Ptr(nested).NotNil(),
+		GoTypes:  z.Slice(ZSSGoTypeSchema),
+		Required: z.Ptr(ZSSTestSchema),
 	})
 
-	custom := z.Struct(z.Shape{
-		"Kind":       zssKind(zconst.TypeCustom),
-		"goTypes":    z.Slice(ZSSGoTypeSchema),
-		"processors": z.Slice(ZSSCustomProcessorSchema),
+	custom := z.Struct(ZSSSchemaShape{
+		Kind:       zssKind(zconst.TypeCustom),
+		GoTypes:    z.Slice(ZSSGoTypeSchema),
+		Processors: z.Slice(ZSSCustomProcessorSchema),
 	})
 
-	preprocess := z.Struct(z.Shape{
-		"Kind":    zssKind(zconst.TypePreprocess),
-		"element": z.Ptr(self()).NotNil(),
-		"goTypes": z.Slice(ZSSGoTypeSchema),
+	preprocess := z.Struct(ZSSSchemaShape{
+		Kind:    zssKind(zconst.TypePreprocess),
+		Element: z.Ptr(nested).NotNil(),
+		GoTypes: z.Slice(ZSSGoTypeSchema),
 	})
 
-	boxed := z.Struct(z.Shape{
-		"Kind":    zssKind(zconst.TypeBoxed),
-		"element": z.Ptr(self()).NotNil(),
-		"goTypes": z.Slice(ZSSGoTypeSchema),
+	boxed := z.Struct(ZSSSchemaShape{
+		Kind:    zssKind(zconst.TypeBoxed),
+		Element: z.Ptr(nested).NotNil(),
+		GoTypes: z.Slice(ZSSGoTypeSchema),
 	})
 
-	anySchema := z.Struct(z.Shape{
-		"Kind":         zssKind(zconst.TypeAny),
-		"processors":   z.Slice(ZSSProcessorSchema),
-		"required":     z.Ptr(ZSSTestSchema),
-		"defaultValue": z.EXPERIMENTAL_ANY(),
-		"catchValue":   z.EXPERIMENTAL_ANY(),
+	anySchema := z.Struct(ZSSSchemaShape{
+		Kind:         zssKind(zconst.TypeAny),
+		Processors:   z.Slice(ZSSProcessorSchema),
+		Required:     z.Ptr(ZSSTestSchema),
+		DefaultValue: z.EXPERIMENTAL_ANY(),
+		CatchValue:   z.EXPERIMENTAL_ANY(),
 	})
 
-	union := z.Struct(z.Shape{
-		"Kind": zssKind(zconst.TypeUnion),
+	union := z.Struct(ZSSSchemaShape{
+		Kind: zssKind(zconst.TypeUnion),
 		// removed min 2 from here because we can't enforce it nicely via api and not an issue (beyond performance if people use it for a 1 or 0 schema union)
-		"children": z.Slice(z.Ptr(self()).NotNil()).Required(),
+		Children: z.Slice(z.Ptr(nested).NotNil()).Required(),
 	})
 
-	extended := z.Struct(z.Shape{
-		"Kind":      zssKind("extension"),
-		"Extension": z.Ptr(ZSSExtensionSchema).NotNil(),
+	extended := z.Struct(ZSSSchemaShape{
+		Kind:      zssKind("extension"),
+		Extension: z.Ptr(ZSSExtensionSchema).NotNil(),
 	})
 
-	return z.EXPERIMENTAL_UNION([]z.ZogSchema{
+	return z.EXPERIMENTAL_UNION(z.Group(
 		union, ref, str, num, bl, tm, list, mp, strct, ptr, custom, preprocess, boxed, anySchema, extended,
-	})
+	))
 })
 
 var URISchema = z.String().Match(zsscore.ZSS_URI_REGEX).Required()
 
 // ZSSDocumentSchema defines the schema for ZSSDocument
-var ZSSDocumentSchema = z.Struct(z.Shape{
-	"URI":  URISchema, // $Schema
-	"Root": z.Ptr(ZSSSchemaSchema).NotNil(),
-	"Defs": z.EXPERIMENTAL_MAP[string, *zsscore.ZSSSchema](z.String(), z.Ptr(ZSSSchemaSchema)),
+var ZSSDocumentSchema = z.Struct(ZSSDocumentShape{
+	URI:  URISchema, // $Schema
+	Root: z.Ptr(ZSSSchemaSchema).NotNil(),
+	Defs: z.EXPERIMENTAL_MAP(z.String(), z.Ptr(ZSSSchemaSchema)),
 })

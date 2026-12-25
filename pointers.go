@@ -8,34 +8,37 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
-var _ ComplexZogSchema = &PointerSchema{}
+var _ SchemaFor[*string] = &PointerSchema[string]{}
 
-type PointerSchema struct {
-	schema   ZogSchema
+// DynamicPointerSchema is a pointer to a schema with an unbound destination.
+type DynamicPointerSchema = PointerSchema[dynamic]
+
+type PointerSchema[T any] struct {
+	schema   SchemaFor[T]
 	required *p.Test[any]
 	// postTransforms []PostTransform
 	// defaultVal     *any
 	// catch          *any
 }
 
-func (v *PointerSchema) getType() zconst.ZogType {
+func (v *PointerSchema[T]) getType() zconst.ZogType {
 	// return zconst.TypePtr
 	return v.schema.getType()
 }
 
-func (v *PointerSchema) setCoercer(c conf.CoercerFunc) {
+func (v *PointerSchema[T]) setCoercer(c conf.CoercerFunc) {
 	v.schema.setCoercer(c)
 }
 
 // Ptr creates a pointer ZogSchema
-func Ptr(schema ZogSchema) *PointerSchema {
-	return &PointerSchema{
+func Ptr[T any](schema SchemaFor[T]) *PointerSchema[T] {
+	return &PointerSchema[T]{
 		schema: schema,
 	}
 }
 
 // Parse the data into the destination pointer
-func (v *PointerSchema) Parse(data any, dest any, options ...ExecOption) ZogIssueList {
+func (v *PointerSchema[T]) Parse(data any, dest **T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -52,7 +55,7 @@ func (v *PointerSchema) Parse(data any, dest any, options ...ExecOption) ZogIssu
 	return errs.List
 }
 
-func (v *PointerSchema) process(ctx *p.SchemaCtx) {
+func (v *PointerSchema[T]) process(ctx *p.SchemaCtx) {
 
 	// TODO this is a mess. But couldn't figure out a simple way to support top level optional structs without doing this.
 	// Companion code to this codde is in struct.go > process
@@ -96,7 +99,7 @@ func (v *PointerSchema) process(ctx *p.SchemaCtx) {
 }
 
 // Validates a pointer pointer
-func (v *PointerSchema) Validate(data any, options ...ExecOption) ZogIssueList {
+func (v *PointerSchema[T]) Validate(data **T, options ...ExecOption) ZogIssueList {
 	errs := p.NewErrsList()
 	defer errs.Free()
 	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
@@ -110,16 +113,16 @@ func (v *PointerSchema) Validate(data any, options ...ExecOption) ZogIssueList {
 	return errs.List
 }
 
-func (v *PointerSchema) validate(ctx *p.SchemaCtx) {
+func (v *PointerSchema[T]) validate(ctx *p.SchemaCtx) {
 	rv := reflect.ValueOf(ctx.ValPtr)
-	if !rv.IsValid() || rv.Kind() != reflect.Pointer {
+	if rv.Kind() != reflect.Pointer || rv.IsNil() {
 		// We have to go directly to the exec context as that is what formats. We cannot use ctx because it will try to catch the issue and this is an uncatchable issue
 		// since we cannot set the value as its not a pointer
 		ctx.ExecCtx.AddIssue(ctx.IssueFromInvalidType("pointer", ctx.ValPtr, "validating a pointer schema"))
 		return
 	}
 	destPtr := rv.Elem()
-	if !destPtr.IsValid() || destPtr.IsNil() {
+	if destPtr.IsNil() {
 		if v.required != nil {
 			// We set the destination type to the schema type because pointer doesn't have any issue messages. They pass through to the schema type
 			ctx.AddIssue(ctx.IssueFromTest(v.required, ctx.Data).SetDType(v.schema.getType()))
@@ -133,7 +136,7 @@ func (v *PointerSchema) validate(ctx *p.SchemaCtx) {
 
 // Validate Existing Pointer
 
-func (v *PointerSchema) NotNil(options ...TestOption) *PointerSchema {
+func (v *PointerSchema[T]) NotNil(options ...TestOption) *PointerSchema[T] {
 	r := p.Test[any]{
 		IssueCode: zconst.IssueCodeNotNil,
 	}

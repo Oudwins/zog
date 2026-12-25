@@ -174,21 +174,20 @@ func (v *AnySchema) validate(ctx *p.SchemaCtx) {
 
 // GLOBAL METHODS
 
-func (v *AnySchema) Test(t p.Test[*any]) *AnySchema {
-	v.processors = append(v.processors, &t)
+func (v *AnySchema) Test(t Test[*any]) *AnySchema {
+	x := p.Test[*any](t)
+	v.processors = append(v.processors, &x)
 	return v
 }
 
 // Create a custom test function for the schema. This is similar to Zod's `.refine()` method.
-func (v *AnySchema) TestFunc(testFunc p.BoolTFunc[*any], options ...p.TestOption) *AnySchema {
-	test := p.NewTestFunc("", testFunc, options...)
-	v.Test(*test)
-	return v
+func (v *AnySchema) TestFunc(testFunc BoolTFunc[*any], options ...TestOption) *AnySchema {
+	return v.Test(TestFunc("", testFunc, options...))
 }
 
 // Adds a transform function to the schema. Runs in the order it is called
-func (v *AnySchema) Transform(transform p.Transform[*any]) *AnySchema {
-	v.processors = append(v.processors, &p.TransformProcessor[*any]{Transform: transform})
+func (v *AnySchema) Transform(transform Transform[*any]) *AnySchema {
+	v.processors = append(v.processors, &p.TransformProcessor[*any]{Transform: p.Transform[*any](transform)})
 	return v
 }
 

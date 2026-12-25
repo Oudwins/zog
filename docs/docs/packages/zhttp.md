@@ -48,6 +48,8 @@ func handlePostRequest(w http.ResponseWriter, r *http.Request) {
 
 > **WARNING** The `zhttp` package does NOT currently support parsing into any data type that is NOT a struct.
 
+`HttpParser` preserves the destination of the wrapped schema. With a typed `UserShape`, Go infers `*zhttp.HttpParserSchema[*User]` and checks the destination at compile time. Dynamic `z.Shape` schemas still check the destination at runtime.
+
 ## Behaviour on unmarshal errors
 
 If the request data cannot be parsed, `Parse` returns a single top-level `ZogIssue` and the schema will not be run. The issue code depends on the request: `IssueCodeInvalidJSON` for invalid json, `IssueCodeZHTTPInvalidForm` for invalid form data and `IssueCodeZHTTPInvalidMultipartForm` if a multipart form was not parsed before calling zhttp. The original error is available on the issue's `Err` field.

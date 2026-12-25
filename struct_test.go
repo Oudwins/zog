@@ -39,6 +39,21 @@ type objTagged struct {
 	Tim time.Time `zog:"tim-1"`
 }
 
+func TestStructShapeChanges(t *testing.T) {
+	shape := Shape{"Str": String()}
+	s := Struct(shape).Strict()
+	delete(shape, "Str")
+	shape["In"] = Int().Required()
+
+	var dest obj
+	assert.Empty(t, s.Parse(map[string]any{"In": "42"}, &dest))
+	assert.Equal(t, 42, dest.In)
+	assert.NotEmpty(t, s.Parse(map[string]any{"In": 42, "Str": "extra"}, &obj{}))
+	fields := ToZSS(s).Root.Fields
+	assert.Len(t, fields, 1)
+	assert.Contains(t, fields, "In")
+}
+
 func TestStructExample(t *testing.T) {
 	var o obj
 
@@ -116,15 +131,15 @@ func TestStructOptional(t *testing.T) {
 		Tim time.Time
 	}
 
-	var objSchema = Ptr(Struct(Shape{
+	var objSchema = Ptr(Bind[TestStruct](Struct(Shape{
 		"str": String().Required(),
 		"in":  Int().Required(),
 		"fl":  Float().Required(),
 		"bol": Bool().Required(),
 		"tim": Time().Required(),
-	}))
+	})))
 
-	var o TestStruct
+	var o *TestStruct
 	errs := objSchema.Parse(nil, &o)
 	assert.Nil(t, errs)
 }
@@ -300,7 +315,7 @@ func TestStructPostTransforms(t *testing.T) {
 		Value string
 	}
 
-	postTransform := func(val any, ctx Ctx) error {
+	var postTransform Transform[any] = func(val any, ctx Ctx) error {
 		if s, ok := val.(*TestStruct); ok {
 			s.Value = "post_" + s.Value
 		}

@@ -286,7 +286,7 @@ func TestFloatLikeTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      interface{}
-		transform p.Transform[*TestCustomFloat]
+		transform Transform[*TestCustomFloat]
 		expectErr bool
 		expected  TestCustomFloat
 	}{
@@ -492,7 +492,7 @@ func TestFloatLikeValidateTransform(t *testing.T) {
 	tests := []struct {
 		name      string
 		data      TestCustomFloat
-		transform p.Transform[*TestCustomFloat]
+		transform Transform[*TestCustomFloat]
 		expectErr bool
 		expected  TestCustomFloat
 	}{

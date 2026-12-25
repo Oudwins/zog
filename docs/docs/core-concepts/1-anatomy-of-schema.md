@@ -8,7 +8,7 @@ A zog schema is an interface implemented by multiple custom structs that represe
 
 ```go
 stringSchema := z.String().Trim().Min(3).Required()    // A zog schema that represents a required string which will first be trimmed then a test to ensure it has 3+ characters will be ran.
-userSchema := z.Struct(z.Shape{"name": stringSchema}) // a zog schema that represents a user struct. Also yes I know that z.Schema might be confusing but think of it as the schema for the struct not a ZogSchema
+userSchema := z.Struct(UserShape{Name: stringSchema}) // UserShape is generated from User
 ```
 
 **The string schema, for example, looks something like this:**
@@ -53,25 +53,25 @@ You are also free to create custom tests and pass them to the `schema.Test()` an
 Transforms is a list of function that are applied to the data at any point. You can think of it like a `pipeline` of transformations for a specific schema. This is the function signature:
 
 ```go
-// Transforms are generic functions that take a pointer to the data as input. For primitive types you won't have to typecast but for complex types it will just be a any type and you will have to manually typecast it.
+// T is the destination pointer type for typed schemas. Dynamic structs use any.
 type Transform[T any] func(dataPtr T, ctx Ctx) error
 ```
 
 As you can see the function takes a pointer to the data as input. This is to allow the function to modify the data.
 
 ```go
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type User struct {
 	Phone    string
 	AreaCode string
 }
 
-z.Struct(z.Shape{
-	"phone": z.String().Test(...).Transform(func (valPtr *string, ctx z.Ctx) error{
+z.Struct(UserShape{
+	Phone: z.String().Test(...).Transform(func (valPtr *string, ctx z.Ctx) error{
 		*valPtr = strings.ReplaceAll(*valPtr, " ", "") // remove all spaces
 		return nil
 	}),
-}).Transform(func(dataPtr any, ctx z.Ctx) error {
-	user := dataPtr.(*User)
+}).Transform(func(user *User, ctx z.Ctx) error {
 	user.AreaCode = user.Phone[:3]
 	user.Phone = user.Phone[3:]
 	return nil
