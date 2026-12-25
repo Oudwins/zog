@@ -5,6 +5,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
 )
 
@@ -28,6 +29,10 @@ func (v *PointerSchema[T]) getType() zconst.ZogType {
 
 func (v *PointerSchema[T]) setCoercer(c conf.CoercerFunc) {
 	v.schema.setCoercer(c)
+}
+
+func (v *PointerSchema[T]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(v)
 }
 
 // Ptr creates a pointer ZogSchema

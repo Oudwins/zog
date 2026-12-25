@@ -5,6 +5,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
 )
@@ -14,6 +15,10 @@ type UnionSchema[T any] struct{ unionBase }
 type unionBase = DynamicUnionSchema
 
 func (*UnionSchema[T]) schemaType(*T) {}
+
+func (u *UnionSchema[T]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(u)
+}
 
 // EXPERIMENTAL_UNION infers the destination from the branch slice and applies options to the union.
 func EXPERIMENTAL_UNION[T any](schemas []SchemaFor[T], options ...SchemaOption) *UnionSchema[T] {
@@ -306,6 +311,10 @@ func (u *DynamicUnionSchema) getType() zconst.ZogType {
 	return zconst.TypeUnion
 }
 func (u *DynamicUnionSchema) setCoercer(c CoercerFunc) {}
+
+func (u *DynamicUnionSchema) metaRef() weakmap.Ref {
+	return weakmap.NewRef(u)
+}
 
 func (u *DynamicUnionSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	children := make([]*zss.ZSSSchema, 0, len(u.schemas))

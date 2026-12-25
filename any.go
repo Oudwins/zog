@@ -5,6 +5,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
 	"github.com/Oudwins/zog/zconst"
 )
@@ -28,6 +29,10 @@ func (v *AnySchema) getType() zconst.ZogType {
 // Sets the coercer for the schema (no-op for Any schema)
 func (v *AnySchema) setCoercer(c CoercerFunc) {
 	// no-op - Any schema doesn't need coercion
+}
+
+func (v *AnySchema) metaRef() weakmap.Ref {
+	return weakmap.NewRef(v)
 }
 
 // ! USER FACING FUNCTIONS
