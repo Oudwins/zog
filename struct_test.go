@@ -15,6 +15,30 @@ import (
 // errors are correct
 // panics are correct
 
+func TestStructCatchPreservesSiblingIssue(t *testing.T) {
+	schema := Struct(Shape{
+		"a": String().Min(5).Catch("fixed"),
+		"b": Ptr(Int()).NotNil(),
+	})
+	type record struct {
+		A string
+		B *int
+	}
+	for input, want := range map[string]string{"bad": "fixed", "valid": "valid"} {
+		t.Run(input, func(t *testing.T) {
+			for range 100 {
+				out := record{}
+				issues := schema.Parse(map[string]any{"a": input}, &out)
+				assert.Equal(t, want, out.A)
+				if !assert.Len(t, issues, 1) || !assert.Len(t, tutils.FindByPath(issues, "b"), 1) {
+					return
+				}
+				assert.Equal(t, zconst.IssueCodeNotNil, issues[0].Code)
+			}
+		})
+	}
+}
+
 type obj struct {
 	Str string
 	In  int

@@ -111,9 +111,7 @@ func (c *ExecCtx) NewSchemaCtx(val any, destPtr any, path *PathBuilder, dtype zc
 	c2.ValPtr = destPtr
 	c2.Path = path
 	c2.DType = dtype
-	c2.CanCatch = false
-	c2.HasCaught = false
-	c2.Exit = false
+	c2.ResetFlags()
 	return c2
 }
 
@@ -124,9 +122,7 @@ func (c *ExecCtx) NewValidateSchemaCtx(valPtr any, path *PathBuilder, dtype zcon
 	c2.ValPtr = valPtr
 	c2.Path = path
 	c2.DType = dtype
-	c2.CanCatch = false
-	c2.HasCaught = false
-	c2.Exit = false
+	c2.ResetFlags()
 	return c2
 }
 
@@ -144,6 +140,13 @@ type SchemaCtx struct {
 	Exit      bool
 	HasCaught bool
 	Processor any
+}
+
+// ResetFlags clears catch and exit state before processing a new field or element.
+func (c *SchemaCtx) ResetFlags() {
+	c.CanCatch = false
+	c.HasCaught = false
+	c.Exit = false
 }
 
 func (c *SchemaCtx) AddIssue(e *ZogIssue) {
