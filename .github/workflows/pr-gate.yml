@@ -2,7 +2,9 @@ name: pr-gate
 
 # Vouched contributors can open PRs freely. Everyone else must link an issue in
 # this repo that is assigned to them, otherwise the PR is closed. Denounced
-# users are always closed. This workflow never checks out PR code.
+# users are always closed. PRs that pass get the `ai-review` label, which is
+# what triggers CodeRabbit and Greptile, so closed PRs are never reviewed.
+# This workflow never checks out PR code.
 on:
   pull_request_target:
     types: [opened, reopened]
@@ -16,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: vouch
-        uses: mitchellh/vouch/action/check-user@v1
+        uses: mitchellh/vouch/action/check-user@d66fa29a64600490892131ad87597c30c91fcac4 # v1.5.0
         with:
           user: ${{ github.event.pull_request.user.login }}
           allow-fail: true
@@ -24,6 +26,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Require an assigned issue for unvouched authors
+        id: issue
         if: steps.vouch.outputs.vouched != 'true'
         # Explicit bash enables pipefail so a failed lookup never closes the PR.
         shell: bash
@@ -59,6 +62,7 @@ jobs:
 
           if [ "$assigned" -gt 0 ]; then
             echo "PR fixes an issue assigned to $AUTHOR"
+            echo "passed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -73,3 +77,11 @@ jobs:
           See [CONTRIBUTING.md]($GITHUB_SERVER_URL/$REPO/blob/master/CONTRIBUTING.md) for details.
           MSG
           )"
+
+      - name: Request AI review
+        if: steps.vouch.outputs.vouched == 'true' || steps.issue.outputs.passed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=ai-review"

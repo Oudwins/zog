@@ -1,0 +1,6 @@
+# Only review PRs that passed .github/workflows/pr-gate.yml, which adds the label.
+reviews:
+  auto_review:
+    enabled: false
+    labels:
+      - ai-review
