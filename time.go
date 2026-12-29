@@ -5,6 +5,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
 )
 
@@ -27,6 +28,10 @@ func (v *TimeSchema) getType() zconst.ZogType {
 // Sets the coercer for the schema
 func (v *TimeSchema) setCoercer(c conf.CoercerFunc) {
 	v.coercer = c
+}
+
+func (v *TimeSchema) metaRef() weakmap.Ref {
+	return weakmap.NewRef(v)
 }
 
 type TimeFunc func(opts ...SchemaOption) *TimeSchema
