@@ -199,16 +199,6 @@ Give each model a generation directive, then run `go generate ./...`. Install th
 go get -tool github.com/Oudwins/zog/cmd/gen/shapes
 ```
 
-Go 1.23 does not support `-tool`. Run `go get github.com/Oudwins/zog/cmd/gen/shapes` and add this file instead, so `go mod tidy` keeps the generator's dependencies:
-
-```go
-//go:build tools
-
-package tools
-
-import _ "github.com/Oudwins/zog/cmd/gen/shapes"
-```
-
 ```go
 //go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
 type Address struct {
