@@ -127,8 +127,7 @@ func existingNames(src, dst *packages.Package, names []string, dstDir, output, s
 			}
 			continue // writeGenerated checks who owns it.
 		}
-		source, ok := strings.CutSuffix(file, suffix)
-		if !ok || !entry.Type().IsRegular() {
+		if !strings.HasSuffix(file, "_zog_shapes_gen.go") || !entry.Type().IsRegular() {
 			continue
 		}
 		code, err := os.ReadFile(filepath.Join(dstDir, file))
@@ -138,7 +137,8 @@ func existingNames(src, dst *packages.Package, names []string, dstDir, output, s
 		if !bytes.HasPrefix(code, []byte(header)) {
 			continue
 		}
-		structs := bySource[source+".go"]
+		// After a package rename the suffix differs, so no source file matches.
+		structs := bySource[strings.TrimSuffix(file, suffix)+".go"]
 		replaced, needed := false, unsure
 		for _, name := range declared[file] {
 			if !generatesName(src, structs, name) {
