@@ -9,6 +9,7 @@ import (
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/is"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
 )
 
@@ -59,6 +60,10 @@ func (v *StringSchema[T]) getType() zconst.ZogType {
 // Sets the coercer for the schema
 func (v *StringSchema[T]) setCoercer(c CoercerFunc) {
 	v.coercer = c
+}
+
+func (v *StringSchema[T]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(v)
 }
 
 // ! USER FACING FUNCTIONS

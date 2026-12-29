@@ -6,6 +6,7 @@ import (
 
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
 )
 
@@ -28,6 +29,10 @@ func (v *MapSchema[K, V]) getType() zconst.ZogType {
 // Sets the coercer for the schema (no-op for maps, kept for interface compliance)
 func (v *MapSchema[K, V]) setCoercer(c conf.CoercerFunc) {
 	// Maps don't need coercers as we use generics
+}
+
+func (v *MapSchema[K, V]) metaRef() weakmap.Ref {
+	return weakmap.NewRef(v)
 }
 
 // ! USER FACING FUNCTIONS

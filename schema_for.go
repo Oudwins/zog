@@ -1,6 +1,10 @@
 package zog
 
-import "time"
+import (
+	"time"
+
+	"github.com/Oudwins/zog/pkgs/internals/weakmap"
+)
 
 // SchemaFor is a schema that produces T. Its marker preserves the destination
 // through containers and wrappers.
@@ -43,3 +47,5 @@ func Bind[T any](s SchemaFor[dynamic]) SchemaFor[T] {
 type boundSchema[T any] struct{ ZogSchema }
 
 func (*boundSchema[T]) schemaType(*T) {}
+
+func (s *boundSchema[T]) metaRef() weakmap.Ref { return weakmap.NewRef(s) }
