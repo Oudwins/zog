@@ -59,8 +59,10 @@ Install it via `npx skills add https://github.com/Oudwins/zog` or by copying it 
 #### **1 Install**
 
 ```bash
-go get github.com/Oudwins/zog/cmd/gen/shapes
+go get -tool github.com/Oudwins/zog/cmd/gen/shapes
 ```
+
+On Go 1.23, follow the [setup for older versions](https://zog.dev/reference#structs) instead.
 
 
 #### **2 Create a user schema and its struct**

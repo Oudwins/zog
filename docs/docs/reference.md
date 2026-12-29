@@ -184,7 +184,21 @@ z.Time(z.Time.Format(time.RFC3339)) // If input is a string, it will be parsed a
 
 #### Structs
 
-Give each model a generation directive, then run `go generate ./...`. Install the generator with `go get github.com/Oudwins/zog/cmd/gen/shapes` in the same module so the tool and library share a version.
+Give each model a generation directive, then run `go generate ./...`. Install the generator in the same module so the tool and library share a version:
+
+```sh
+go get -tool github.com/Oudwins/zog/cmd/gen/shapes
+```
+
+Go 1.23 does not support `-tool`. Run `go get github.com/Oudwins/zog/cmd/gen/shapes` and add this file instead, so `go mod tidy` keeps the generator's dependencies:
+
+```go
+//go:build tools
+
+package tools
+
+import _ "github.com/Oudwins/zog/cmd/gen/shapes"
+```
 
 ```go
 //go:generate go run github.com/Oudwins/zog/cmd/gen/shapes
@@ -209,7 +223,7 @@ var user = z.Struct(UserShape{
 
 Go infers `*z.StructSchema[User]` from `UserShape`. Both `user.Parse(data, &u)` and `user.Validate(&u)` expect a `*User`. A misspelled field, `Name: z.Int()` or a missing `z.Ptr` inside `Past` fails to compile. Omit fields you don't want to process. To make a nested struct optional, use a pointer field and `z.Ptr(address)`.
 
-Each directive selects the struct that follows it. If both structs above are in `models.go`, the generator writes `AddressShape` and `UserShape` together in `models_zog_shapes_gen.go`. Structs without a directive are skipped.
+Each directive selects the struct that follows it, and each source file gets one generated file. If both structs above are in `models.go`, the generator writes `AddressShape` and `UserShape` together in `models_zog_shapes_gen.go`. Structs without a directive are skipped. When you rename a source file or remove all its `go:generate` directives, the next run in that package deletes the old generated file. If you change `-dir` or remove the package's last directive, delete the old file yourself.
 
 The generator embeds `z.ZShapeFor[User]` in `UserShape` and uses `z.SchemaFor[T]` for each exported field of type `T`. Commit the output and regenerate after model changes. The generated file checks the model's exact struct type at compile time. Adding, removing or reordering fields, changing a field type or editing a tag can break the build until you run `go generate`. You can still leave fields out of your validation rules.
 
@@ -217,16 +231,20 @@ When a model has private fields from another package, Go cannot reproduce its ex
 
 Tags stay on the model. By default a generated field uses its exact Go name as the input key. Set a `zog` tag or a provider-specific tag such as `json` to change it.
 
-Use `-type` to select structs by their Go names instead of placing a directive above each one. For example, `-type User,Address` selects both models. Run the command in the package where the shapes belong. When running it manually, list all the models you want from each source file in one command. Each run replaces the corresponding generated files.
+Shapes are generated in the model's package by default. Use `-dir` to write them to another package and keep the model package from importing Zog:
 
-```sh
-go run github.com/Oudwins/zog/cmd/gen/shapes -type User,Address
-go run github.com/Oudwins/zog/cmd/gen/shapes -from ../models -type User -output users_gen.go
+```go
+package models
+
+//go:generate go run github.com/Oudwins/zog/cmd/gen/shapes -dir ../schemas
+type User struct {
+    Name string
+}
 ```
 
-By default, models from `user.go` and `address.go` produce separate files named `user_zog_shapes_gen.go` and `address_zog_shapes_gen.go`. Use `-output shapes_gen.go` to put all selected shapes in one file with a custom name.
+If this is `user.go`, the shapes go in `../schemas/user_models_zog_shapes_gen.go`. The directory must already contain a Go package. All shape directives in a source file must be identical, including `-dir`.
 
-Use `-from` to keep the model package independent of Zog. It requires `-type`. Its model and referenced field types must be accessible from the destination package. If a declaration there hides a predeclared type used by the model, such as `string`, rename the declaration or generate in the model package. Named nested types, embedded fields, pointers, slices and maps retain their declared types. An embedded field appears once under its Go name. Generate nested shapes separately if you need them.
+With `-dir`, the model and its field types must be accessible from the destination package. If a declaration there hides a predeclared type used by the model, such as `string`, rename the declaration or generate in the model package. Named nested types, embedded fields, pointers, slices and maps retain their declared types. An embedded field appears once under its Go name. Generate nested shapes separately if you need them.
 
 **Anonymous structs.** When a field declares its struct inline, the generator creates a type alias and a shape for it automatically. For example, `User.Address` becomes `UserAddress` and `UserAddressShape`.
 

@@ -8,6 +8,60 @@ import (
 	zconst "github.com/Oudwins/zog/zconst"
 )
 
+type ZSSDocumentShape struct {
+	z.ZShapeFor[zsscore.ZSSDocument]
+	URI  z.SchemaFor[zsscore.ZSSSchemaVersion]
+	Root z.SchemaFor[*zsscore.ZSSSchema]
+	Defs z.SchemaFor[map[string]*zsscore.ZSSSchema]
+}
+
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	URI  zsscore.ZSSSchemaVersion      "json:\"$schema\""
+	Root *zsscore.ZSSSchema            "json:\"root\""
+	Defs map[string]*zsscore.ZSSSchema "json:\"$defs,omitempty\""
+} = zsscore.ZSSDocument{}
+
+type ZSSProcessorShape struct {
+	z.ZShapeFor[zsscore.ZSSProcessor]
+	Kind        z.SchemaFor[zconst.ZogProcessor]
+	Test        z.SchemaFor[*zsscore.ZSSTest]
+	Transformer z.SchemaFor[*zsscore.ZSSTransformer]
+}
+
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	Kind        zconst.ZogProcessor     "json:\"kind\" zog:\"kind\""
+	Test        *zsscore.ZSSTest        "json:\"test\" zog:\"test\""
+	Transformer *zsscore.ZSSTransformer "json:\"transformer\" zog:\"transformer\""
+} = zsscore.ZSSProcessor{}
+
+type ZSSTestShape struct {
+	z.ZShapeFor[zsscore.ZSSTest]
+	ID        z.SchemaFor[zconst.ZogIssueCode]
+	Message   z.SchemaFor[string]
+	IssuePath z.SchemaFor[[]string]
+	Params    z.SchemaFor[map[string]any]
+}
+
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	ID        zconst.ZogIssueCode "json:\"id\""
+	Message   string              "json:\"message\" zog:\"message\""
+	IssuePath []string            "json:\"issuePath\" zog:\"issuePath\""
+	Params    map[string]any      "json:\"params\" zog:\"params\""
+} = zsscore.ZSSTest{}
+
+type ZSSTransformerShape struct {
+	z.ZShapeFor[zsscore.ZSSTransformer]
+	ID z.SchemaFor[zconst.ZogTransformID]
+}
+
+// Adding a field to the model must cause a compile error until the shape is regenerated.
+var _ struct {
+	ID zconst.ZogTransformID "json:\"id\""
+} = zsscore.ZSSTransformer{}
+
 type ZSSGoTypeShape struct {
 	z.ZShapeFor[zsscore.ZSSGoType]
 	PkgPath z.SchemaFor[string]
@@ -31,46 +85,6 @@ type ZSSFieldMetaShape struct {
 var _ struct {
 	Tags string "json:\"tags,omitempty\" zog:\"tags\""
 } = zsscore.ZSSFieldMeta{}
-
-type ZSSTransformerShape struct {
-	z.ZShapeFor[zsscore.ZSSTransformer]
-	ID z.SchemaFor[zconst.ZogTransformID]
-}
-
-// Adding a field to the model must cause a compile error until the shape is regenerated.
-var _ struct {
-	ID zconst.ZogTransformID "json:\"id\""
-} = zsscore.ZSSTransformer{}
-
-type ZSSTestShape struct {
-	z.ZShapeFor[zsscore.ZSSTest]
-	ID        z.SchemaFor[zconst.ZogIssueCode]
-	Message   z.SchemaFor[string]
-	IssuePath z.SchemaFor[[]string]
-	Params    z.SchemaFor[map[string]any]
-}
-
-// Adding a field to the model must cause a compile error until the shape is regenerated.
-var _ struct {
-	ID        zconst.ZogIssueCode "json:\"id\""
-	Message   string              "json:\"message\" zog:\"message\""
-	IssuePath []string            "json:\"issuePath\" zog:\"issuePath\""
-	Params    map[string]any      "json:\"params\" zog:\"params\""
-} = zsscore.ZSSTest{}
-
-type ZSSProcessorShape struct {
-	z.ZShapeFor[zsscore.ZSSProcessor]
-	Kind        z.SchemaFor[zconst.ZogProcessor]
-	Test        z.SchemaFor[*zsscore.ZSSTest]
-	Transformer z.SchemaFor[*zsscore.ZSSTransformer]
-}
-
-// Adding a field to the model must cause a compile error until the shape is regenerated.
-var _ struct {
-	Kind        zconst.ZogProcessor     "json:\"kind\" zog:\"kind\""
-	Test        *zsscore.ZSSTest        "json:\"test\" zog:\"test\""
-	Transformer *zsscore.ZSSTransformer "json:\"transformer\" zog:\"transformer\""
-} = zsscore.ZSSProcessor{}
 
 type ZSSExtensionShape struct {
 	z.ZShapeFor[zsscore.ZSSExtension]
@@ -123,17 +137,3 @@ var _ struct {
 	DefaultValue any                             "json:\"defaultValue,omitempty\" zog:\"defaultValue\""
 	CatchValue   any                             "json:\"catchValue,omitempty\" zog:\"catchValue\""
 } = zsscore.ZSSSchema{}
-
-type ZSSDocumentShape struct {
-	z.ZShapeFor[zsscore.ZSSDocument]
-	URI  z.SchemaFor[zsscore.ZSSSchemaVersion]
-	Root z.SchemaFor[*zsscore.ZSSSchema]
-	Defs z.SchemaFor[map[string]*zsscore.ZSSSchema]
-}
-
-// Adding a field to the model must cause a compile error until the shape is regenerated.
-var _ struct {
-	URI  zsscore.ZSSSchemaVersion      "json:\"$schema\""
-	Root *zsscore.ZSSSchema            "json:\"root\""
-	Defs map[string]*zsscore.ZSSSchema "json:\"$defs,omitempty\""
-} = zsscore.ZSSDocument{}

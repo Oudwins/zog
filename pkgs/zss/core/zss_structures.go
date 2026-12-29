@@ -17,17 +17,21 @@ func ZSSDefKeyFromKey(key int) string {
 	return "schema" + strconv.Itoa(key)
 }
 
+//go:generate go run ../../../cmd/gen/shapes -dir ../schema
 type ZSSDocument struct {
 	URI  ZSSSchemaVersion      `json:"$schema"` // URL to ZSS Json Schema file(e.g., "https://zog.dev/zss/0.0.1/schema.json")
 	Root *ZSSSchema            `json:"root"`
 	Defs map[string]*ZSSSchema `json:"$defs,omitempty"`
 }
+
+//go:generate go run ../../../cmd/gen/shapes -dir ../schema
 type ZSSProcessor struct {
 	Kind        zconst.ZogProcessor `json:"kind" zog:"kind"` // "test", "transform"
 	Test        *ZSSTest            `json:"test" zog:"test"`
 	Transformer *ZSSTransformer     `json:"transformer" zog:"transformer"`
 }
 
+//go:generate go run ../../../cmd/gen/shapes -dir ../schema
 type ZSSTest struct {
 	ID        zconst.ZogIssueCode `json:"id"` // issue code
 	Message   string              `json:"message" zog:"message"`
@@ -35,25 +39,30 @@ type ZSSTest struct {
 	Params    map[string]any      `json:"params" zog:"params"`
 }
 
+//go:generate go run ../../../cmd/gen/shapes -dir ../schema
 type ZSSTransformer struct {
 	ID zconst.ZogTransformID `json:"id"`
 }
 
+//go:generate go run ../../../cmd/gen/shapes -dir ../schema
 type ZSSGoType struct {
 	PkgPath string `json:"pkgPath" zog:"pkgPath"` // Package path, empty for builtins
 	Name    string `json:"name" zog:"name"`       // Type name, may be empty for unnamed types
 	Display string `json:"display" zog:"display"` // Full type string (e.g., "*mypkg.User", "[]string")
 }
 
+//go:generate go run ../../../cmd/gen/shapes -dir ../schema
 type ZSSFieldMeta struct {
 	Tags string `json:"tags,omitempty" zog:"tags"`
 }
 
+//go:generate go run ../../../cmd/gen/shapes -dir ../schema
 type ZSSExtension struct {
 	URI     string `json:"uri"`
 	Content any    `json:"content,omitempty"`
 }
 
+//go:generate go run ../../../cmd/gen/shapes -dir ../schema
 type ZSSSchema struct {
 	Ref          *string                 `json:"$ref,omitempty"`
 	Kind         zconst.ZogType          `json:"kind,omitempty"` // one of the first party ZogTypes or a custom one with an extension

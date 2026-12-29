@@ -18,38 +18,73 @@ const directive = "//go:generate "
 
 func TestShapesUsage(t *testing.T) {
 	t.Setenv("GOFILE", "")
-	for _, args := range [][]string{nil, {"other"}, {"-bad"}, {"-output", "../x.go", "-type", "User"}} {
+	for _, args := range [][]string{{"other"}, {"-bad"}, {"-type", "User"}} {
 		require.Error(t, run(args, io.Discard))
 	}
+	require.ErrorContains(t, run(nil, io.Discard), "run go generate")
 	require.NoError(t, run([]string{"-h"}, io.Discard))
-	for _, file := range []string{"_shapes.go", ".shapes.go"} {
-		require.ErrorContains(t, run([]string{"-type", "User", "-output", file}, io.Discard), "-output")
-	}
 }
 
 func TestShapesDirectiveSelection(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "models.go")
-	require.NoError(t, os.WriteFile(file, []byte(`package models
-`+directive+`go run github.com/Oudwins/zog/cmd/gen/shapes@latest
-type User struct{}
-`+directive+`shapes -type Address,City
-`+directive+`go tool shapes -type Other -output other.go
-`+directive+`shapes -from ../models -type Remote
-`+directive+`echo shapes -type Ignored
-`), 0644))
-	for _, tc := range []struct {
-		line string
-		opts options
-		want []string
-	}{
-		{"2", options{from: "."}, []string{"User", "Address", "City"}},
-		{"4", options{from: ".", names: "Address,City"}, []string{"User", "Address", "City"}},
-		{"5", options{from: ".", names: "Other", output: "other.go"}, []string{"Other"}},
-		{"6", options{from: "../models", names: "Remote"}, []string{"Remote"}},
+	write := func(content string) {
+		require.NoError(t, os.WriteFile(file, []byte("package models\n"+content), 0644))
+	}
+	for _, command := range []string{
+		"shapes",
+		"go tool shapes -dir ../schemas",
+		`go run github.com/Oudwins/zog/cmd/gen/shapes@latest -dir "../schemas"`,
+		"./generate-shapes.sh",
 	} {
-		names, err := tc.opts.selectedTypes(file, tc.line)
-		require.NoError(t, err)
-		require.Equal(t, tc.want, names)
+		write(directive + command + "\ntype User struct{}\n" +
+			directive + "stringer -type shapes\ntype Unselected struct{}\n" +
+			directive + command + "\n// Address has a comment.\ntype Address struct{}\n")
+		for _, line := range []string{"2", "6"} {
+			names, err := selectedStructs(file, line)
+			require.NoError(t, err)
+			require.Equal(t, []string{"User", "Address"}, names)
+		}
+		_, err := selectedStructs(file, "3")
+		require.ErrorContains(t, err, "missing //go:generate directive")
+	}
+	for _, other := range []string{
+		"shapes -dir ../schemas",
+		"go tool shapes -dir ../schemas",
+		"go run -mod=mod github.com/Oudwins/zog/cmd/gen/shapes@latest",
+	} {
+		write(directive + "shapes\ntype User struct{}\n" + directive + other + "\ntype Address struct{}\n")
+		for _, line := range []string{"2", "4"} {
+			_, err := selectedStructs(file, line)
+			require.ErrorContains(t, err, "must be identical")
+		}
+	}
+	for _, content := range []string{"func f() {}\ntype User struct{}\n", "type (\n User struct{}\n Address struct{}\n)\n", ""} {
+		write(directive + "shapes\n" + content)
+		_, err := selectedStructs(file, "2")
+		require.ErrorContains(t, err, "expected a struct declared on its own")
+	}
+}
+
+func TestShapesRemainingStructs(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "models.go")
+	names, ok := remainingStructs(file)
+	require.True(t, ok)
+	require.Empty(t, names)
+	for _, tc := range []struct {
+		content string
+		want    []string
+		ok      bool
+	}{
+		{"type User struct{}", nil, true},
+		{directive + "stringer -type Kind\n" + directive + "shapes\ntype User struct{}", []string{"User"}, true},
+		{directive + "./generate-shapes.sh\ntype User struct{}", nil, false},
+		{directive + "shapes\nfunc f() {}", nil, false},
+		{"type User struct{", nil, false},
+	} {
+		require.NoError(t, os.WriteFile(file, []byte("package models\n"+tc.content), 0644))
+		names, ok := remainingStructs(file)
+		require.Equal(t, tc.ok, ok, tc.content)
+		require.Equal(t, tc.want, names, tc.content)
 	}
 }
 
@@ -93,10 +128,11 @@ func TestShapesConsumer(t *testing.T) {
 		return string(out)
 	}
 	write("go.mod", "module example.com/app\n\ngo 1.23.0\n\nrequire github.com/Oudwins/zog v0.0.0\nreplace github.com/Oudwins/zog => "+filepath.ToSlash(root)+"\n")
+	const toRoot = directive + "go run github.com/Oudwins/zog/cmd/gen/shapes -dir ..\n"
 	write("left/item.go", "package model\ntype Item struct{ ID int }")
-	write("right/item.go", "package model\ntype Item struct{ ID int; Details struct{ Label string } }")
+	write("right/item.go", "package model\n"+toRoot+"type Item struct{ ID int; Details struct{ Label string } }")
 	write("place/id.go", "package UserAddress\ntype Code string")
-	write("clash/group.go", "package UserShape\ntype First struct{}\ntype User struct{ ID int }")
+	write("clash/group.go", "package UserShape\n"+toRoot+"type First struct{}\n"+toRoot+"type User struct{ ID int }")
 	write("items/item.go", "package string\ntype Item struct{ ID int }")
 	write("models/user.go", `package models
 import (
@@ -134,8 +170,6 @@ import (
  "example.com/app/models"
  "example.com/app/right"
 )
-`+directive+`go run github.com/Oudwins/zog/cmd/gen/shapes -from ./right -type Item
-`+directive+`go run github.com/Oudwins/zog/cmd/gen/shapes -from ./clash -type First,User
 var item = z.Struct(ItemShape{ID:z.Int(), Details:z.Struct(ItemDetailsShape{Label:z.String()})})
 var user = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[models.User]) *z.StructSchema[models.User] {
  return z.Struct(models.UserShape{Name:z.String(), Right:z.Slice(z.Ptr(item)), Manager:z.Ptr(self())}).Strict()
@@ -163,29 +197,41 @@ func TestInline(t *testing.T) {
  if issues := schema.Validate(&u); len(issues)!=1 { t.Fatal(issues) }
 }
 `)
-	out := runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-from", "./models", "-type", "User", "-output", "private.go")
-	require.Contains(t, out, "User.Address")
+	remove := func(name string) {
+		t.Helper()
+		require.NoError(t, os.Remove(filepath.Join(dir, name)))
+	}
+	const local = directive + "go run github.com/Oudwins/zog/cmd/gen/shapes\n"
+	write("private/user.go", "package private\n"+toRoot+"type Private struct{ Address struct{ name string } }")
+	out := runGo(true, "generate", "./private")
+	require.Contains(t, out, "Private.Address")
 	require.Contains(t, out, "unexported")
-	require.NoFileExists(t, filepath.Join(dir, "private.go"))
+	require.NoFileExists(t, filepath.Join(dir, "user_private_zog_shapes_gen.go"))
+	remove("private/user.go")
 	write("shadow.go", "package app\ntype string int")
-	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-from", "./right", "-type", "Item")
+	out = runGo(true, "generate", "./right")
 	require.Contains(t, out, "ItemDetails.Label")
 	require.Contains(t, out, "shadows predeclared type string")
-	require.NoFileExists(t, filepath.Join(dir, "item_zog_shapes_gen.go"))
-	require.NoError(t, os.Remove(filepath.Join(dir, "shadow.go")))
-	write("reserved.go", "package app\ntype Reserved struct{ ZShapeFor string }")
-	out = runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-type", "Reserved")
-	require.Contains(t, out, "Reserved.ZShapeFor: field name conflicts with the embedded shape marker")
+	require.NoFileExists(t, filepath.Join(dir, "item_model_zog_shapes_gen.go"))
+	remove("shadow.go")
+	write("empty/note.txt", "")
+	write("reserved.go", "package app\n"+strings.TrimSpace(local)+" -dir empty\ntype Reserved struct{}")
+	require.Contains(t, runGo(true, "generate", "."), "-dir must contain a Go package")
+	write("reserved.go", "package app\n"+local+"type Reserved struct{ ZShapeFor string }")
+	require.Contains(t, runGo(true, "generate", "."), "Reserved.ZShapeFor: field name conflicts with the embedded shape marker")
+	remove("reserved.go")
 	runGo(false, "generate", "./...")
-	write("platform_"+runtime.GOOS+".go", "package app\ntype Platform struct{}")
-	write("tagged.go", "//go:build !never\n\npackage app\ntype Tagged struct{}")
-	for name, file := range map[string]string{"Platform": "platform_" + runtime.GOOS, "Tagged": "tagged"} {
-		out := runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-type", name)
-		require.Contains(t, out, "build constraints")
+	for file, content := range map[string]string{
+		"platform_" + runtime.GOOS: "package app\n" + local + "type Platform struct{}",
+		"tagged":                   "//go:build !never\n\npackage app\n" + local + "type Tagged struct{}",
+	} {
+		write(file+".go", content)
+		require.Contains(t, runGo(true, "generate", "."), "build constraints")
 		require.NoFileExists(t, filepath.Join(dir, file+"_zog_shapes_gen.go"))
+		remove(file + ".go")
 	}
 	runGo(false, "test", "./...")
-	group, err := os.ReadFile(filepath.Join(dir, "group_zog_shapes_gen.go"))
+	group, err := os.ReadFile(filepath.Join(dir, "group_UserShape_zog_shapes_gen.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(group), "type FirstShape struct")
 	require.Contains(t, string(group), "type UserShape struct")
@@ -204,30 +250,61 @@ func TestInline(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 	write("models/conflict.go", "package models\ntype UserAddressStopsShape int")
-	require.Contains(t, runGo(true, "generate", "./models"), "UserAddressStopsShape")
-	require.NoError(t, os.Remove(filepath.Join(dir, "models/conflict.go")))
-	write("right/extra.go", "package model\ntype Extra struct{ Label string; hidden int }")
-	runGo(false, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-from", "./right", "-type", "Item,Extra")
-	items, err := os.ReadFile(filepath.Join(dir, "item_zog_shapes_gen.go"))
+	require.Contains(t, runGo(true, "generate", "./models"), "UserAddressStopsShape is already declared in conflict.go")
+	remove("models/conflict.go")
+	write("right/extra.go", "package model\n"+toRoot+"type Extra struct{ Label string; hidden int }")
+	runGo(false, "generate", "./right")
+	items, err := os.ReadFile(filepath.Join(dir, "item_model_zog_shapes_gen.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(items), "type ItemDetailsShape struct")
 	require.NotContains(t, string(items), "ExtraShape")
-	expanded, err := os.ReadFile(filepath.Join(dir, "extra_zog_shapes_gen.go"))
+	expanded, err := os.ReadFile(filepath.Join(dir, "extra_model_zog_shapes_gen.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(expanded), "type ExtraShape struct")
 	runGo(false, "test", ".")
-	write("right/item.go", "package model\ntype Item struct{ ID int; Details struct{ Label string }; Price int }")
-	require.Contains(t, runGo(true, "test", "."), "item_zog_shapes_gen.go")
-	runGo(false, "generate", ".")
+	write("right/item.go", "package model\n"+toRoot+"type Item struct{ ID int; Details struct{ Label string }; Price int }")
+	require.Contains(t, runGo(true, "test", "."), "item_model_zog_shapes_gen.go")
+	runGo(false, "generate", "./right")
 	runGo(false, "test", ".")
-	require.Contains(t, runGo(true, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-from", "./left", "-type", "Item"), "refusing to overwrite")
-	write("combined.go", "package app\ntype One struct{}")
-	write("separate.go", "package app\ntype Two struct{}")
-	runGo(false, "run", "github.com/Oudwins/zog/cmd/gen/shapes", "-type", "One,Two", "-output", "custom.go")
-	custom, err := os.ReadFile(filepath.Join(dir, "custom.go"))
-	require.NoError(t, err)
-	require.Contains(t, string(custom), "type OneShape struct")
-	require.Contains(t, string(custom), "type TwoShape struct")
+	// Another package with the same name and file name must not replace the output.
+	write("left/item.go", "package model\n"+toRoot+"type Item struct{ ID int }")
+	require.Contains(t, runGo(true, "generate", "./left"), "refusing to overwrite")
+	// Files sharing a destination keep separate outputs, and a bare name is a directory.
+	write("plain/doc.go", "package plain")
+	toPlain := strings.TrimSpace(local) + " -dir plain\n"
+	write("one.go", "package app\n"+toPlain+"type One struct{}")
+	write("two.go", "package app\n"+toPlain+"type Two struct{}")
+	runGo(false, "generate", ".")
+	require.FileExists(t, filepath.Join(dir, "plain/one_app_zog_shapes_gen.go"))
+	require.FileExists(t, filepath.Join(dir, "plain/two_app_zog_shapes_gen.go"))
+	runGo(false, "test", "./plain")
+	// Renaming a source file replaces its output but keeps files we don't own.
+	write("plain/gone_app_zog_shapes_gen.go", "package plain\n// handwritten\n")
+	require.NoError(t, os.Rename(filepath.Join(dir, "two.go"), filepath.Join(dir, "renamed.go")))
+	runGo(false, "generate", ".")
+	require.NoFileExists(t, filepath.Join(dir, "plain/two_app_zog_shapes_gen.go"))
+	require.FileExists(t, filepath.Join(dir, "plain/renamed_app_zog_shapes_gen.go"))
+	require.FileExists(t, filepath.Join(dir, "plain/one_app_zog_shapes_gen.go"))
+	require.FileExists(t, filepath.Join(dir, "plain/gone_app_zog_shapes_gen.go"))
+	runGo(false, "test", "./plain")
+	// one.go runs first, while Two is still in the output of renamed.go.
+	write("one.go", "package app\n"+toPlain+"type One struct{}\n"+toPlain+"type Two struct{ Inline struct{ ID int } }")
+	write("renamed.go", "package app\n"+toPlain+"type Three struct{}\n"+toPlain+"type ThreeMore struct{}")
+	runGo(false, "generate", ".")
+	runGo(false, "test", "./plain")
+	write("one.go", "package app\n"+toPlain+"type One struct{}\n"+toPlain+"type Two struct{ Inline struct{ ID int } }\n"+toPlain+"type ThreeMore struct{}")
+	write("renamed.go", "package app\n"+toPlain+"type Three struct{}")
+	runGo(false, "generate", ".")
+	runGo(false, "test", "./plain")
+	// Without directives left, the output goes away on the package's next run.
+	write("renamed.go", "package app\ntype Three struct{}")
+	runGo(false, "generate", ".")
+	require.NoFileExists(t, filepath.Join(dir, "plain/renamed_app_zog_shapes_gen.go"))
+	runGo(false, "test", "./plain")
+	// Two structs that need the same generated name still conflict.
+	write("renamed.go", "package app\n"+toPlain+"type TwoInline struct{}")
+	require.Contains(t, runGo(true, "generate", "."), "TwoInlineShape is already declared in one_app_zog_shapes_gen.go")
+	remove("renamed.go")
 	write("bad.go", `package app
 import (
  z "github.com/Oudwins/zog"
@@ -293,6 +370,6 @@ var _ = z.Boxed(user, identity, identity)
 	require.Contains(t, runGo(true, "test", "./models"), "user_zog_shapes_gen.go")
 	runGo(false, "generate", "./models")
 	require.Contains(t, runGo(true, "test", "."), "unknown field Name")
-	write("item_zog_shapes_gen.go", "package app\n// handwritten\n")
-	require.Contains(t, runGo(true, "generate", "."), "refusing to overwrite")
+	write("item_model_zog_shapes_gen.go", "package app\n// handwritten\n")
+	require.Contains(t, runGo(true, "generate", "./right"), "refusing to overwrite")
 }

@@ -6,8 +6,6 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
-//go:generate go run ../../../cmd/gen/shapes -from ../core -type ZSSGoType,ZSSFieldMeta,ZSSTransformer,ZSSTest,ZSSProcessor,ZSSExtension,ZSSSchema,ZSSDocument
-
 // ZSSGoTypeSchema defines the schema for ZSSGoType
 var ZSSGoTypeSchema = z.Struct(ZSSGoTypeShape{
 	PkgPath: z.String(),
