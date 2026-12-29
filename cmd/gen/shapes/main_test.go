@@ -34,7 +34,7 @@ func TestShapesDirectiveSelection(t *testing.T) {
 		"shapes",
 		"go tool shapes -dir ../schemas",
 		`go run github.com/Oudwins/zog/cmd/gen/shapes@latest -dir "../schemas"`,
-		"./generate-shapes.sh",
+		"go run -mod=mod github.com/Oudwins/zog/cmd/gen/shapes",
 	} {
 		write(directive + command + "\ntype User struct{}\n" +
 			directive + "stringer -type shapes\ntype Unselected struct{}\n" +
@@ -58,33 +58,15 @@ func TestShapesDirectiveSelection(t *testing.T) {
 			require.ErrorContains(t, err, "must be identical")
 		}
 	}
+	for _, command := range []string{"./generate.sh", "-command shapes go run github.com/Oudwins/zog/cmd/gen/shapes", "stringer -type shapes"} {
+		write(directive + command + "\ntype User struct{}\n")
+		_, err := selectedStructs(file, "2")
+		require.ErrorContains(t, err, "call the generator directly")
+	}
 	for _, content := range []string{"func f() {}\ntype User struct{}\n", "type (\n User struct{}\n Address struct{}\n)\n", ""} {
 		write(directive + "shapes\n" + content)
 		_, err := selectedStructs(file, "2")
 		require.ErrorContains(t, err, "expected a struct declared on its own")
-	}
-}
-
-func TestShapesRemainingStructs(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "models.go")
-	names, ok := remainingStructs(file)
-	require.True(t, ok)
-	require.Empty(t, names)
-	for _, tc := range []struct {
-		content string
-		want    []string
-		ok      bool
-	}{
-		{"type User struct{}", nil, true},
-		{directive + "stringer -type Kind\n" + directive + "shapes\ntype User struct{}", []string{"User"}, true},
-		{directive + "./generate-shapes.sh\ntype User struct{}", nil, false},
-		{directive + "shapes\nfunc f() {}", nil, false},
-		{"type User struct{", nil, false},
-	} {
-		require.NoError(t, os.WriteFile(file, []byte("package models\n"+tc.content), 0644))
-		names, ok := remainingStructs(file)
-		require.Equal(t, tc.ok, ok, tc.content)
-		require.Equal(t, tc.want, names, tc.content)
 	}
 }
 
@@ -281,6 +263,8 @@ func TestInline(t *testing.T) {
 	// Renaming a source file replaces its output but keeps files we don't own.
 	write("plain/gone_app_zog_shapes_gen.go", "package plain\n// handwritten\n")
 	require.NoError(t, os.Rename(filepath.Join(dir, "two.go"), filepath.Join(dir, "renamed.go")))
+	runGo(false, "generate", "one.go")
+	require.FileExists(t, filepath.Join(dir, "plain/two_app_zog_shapes_gen.go"), "TwoShape has no replacement yet")
 	runGo(false, "generate", ".")
 	require.NoFileExists(t, filepath.Join(dir, "plain/two_app_zog_shapes_gen.go"))
 	require.FileExists(t, filepath.Join(dir, "plain/renamed_app_zog_shapes_gen.go"))
@@ -289,15 +273,15 @@ func TestInline(t *testing.T) {
 	runGo(false, "test", "./plain")
 	// one.go runs first, while Two is still in the output of renamed.go.
 	write("one.go", "package app\n"+toPlain+"type One struct{}\n"+toPlain+"type Two struct{ Inline struct{ ID int } }")
-	write("renamed.go", "package app\n"+toPlain+"type Three struct{}\n"+toPlain+"type ThreeMore struct{}")
+	write("renamed.go", "package app\n"+toPlain+"type Three struct{ More struct{ ID int } }\n"+toPlain+"type ThreeMoreInfo struct{}")
 	runGo(false, "generate", ".")
 	runGo(false, "test", "./plain")
-	write("one.go", "package app\n"+toPlain+"type One struct{}\n"+toPlain+"type Two struct{ Inline struct{ ID int } }\n"+toPlain+"type ThreeMore struct{}")
-	write("renamed.go", "package app\n"+toPlain+"type Three struct{}")
+	write("one.go", "package app\n"+toPlain+"type One struct{}\n"+toPlain+"type Two struct{ Inline struct{ ID int } }\n"+toPlain+"type ThreeMoreInfo struct{}")
+	write("renamed.go", "package app\n"+toPlain+"type Three struct{ More struct{ ID int } }")
 	runGo(false, "generate", ".")
 	runGo(false, "test", "./plain")
-	// Without directives left, the output goes away on the package's next run.
-	write("renamed.go", "package app\ntype Three struct{}")
+	// Without shapes directives left, the output goes away on the next run.
+	write("renamed.go", "package app\n"+directive+"go version\ntype Three struct{}")
 	runGo(false, "generate", ".")
 	require.NoFileExists(t, filepath.Join(dir, "plain/renamed_app_zog_shapes_gen.go"))
 	runGo(false, "test", "./plain")
