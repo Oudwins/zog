@@ -195,6 +195,7 @@ z.Time(z.Time.Format(time.RFC3339)) // If input is a string, it will be parsed a
 Give each model a generation directive, then run `go generate ./...`. Install the generator in the same module so the tool and library share a version:
 
 ```sh
+go get github.com/Oudwins/zog
 go get -tool github.com/Oudwins/zog/cmd/gen/shapes
 ```
 
