@@ -1,0 +1,85 @@
+name: fuzz
+
+# Fuzzes every night and opens an issue for each new panic. A panic named in an open issue is not reported again.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  fuzz:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [FuzzParse, FuzzValidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 1.26.x
+          cache: false
+
+      # Start from the inputs found on previous nights instead of from scratch
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/go-build/fuzz
+          key: fuzz-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-${{ matrix.target }}-
+
+      - name: Fuzz
+        id: fuzz
+        continue-on-error: true
+        shell: bash # enables pipefail
+        run: go test -run '^$' -fuzz "^$TARGET\$" -fuzztime 10m . 2>&1 | tee fuzz.log
+
+      - name: Open an issue
+        if: steps.fuzz.outcome == 'failure'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Go saves the failing input here. Without one the run broke for another reason, like a build error
+          input=$(git ls-files --others "testdata/fuzz/$TARGET")
+          if [ -z "$input" ]; then
+            echo "::error::$TARGET failed without a failing input, see the Fuzz step"
+            exit 1
+          fi
+
+          # Name the issue after the first zog function in the stack trace, which unlike a line number is stable
+          func=$(sed -nE 's/^ *github\.com\/Oudwins\/zog(\/[^ .]*)?\.(.*)\(.*\)$/\2/p' fuzz.log | sed -n 1p)
+          title="$TARGET: panic in ${func:-unknown function}"
+
+          # Also look in bodies and comments, so naming the panic in a hand written issue counts as reporting it
+          open=$(gh issue list --state open --limit 1000 --json title,body,comments --jq '.[] | .title, .body, .comments[].body')
+          if grep -qF -- "$title" <<< "$open"; then
+            echo "Already reported: $title"
+            exit 0
+          fi
+
+          sed -n '/^--- FAIL/,$p' fuzz.log > trace.txt
+          {
+            echo "[Nightly fuzzing]($RUN_URL) found an input that makes a valid schema panic at $GITHUB_SHA."
+            echo
+            echo "To reproduce, save this as \`$input\`:"
+            echo
+            echo "~~~~~"
+            cat "$input"
+            echo "~~~~~"
+            echo
+            echo "Then run \`go test -run '$TARGET/$(basename "$input")' .\`. Commit the file with the fix to keep it as a regression test."
+            echo
+            echo "~~~~~"
+            head -c 30000 trace.txt
+            echo "~~~~~"
+          } > issue.md
+          gh issue create --title "$title" --label bug --body-file issue.md
