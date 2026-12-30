@@ -18,7 +18,9 @@ type BoxedSchema[B any, T any] struct {
 	box    CreateBoxFunc[T, B]
 }
 
+//go:noinline
 func Boxed[B any, T any](schema SchemaFor[T], unboxFunc UnboxFunc[B, T], boxFunc CreateBoxFunc[T, B]) *BoxedSchema[B, T] {
+	// noinline forces a heap allocation. Go 1.24 cannot make weak pointers to static values, which metadata needs.
 	return &BoxedSchema[B, T]{schema: schema, unbox: unboxFunc, box: boxFunc}
 }
 

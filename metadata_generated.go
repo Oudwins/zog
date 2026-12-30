@@ -31,12 +31,6 @@ func (s *AnySchema) Describe(description string) *AnySchema {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *AnySchema) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *AnySchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -67,12 +61,6 @@ func (s *BoolSchema[T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata))
 func (s *BoolSchema[T]) Describe(description string) *BoolSchema[T] {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *BoolSchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
@@ -107,12 +95,6 @@ func (s *BoxedSchema[B, T]) Describe(description string) *BoxedSchema[B, T] {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *BoxedSchema[B, T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *BoxedSchema[B, T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -143,12 +125,6 @@ func (s *CustomSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) 
 func (s *CustomSchema) Describe(description string) *CustomSchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *CustomSchema) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
@@ -183,12 +159,6 @@ func (s *Custom[T]) Describe(description string) *Custom[T] {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *Custom[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *Custom[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -219,12 +189,6 @@ func (s *DynamicStructSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMeta
 func (s *DynamicStructSchema) Describe(description string) *DynamicStructSchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *DynamicStructSchema) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
@@ -259,12 +223,6 @@ func (s *DynamicUnionSchema) Describe(description string) *DynamicUnionSchema {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *DynamicUnionSchema) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *DynamicUnionSchema) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -295,12 +253,6 @@ func (s *LazySchema[T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata))
 func (s *LazySchema[T]) Describe(description string) *LazySchema[T] {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *LazySchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
@@ -335,12 +287,6 @@ func (s *MapSchema[K, V]) Describe(description string) *MapSchema[K, V] {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *MapSchema[K, V]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *MapSchema[K, V]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -371,12 +317,6 @@ func (s *NumberSchema[T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata
 func (s *NumberSchema[T]) Describe(description string) *NumberSchema[T] {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *NumberSchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
@@ -411,12 +351,6 @@ func (s *PointerSchema[T]) Describe(description string) *PointerSchema[T] {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *PointerSchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *PointerSchema[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -447,12 +381,6 @@ func (s *PreprocessSchema[F, T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaM
 func (s *PreprocessSchema[F, T]) Describe(description string) *PreprocessSchema[F, T] {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *PreprocessSchema[F, T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
@@ -487,12 +415,6 @@ func (s *SliceSchema[T]) Describe(description string) *SliceSchema[T] {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *SliceSchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *SliceSchema[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -523,12 +445,6 @@ func (s *StringSchema[T]) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata
 func (s *StringSchema[T]) Describe(description string) *StringSchema[T] {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *StringSchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
@@ -563,12 +479,6 @@ func (s *StructSchema[T]) Describe(description string) *StructSchema[T] {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *StructSchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *StructSchema[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -599,12 +509,6 @@ func (s *TimeSchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *T
 func (s *TimeSchema) Describe(description string) *TimeSchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *TimeSchema) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
@@ -639,12 +543,6 @@ func (s *UnionSchema[T]) Describe(description string) *UnionSchema[T] {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *UnionSchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *UnionSchema[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -677,12 +575,6 @@ func (s *boundSchema[T]) Describe(description string) *boundSchema[T] {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *boundSchema[T]) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *boundSchema[T]) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
@@ -713,12 +605,6 @@ func (s *lazySchema) RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) *l
 func (s *lazySchema) Describe(description string) *lazySchema {
 	GlobalMetaRegistry.Add(s, SchemaMetadata{zconst.MetaKeyDescription: description})
 	return s
-}
-
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *lazySchema) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
 }
 
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.

@@ -16,8 +16,7 @@ var Email = z.String().Email().
 		return z.SchemaMetadata{zconst.MetaKeyExamples: []string{"jane@example.com"}}
 	})
 
-Email.Description() // "The user's login email"
-Email.GetMeta()     // map[description:The user's login email examples:[jane@example.com] title:Email]
+Email.GetMeta() // map[description:The user's login email examples:[jane@example.com] title:Email]
 ```
 
 ## Methods
@@ -28,7 +27,6 @@ Every schema has these methods:
 schema.Meta(key, value)         // sets one key in GlobalMetaRegistry
 schema.MetaFunc(fn)             // merges the map returned by fn into GlobalMetaRegistry
 schema.Describe(description)    // shorthand for schema.Meta(zconst.MetaKeyDescription, description)
-schema.Description()            // returns the description from GlobalMetaRegistry, or ""
 schema.GetMeta()                // returns a copy of the schema's metadata from GlobalMetaRegistry, or nil
 schema.Registry(r, key, value)  // sets one key in a custom registry
 schema.RegistryFunc(fn)         // fn returns a registry and a map to merge into it
@@ -75,22 +73,3 @@ Setting `zconst.MetaKeyID` registers the schema under that id, so you can look i
 ### Memory
 
 The default registry does not keep schemas alive. When a schema is garbage-collected its metadata is removed. Schemas registered with an id are kept alive so `GetByID` can return them. So are schemas referenced from metadata values in the same registry.
-
-### Go 1.24
-
-On Go 1.24, reading or writing metadata can crash the program with `fatal error: getWeakHandle on invalid pointer`. This is a limitation of weak pointers in Go 1.24. It happens when a package-level schema only wraps another package-level schema with `z.Ptr`, `z.Boxed`, `z.Preprocess` or `z.Use`:
-
-```go
-var Name = z.String()
-var OptionalName = z.Ptr(Name)
-
-func main() {
-	OptionalName.Describe("The user's name") // crashes on Go 1.24
-}
-```
-
-Upgrade to Go 1.25 or later to fix it. If you can't upgrade, set the metadata where you declare the schema:
-
-```go
-var OptionalName = z.Ptr(Name).Describe("The user's name")
-```

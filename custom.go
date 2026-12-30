@@ -113,7 +113,10 @@ type EXPERIMENTAL_PUBLIC_ZOG_SCHEMA interface {
 }
 
 // Experimental API
+//
+//go:noinline
 func Use(schema EXPERIMENTAL_PUBLIC_ZOG_SCHEMA) *CustomSchema {
+	// noinline forces a heap allocation. Go 1.24 cannot make weak pointers to static values, which metadata needs.
 	return &CustomSchema{schema: schema}
 }
 

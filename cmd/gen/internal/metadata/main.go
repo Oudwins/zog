@@ -66,12 +66,6 @@ func (s *%[1]s) Describe(description string) *%[1]s {
 	return s
 }
 
-// Description returns the schema description from GlobalMetaRegistry.
-func (s *%[1]s) Description() string {
-	description, _ := GlobalMetaRegistry.Get(s)[zconst.MetaKeyDescription].(string)
-	return description
-}
-
 // GetMeta returns a copy of the schema metadata from GlobalMetaRegistry.
 func (s *%[1]s) GetMeta() SchemaMetadata {
 	return GlobalMetaRegistry.Get(s)
