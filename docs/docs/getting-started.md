@@ -16,6 +16,7 @@ Install it via `npx skills add https://github.com/Oudwins/zog` or by copying it 
 #### **1 Install**
 
 ```bash
+go get github.com/Oudwins/zog
 go get -tool github.com/Oudwins/zog/cmd/gen/shapes
 ```
 
