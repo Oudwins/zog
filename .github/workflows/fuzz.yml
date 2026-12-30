@@ -60,9 +60,10 @@ jobs:
           func=$(sed -nE 's/^ *github\.com\/Oudwins\/zog(\/[^ .]*)?\.(.*)\(.*\)$/\2/p' fuzz.log | sed -n 1p)
           title="$TARGET: panic in ${func:-unknown function}"
 
-          # Also look in bodies and comments, so naming the panic in a hand written issue counts as reporting it
-          open=$(gh issue list --state open --limit 1000 --json title,body,comments --jq '.[] | .title, .body, .comments[].body')
-          if grep -qF -- "$title" <<< "$open"; then
+          # Hand written issues count as reports too if their body or a comment names the panic in backticks
+          # shellcheck disable=SC2016 # the backticks are literal
+          open=$(gh issue list --state open --limit 1000 --json title,body,comments --jq '.[] | "`\(.title)`", .body, .comments[].body')
+          if grep -qF -- "\`$title\`" <<< "$open"; then
             echo "Already reported: $title"
             exit 0
           fi
