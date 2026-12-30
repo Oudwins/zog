@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -769,5 +770,53 @@ func TestMapTest(t *testing.T) {
 	issues := s.Parse(map[string]int{"total": -1}, &out)
 	if assert.Len(t, issues, 1) {
 		assert.Equal(t, []string{"total"}, issues[0].Path)
+	}
+}
+
+func TestMapCatchKeepsEntry(t *testing.T) {
+	var out map[string]string
+	errs := EXPERIMENTAL_MAP(String(), String().Min(3).Catch("x")).Parse(map[string]string{"k": "a", "j": "hello"}, &out)
+	assert.Empty(t, errs)
+	assert.Equal(t, map[string]string{"k": "x", "j": "hello"}, out)
+
+	errs = EXPERIMENTAL_MAP(String().Min(3).Catch("key"), String()).Parse(map[string]string{"k": "a", "long": "b"}, &out)
+	assert.Empty(t, errs)
+	assert.Equal(t, map[string]string{"key": "a", "long": "b"}, out)
+}
+
+func TestMapTransformErrorDropsEntry(t *testing.T) {
+	item := String().Transform(func(v *string, _ Ctx) error {
+		if *v == "bad" {
+			return errors.New("bad item")
+		}
+		return nil
+	})
+
+	var out map[string]string
+	errs := EXPERIMENTAL_MAP(item, item).Parse(map[string]string{"bad": "a", "b": "bad", "c": "d"}, &out)
+	assert.Len(t, errs, 2)
+	assert.Equal(t, map[string]string{"c": "d"}, out)
+}
+
+func TestMapCatchDoesNotHideSiblingIssue(t *testing.T) {
+	item := Preprocess(func(v string, _ Ctx) (string, error) {
+		if v == "bad" {
+			return "", errors.New("bad item")
+		}
+		return v, nil
+	}, String().Min(5).Catch("fixed"))
+
+	for _, value := range []string{"hi", "hello"} { // uses the fallback, already passes
+		for range 100 { // entry order is random
+			var out map[string]string
+			errs := EXPERIMENTAL_MAP(String(), item).Parse(map[string]string{"a": value, "b": "bad"}, &out)
+			if !assert.Len(t, errs, 1, "value %q", value) {
+				break
+			}
+			errs = EXPERIMENTAL_MAP(item, String()).Parse(map[string]string{value: "a", "bad": "b"}, &out)
+			if !assert.Len(t, errs, 1, "key %q", value) {
+				break
+			}
+		}
 	}
 }

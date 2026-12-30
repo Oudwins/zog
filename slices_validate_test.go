@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -274,4 +275,23 @@ func TestValidateSliceTest(t *testing.T) {
 	s := Slice(Int()).Test(TestFunc("positive", func(v *[]int, _ Ctx) bool { return (*v)[0] > 0 }))
 	assert.Empty(t, s.Validate(&[]int{1}))
 	assert.Len(t, s.Validate(&[]int{-1}), 1)
+}
+
+func TestValidateSliceCatchDoesNotHideSiblingIssue(t *testing.T) {
+	s := Slice(Preprocess(func(v *string, _ Ctx) (string, error) {
+		if *v == "bad" {
+			return "", errors.New("bad item")
+		}
+		return *v, nil
+	}, String().Min(5).Catch("fixed")))
+
+	for value, expected := range map[string]string{"hi": "fixed", "hello": "hello"} {
+		data := []string{value, "world", "bad"}
+		errs := s.Validate(&data)
+		assert.Equal(t, expected, data[0])
+		assert.Equal(t, "world", data[1])
+		if assert.Len(t, errs, 1) {
+			assert.Equal(t, []string{"[2]"}, errs[0].Path)
+		}
+	}
 }

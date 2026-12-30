@@ -237,3 +237,27 @@ func TestValidateStructGetType(t *testing.T) {
 	})
 	assert.Equal(t, zconst.TypeStruct, s.getType())
 }
+
+func TestValidateStructCatchDoesNotHideSiblingIssue(t *testing.T) {
+	type input struct {
+		A string
+		B *int
+	}
+	schema := Struct(Shape{
+		"A": String().Min(5).Catch("fixed"),
+		"B": Ptr(Int()).NotNil(),
+	})
+
+	for value, expected := range map[string]string{"hi": "fixed", "hello": "hello"} {
+		for range 100 { // field order is random
+			out := input{A: value}
+			errs := schema.Validate(&out)
+			assert.Equal(t, expected, out.A)
+			if !assert.Len(t, errs, 1) {
+				break
+			}
+			assert.Equal(t, zconst.IssueCodeNotNil, errs[0].Code)
+			assert.Equal(t, []string{"B"}, errs[0].Path)
+		}
+	}
+}

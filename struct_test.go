@@ -554,3 +554,27 @@ func TestStructStrictAcceptsNullKnownKey(t *testing.T) {
 
 	assert.Empty(t, errs)
 }
+
+func TestStructCatchDoesNotHideSiblingIssue(t *testing.T) {
+	type input struct {
+		A string
+		B *int
+	}
+	schema := Struct(Shape{
+		"A": String().Min(5).Catch("fixed"),
+		"B": Ptr(Int()).NotNil(),
+	})
+
+	for value, expected := range map[string]string{"hi": "fixed", "hello": "hello"} {
+		for range 100 { // field order is random
+			var out input
+			errs := schema.Parse(map[string]any{"A": value}, &out)
+			assert.Equal(t, expected, out.A)
+			if !assert.Len(t, errs, 1) {
+				break
+			}
+			assert.Equal(t, zconst.IssueCodeNotNil, errs[0].Code)
+			assert.Equal(t, []string{"B"}, errs[0].Path)
+		}
+	}
+}
