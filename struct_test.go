@@ -578,3 +578,28 @@ func TestStructCatchDoesNotHideSiblingIssue(t *testing.T) {
 		}
 	}
 }
+
+func TestStructNestedPlainMapIgnoresJSONTags(t *testing.T) {
+	type address struct {
+		City string `json:"city"`
+		Zip  string `json:"zip" zog:"post_code"`
+	}
+	type user struct {
+		Home address   `json:"home"`
+		Past []address `json:"past"`
+	}
+	a := Struct(Shape{"City": String().Required(), "Zip": String().Required()})
+	schema := Struct(Shape{"Home": a, "Past": Slice(a)})
+	var dest user
+
+	errs := schema.Parse(map[string]any{
+		"Home": map[string]any{"City": "Paris", "post_code": "75001"},
+		"Past": []any{map[string]any{"city": "Rome", "zip": "00100"}},
+	}, &dest)
+
+	assert.Equal(t, user{Home: address{"Paris", "75001"}, Past: []address{{}}}, dest)
+	assert.Equal(t, map[string][]string{
+		"Past[0].City":      {"is required"},
+		"Past[0].post_code": {"is required"},
+	}, Issues.Flatten(errs))
+}

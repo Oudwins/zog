@@ -43,6 +43,10 @@ func (e *envDataProvider) GetUnderlying() any {
 	return nil
 }
 
+func (e *envDataProvider) Tag() *string {
+	return &envTag
+}
+
 func (e *envDataProvider) Len() int {
 	return 0
 }

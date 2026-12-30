@@ -54,6 +54,18 @@ func TestStructTypedStrict(t *testing.T) {
 	require.Equal(t, "unrecognized keys: [extra]", issues[0].Message)
 }
 
+func TestStructTypedNestedJSONTags(t *testing.T) {
+	data, issue := zjson.Decode(strings.NewReader(`{"id":9,"home":{"town":"Lima"},"past":[{"town":"Paris"},{"city":"Rome"}]}`))
+	require.Nil(t, issue)
+	var dest account
+	issues := typedAccount().Parse(data, &dest)
+	require.Equal(t, account{ID: 9, Home: address{"Lima"}, Past: []*address{{"Paris"}, {}}}, dest)
+	require.Equal(t, map[string][]string{
+		"past[1].town": {"is required"},
+		"past[1]":      {"unrecognized keys: [city]"},
+	}, z.Issues.Flatten(issues))
+}
+
 func TestStructTypedPick(t *testing.T) {
 	s := typedAccount()
 	var dest account

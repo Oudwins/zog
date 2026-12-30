@@ -99,6 +99,10 @@ func (u urlDataProvider) GetUnderlying() any {
 	return u.Data
 }
 
+func (u urlDataProvider) Tag() *string {
+	return u.tag
+}
+
 func (u urlDataProvider) Len() int {
 	return len(u.Data)
 }

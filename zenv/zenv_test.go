@@ -178,3 +178,7 @@ func TestEnvDataProviderGetUnderlying(t *testing.T) {
 	underlying := provider.GetUnderlying()
 	assert.Nil(t, underlying)
 }
+
+func TestEnvDataProviderTag(t *testing.T) {
+	assert.Equal(t, &envTag, NewDataProvider().Tag())
+}

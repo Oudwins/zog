@@ -96,7 +96,7 @@ func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 
 	var dataProv p.DataProvider
 	// 2. cast data as DataProvider
-	newDp, err := p.TryNewAnyDataProvider(ctx.Data)
+	newDp, err := p.TryNewAnyDataProvider(ctx.Data, ctx.Tag)
 	if err != nil {
 		ctx.AddIssue(ctx.IssueFromCoerce(err))
 		return
@@ -126,6 +126,8 @@ func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 		tracker = p.NewKeyTracker(dataProv)
 		dataProv = tracker
 	}
+	parentTag := ctx.Tag
+	ctx.Tag = dataProv.Tag()
 	for field := range v.allFields {
 		processor := field.schema
 		fieldMeta, ok := field.resolve(structVal.Type())
@@ -144,6 +146,7 @@ func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 		processor.process(subCtx)
 		subCtx.Path.Pop()
 	}
+	ctx.Tag = parentTag
 
 	if tracker != nil {
 		v.checkStrict(ctx, structVal.Type(), tracker)

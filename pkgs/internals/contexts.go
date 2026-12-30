@@ -47,6 +47,7 @@ func NewExecCtx(errs *ErrsList, fmter IssueFmtFunc) *ExecCtx {
 	c := ExecCtxPool.Get().(*ExecCtx)
 	c.Fmter = fmter
 	c.Errors = errs
+	c.Tag = nil
 	if c.m != nil {
 		clear(c.m)
 	}
@@ -56,6 +57,7 @@ func NewExecCtx(errs *ErrsList, fmter IssueFmtFunc) *ExecCtx {
 type ExecCtx struct {
 	Fmter  IssueFmtFunc
 	Errors *ErrsList
+	Tag    *string // struct tag of the DataProvider being processed, inherited by nested data
 	m      map[string]any
 }
 

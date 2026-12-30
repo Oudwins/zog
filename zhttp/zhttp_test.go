@@ -349,6 +349,32 @@ func TestUrlDataProviderGetUnderlying(t *testing.T) {
 	assert.Equal(t, data, underlying)
 }
 
+func TestUrlDataProviderTag(t *testing.T) {
+	assert.Equal(t, &formTag, form(url.Values{}, &formTag).Tag())
+	assert.Nil(t, urlDataProvider{}.Tag())
+}
+
+func TestRequestNestedJSONTags(t *testing.T) {
+	type Address struct {
+		City string `json:"city"`
+	}
+	type User struct {
+		Home Address   `json:"home"`
+		Past []Address `json:"past"`
+	}
+	address := z.Struct(z.Shape{"City": z.String().Required()})
+	parser := HttpParser(z.Struct(z.Shape{"Home": address, "Past": z.Slice(address)}))
+	req, err := http.NewRequest("POST", "/test", strings.NewReader(`{"home":{"city":"Paris"},"past":[{"city":"Rome"},{}]}`))
+	assert.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	var u User
+
+	errs := parser.Parse(req, &u)
+
+	assert.Equal(t, User{Home: Address{"Paris"}, Past: []Address{{"Rome"}, {}}}, u)
+	assert.Equal(t, map[string][]string{"past[1].city": {"is required"}}, z.Issues.Flatten(errs))
+}
+
 func TestRequestContentTypeJSON(t *testing.T) {
 	jsonBody := `{"name":"John","age":30}`
 	req, _ := http.NewRequest("POST", "/test", strings.NewReader(jsonBody))

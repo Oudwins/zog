@@ -49,6 +49,8 @@ Zog supports the following input tags.
 > The priority of keys is as follows:
 > `json` || `form` || `query` || `env` -> `zog` -> schema field name
 
+These rules apply at every depth, including structs inside slices, maps and pointers. With JSON input, a nested field tagged `json:"city"` is read from `city`, and its issue path uses `city` too.
+
 You can mix and match without issue:
 
 ```go

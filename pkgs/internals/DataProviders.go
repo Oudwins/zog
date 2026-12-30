@@ -33,6 +33,8 @@ type DataProvider interface {
 	GetByField(field reflect.StructField, fallback string) (any, string)
 	GetNestedProvider(key string) DataProvider
 	GetUnderlying() any // returns the underlying value the dp is wrapping
+	// Tag returns the struct tag used to look up fields, nil if none. Data nested inside the provider inherits it
+	Tag() *string
 	// Len and Keys describe the input keys of map-like data. Providers that do not wrap map-like data report none
 	Len() int
 	Keys() iter.Seq[string]
@@ -68,12 +70,16 @@ func (s *StructDataProvider) GetNestedProvider(key string) DataProvider {
 	if !field.IsValid() {
 		return nil
 	}
-	dataProvider, _ := TryNewAnyDataProvider(field.Interface())
+	dataProvider, _ := TryNewAnyDataProvider(field.Interface(), s.tag)
 	return dataProvider
 }
 
 func (s *StructDataProvider) GetUnderlying() any {
 	return s.value.Interface()
+}
+
+func (s *StructDataProvider) Tag() *string {
+	return s.tag
 }
 
 func (s *StructDataProvider) Len() int {
@@ -104,12 +110,16 @@ func (m *MapDataProvider[T]) GetByField(field reflect.StructField, fallback stri
 }
 
 func (m *MapDataProvider[T]) GetNestedProvider(key string) DataProvider {
-	dataProvider, _ := TryNewAnyDataProvider(m.M[key])
+	dataProvider, _ := TryNewAnyDataProvider(m.M[key], m.tag)
 	return dataProvider
 }
 
 func (m *MapDataProvider[T]) GetUnderlying() any {
 	return m.M
+}
+
+func (m *MapDataProvider[T]) Tag() *string {
+	return m.tag
 }
 
 func (m *MapDataProvider[T]) Len() int {
@@ -128,13 +138,6 @@ func NewMapDataProvider[T any](m map[string]T, tag *string) DataProvider {
 		M:   m,
 		tag: tag,
 	}
-}
-
-func NewSafeMapDataProvider[T any](m map[string]T) DataProvider {
-	if len(m) == 0 {
-		return &EmptyDataProvider{}
-	}
-	return NewMapDataProvider(m, nil)
 }
 
 type EmptyDataProvider struct {
@@ -156,6 +159,10 @@ func (e *EmptyDataProvider) GetNestedProvider(key string) DataProvider {
 
 func (e *EmptyDataProvider) GetUnderlying() any {
 	return e.Underlying
+}
+
+func (e *EmptyDataProvider) Tag() *string {
+	return e.tag
 }
 
 func (e *EmptyDataProvider) Len() int {
@@ -193,13 +200,15 @@ func (t *KeyTracker) GetByField(field reflect.StructField, fallback string) (any
 	return val, key
 }
 
-func TryNewAnyDataProvider(val any) (DataProvider, error) {
+// Wraps val in a DataProvider. The tag is used for map and empty values. Existing providers keep their own and
+// structs have none, since their keys are Go field names
+func TryNewAnyDataProvider(val any, tag *string) (DataProvider, error) {
 	dp, ok := val.(DataProvider)
 	if ok {
 		return dp, nil
 	}
 	if val == nil {
-		return &EmptyDataProvider{Underlying: val}, nil
+		return &EmptyDataProvider{Underlying: val, tag: tag}, nil
 	}
 	x := reflect.ValueOf(val)
 	switch x.Kind() {
@@ -207,24 +216,24 @@ func TryNewAnyDataProvider(val any) (DataProvider, error) {
 		keyTyp := x.Type().Key()
 
 		if keyTyp.Kind() != reflect.String {
-			return &EmptyDataProvider{Underlying: val}, fmt.Errorf("could not convert map[%s]any to a data provider", keyTyp.String())
+			return &EmptyDataProvider{Underlying: val, tag: tag}, fmt.Errorf("could not convert map[%s]any to a data provider", keyTyp.String())
 		}
 
 		valTyp := x.Type().Elem()
 
 		switch valTyp.Kind() { // TODO: add more types
 		case reflect.String:
-			return NewSafeMapDataProvider(x.Interface().(map[string]string)), nil
+			return NewMapDataProvider(x.Interface().(map[string]string), tag), nil
 		case reflect.Int:
-			return NewSafeMapDataProvider(x.Interface().(map[string]int)), nil
+			return NewMapDataProvider(x.Interface().(map[string]int), tag), nil
 		case reflect.Float64:
-			return NewSafeMapDataProvider(x.Interface().(map[string]float64)), nil
+			return NewMapDataProvider(x.Interface().(map[string]float64), tag), nil
 		case reflect.Bool:
-			return NewSafeMapDataProvider(x.Interface().(map[string]bool)), nil
+			return NewMapDataProvider(x.Interface().(map[string]bool), tag), nil
 		case reflect.Interface:
-			return NewSafeMapDataProvider(x.Interface().(map[string]any)), nil
+			return NewMapDataProvider(x.Interface().(map[string]any), tag), nil
 		default:
-			return &EmptyDataProvider{Underlying: val}, fmt.Errorf("could not convert map[string]%s to a data provider", valTyp.String())
+			return &EmptyDataProvider{Underlying: val, tag: tag}, fmt.Errorf("could not convert map[string]%s to a data provider", valTyp.String())
 		}
 
 	case reflect.Struct:
@@ -232,11 +241,11 @@ func TryNewAnyDataProvider(val any) (DataProvider, error) {
 
 	case reflect.Pointer:
 		if x.IsNil() {
-			return &EmptyDataProvider{}, nil
+			return &EmptyDataProvider{tag: tag}, nil
 		}
-		return TryNewAnyDataProvider(x.Elem().Interface())
+		return TryNewAnyDataProvider(x.Elem().Interface(), tag)
 
 	default:
-		return &EmptyDataProvider{Underlying: val}, fmt.Errorf("could not convert type %s to a data provider. unsupported type", x.Kind().String())
+		return &EmptyDataProvider{Underlying: val, tag: tag}, fmt.Errorf("could not convert type %s to a data provider. unsupported type", x.Kind().String())
 	}
 }
