@@ -457,6 +457,35 @@ func TestBoxedStringWithCatchParseSuccess(t *testing.T) {
 	assert.Equal(t, "hello", box.V)
 }
 
+func TestBoxedCatchDoesNotHideBoxErrorParse(t *testing.T) {
+	type box struct{ value string }
+	s := Boxed[box, string](
+		String().Min(3).Catch("caught"),
+		func(b box, _ Ctx) (string, error) { return b.value, nil },
+		func(_ string, _ Ctx) (box, error) { return box{}, errors.New("box failed") },
+	)
+
+	for _, value := range []string{"x", "hello"} { // uses the fallback, already passes
+		var out box
+		assert.Len(t, s.Parse(value, &out), 1, "value %q", value)
+
+		var m map[string]box
+		assert.Len(t, EXPERIMENTAL_MAP(String(), s).Parse(map[string]string{"k": value}, &m), 1, "map value %q", value)
+	}
+}
+
+func TestBoxedCatchKeepsMapEntryParse(t *testing.T) {
+	s := Boxed(
+		String().Min(3).Catch("caught"),
+		func(b StringBox, _ Ctx) (string, error) { return b.V, nil },
+		func(s string, _ Ctx) (StringBox, error) { return StringBox{V: s}, nil },
+	)
+
+	var out map[string]StringBox
+	assert.Empty(t, EXPERIMENTAL_MAP(String(), s).Parse(map[string]string{"k": "x"}, &out))
+	assert.Equal(t, map[string]StringBox{"k": {V: "caught"}}, out)
+}
+
 func TestBoxedIntWithCatchParse(t *testing.T) {
 	s := Boxed(
 		Int().GT(0).Catch(42),

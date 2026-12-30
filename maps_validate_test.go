@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -359,4 +360,28 @@ func TestValidateMapTest(t *testing.T) {
 	}))
 	assert.Empty(t, s.Validate(&map[string]int{"total": 1}))
 	assert.Len(t, s.Validate(&map[string]int{"total": -1}), 1)
+}
+
+func TestValidateMapCatchDoesNotHideSiblingIssue(t *testing.T) {
+	item := Preprocess(func(v *string, _ Ctx) (string, error) {
+		if *v == "bad" {
+			return "", errors.New("bad item")
+		}
+		return *v, nil
+	}, String().Min(5).Catch("fixed"))
+
+	for _, value := range []string{"hi", "hello"} { // uses the fallback, already passes
+		for range 100 { // entry order is random
+			data := map[string]string{"a": value, "b": "bad"}
+			errs := EXPERIMENTAL_MAP(String(), item).Validate(&data)
+			if !assert.Len(t, errs, 1, "value %q", value) {
+				break
+			}
+			data = map[string]string{value: "a", "bad": "b"}
+			errs = EXPERIMENTAL_MAP(item, String()).Validate(&data)
+			if !assert.Len(t, errs, 1, "key %q", value) {
+				break
+			}
+		}
+	}
 }

@@ -116,6 +116,7 @@ func (v *SliceSchema[T]) validate(ctx *p.SchemaCtx) {
 		subCtx.ValPtr = item
 		subCtx.Path.Push(&k)
 		subCtx.Exit = false
+		subCtx.CanCatch = false
 		v.schema.validate(subCtx)
 		subCtx.Path.Pop()
 	}
@@ -201,6 +202,8 @@ func (v *SliceSchema[T]) process(ctx *p.SchemaCtx) {
 		subCtx.Data = item
 		subCtx.ValPtr = ptr
 		subCtx.Path.Push(&k)
+		subCtx.Exit = false
+		subCtx.CanCatch = false
 		v.schema.process(subCtx)
 		subCtx.Path.Pop()
 	}

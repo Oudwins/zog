@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -249,4 +250,46 @@ func TestSliceTest(t *testing.T) {
 	if assert.Len(t, issues, 1) {
 		assert.Equal(t, "expected a", issues[0].Message)
 	}
+}
+
+func TestSliceCatchOnlyReplacesFailingItems(t *testing.T) {
+	s := Slice(String().Min(3).Catch("x"))
+	var out []string
+	errs := s.Parse([]string{"a", "hello", "world"}, &out)
+	assert.Empty(t, errs)
+	assert.Equal(t, []string{"x", "hello", "world"}, out)
+}
+
+func TestSliceCatchDoesNotHideSiblingIssue(t *testing.T) {
+	s := Slice(Preprocess(func(v string, _ Ctx) (string, error) {
+		if v == "bad" {
+			return "", errors.New("bad item")
+		}
+		return v, nil
+	}, String().Min(5).Catch("fixed")))
+
+	for value, expected := range map[string]string{"hi": "fixed", "hello": "hello"} {
+		var out []string
+		errs := s.Parse([]string{value, "bad"}, &out)
+		assert.Equal(t, expected, out[0])
+		if assert.Len(t, errs, 1) {
+			assert.Equal(t, []string{"[1]"}, errs[0].Path)
+		}
+	}
+}
+
+func TestSliceTransformErrorDoesNotSkipSiblingTests(t *testing.T) {
+	s := Slice(String().Transform(func(v *string, _ Ctx) error {
+		if *v == "bad" {
+			return errors.New("bad item")
+		}
+		return nil
+	}).Min(3).Max(4))
+
+	var out []string
+	errs := s.Parse([]string{"bad", "a", "hello"}, &out)
+	assert.Len(t, errs, 3)
+	assert.True(t, tutils.HasPath(errs, "[0]"))
+	assert.True(t, tutils.HasPath(errs, "[1]"))
+	assert.True(t, tutils.HasPath(errs, "[2]"))
 }

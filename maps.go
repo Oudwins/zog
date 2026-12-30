@@ -114,6 +114,7 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 		keySubCtx.ValPtr = keyPtr
 		keySubCtx.Path.Push(&k)
 		keySubCtx.Exit = false
+		keySubCtx.CanCatch = false
 		v.keySchema.validate(keySubCtx)
 		keySubCtx.Path.Pop()
 
@@ -125,6 +126,7 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 		subCtx.ValPtr = valuePtr
 		subCtx.Path.Push(&k)
 		subCtx.Exit = false
+		subCtx.CanCatch = false
 		v.valueSchema.validate(subCtx)
 		subCtx.Path.Pop()
 	}
@@ -222,9 +224,11 @@ func (v *MapSchema[K, V]) process(ctx *p.SchemaCtx) {
 		keySubCtx.ValPtr = keyPtr
 		keySubCtx.Path.Push(&k)
 		keySubCtx.Exit = false
+		keySubCtx.CanCatch = false
 		v.keySchema.process(keySubCtx)
 		keySubCtx.Path.Pop()
-		if keySubCtx.Exit {
+		// Exit is also set when a fallback was used, in that case the key is valid
+		if keySubCtx.Exit && !keySubCtx.CanCatch {
 			continue
 		}
 		parsedKey := reflect.ValueOf(keyPtr).Elem().Interface().(K)
@@ -235,12 +239,13 @@ func (v *MapSchema[K, V]) process(ctx *p.SchemaCtx) {
 		subCtx.ValPtr = valuePtr
 		subCtx.Path.Push(&k)
 		subCtx.Exit = false
+		subCtx.CanCatch = false
 		v.valueSchema.process(subCtx)
 		subCtx.Path.Pop()
 
-		// Only add to map if no errors occurred
+		// Only add to map if no errors occurred or the fallback was used
 		// Use reflect.Value directly to avoid type assertion issues with nil interfaces
-		if !subCtx.Exit {
+		if !subCtx.Exit || subCtx.CanCatch {
 			parsedValueReflect := reflect.ValueOf(valuePtr).Elem()
 			destMap.SetMapIndex(reflect.ValueOf(parsedKey), parsedValueReflect)
 		}

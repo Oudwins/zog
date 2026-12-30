@@ -129,7 +129,8 @@ func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 	if s.box != nil {
 		newBox, err := s.box(inner, ctx)
 		if err != nil {
-			ctx.AddIssue(ctx.IssueFromUnknownError(err))
+			// The inner schema's catch does not cover boxing errors
+			ctx.AddIssueForce(ctx.IssueFromUnknownError(err))
 			return
 		}
 		*boxPtr = newBox
