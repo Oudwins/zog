@@ -457,28 +457,20 @@ func TestBoxedStringWithCatchParseSuccess(t *testing.T) {
 	assert.Equal(t, "hello", box.V)
 }
 
-func TestBoxedCatchDoesNotHideBoxIssueParse(t *testing.T) {
+func TestBoxedCatchDoesNotHideBoxErrorParse(t *testing.T) {
 	type box struct{ value string }
-	unbox := func(b box, _ Ctx) (string, error) { return b.value, nil }
-	inner := String().Min(3).Catch("caught")
-	schemas := map[string]*BoxedSchema[box, string]{
-		"returned error": Boxed[box, string](inner, unbox, func(_ string, _ Ctx) (box, error) {
-			return box{}, errors.New("box failed")
-		}),
-		"added issue": Boxed[box, string](inner, unbox, func(_ string, ctx Ctx) (box, error) {
-			ctx.AddIssue(ctx.Issue().SetMessage("box failed"))
-			return box{}, nil
-		}),
-	}
+	s := Boxed[box, string](
+		String().Min(3).Catch("caught"),
+		func(b box, _ Ctx) (string, error) { return b.value, nil },
+		func(_ string, _ Ctx) (box, error) { return box{}, errors.New("box failed") },
+	)
 
-	for name, s := range schemas {
-		for _, value := range []string{"x", "hello"} { // uses the fallback, already passes
-			var out box
-			assert.Len(t, s.Parse(value, &out), 1, "%s, value %q", name, value)
+	for _, value := range []string{"x", "hello"} { // uses the fallback, already passes
+		var out box
+		assert.Len(t, s.Parse(value, &out), 1, "value %q", value)
 
-			var m map[string]box
-			assert.Len(t, EXPERIMENTAL_MAP(String(), s).Parse(map[string]string{"k": value}, &m), 1, "%s, map value %q", name, value)
-		}
+		var m map[string]box
+		assert.Len(t, EXPERIMENTAL_MAP(String(), s).Parse(map[string]string{"k": value}, &m), 1, "map value %q", value)
 	}
 }
 

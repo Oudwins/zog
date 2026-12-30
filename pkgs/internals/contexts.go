@@ -155,6 +155,11 @@ func (c *SchemaCtx) AddIssue(e *ZogIssue) {
 	c.ExecCtx.AddIssue(e)
 }
 
+// Adds an issue even if the schema has a catch. Use it for issues the catch value cannot fix.
+func (c *SchemaCtx) AddIssueForce(e *ZogIssue) {
+	c.ExecCtx.AddIssue(e)
+}
+
 func (c *SchemaCtx) Issue() *ZogIssue {
 	// e := ZogIssuePool.Get().(*ZogIssue)
 	// e.Code = ""

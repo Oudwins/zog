@@ -127,15 +127,12 @@ func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 
 	// 4. Re-box and set to original destination
 	if s.box != nil {
-		// The inner schema's catch does not cover issues from boxing
-		canCatch := ctx.CanCatch
-		ctx.CanCatch = false
 		newBox, err := s.box(inner, ctx)
 		if err != nil {
-			ctx.AddIssue(ctx.IssueFromUnknownError(err))
+			// The inner schema's catch does not cover boxing errors
+			ctx.AddIssueForce(ctx.IssueFromUnknownError(err))
 			return
 		}
-		ctx.CanCatch = canCatch
 		*boxPtr = newBox
 	}
 	// TODO maybe some kind of flag that you executed process with boxFunc is nil
