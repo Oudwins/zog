@@ -15,7 +15,10 @@ type PreprocessSchema[F any, T any] struct {
 }
 
 // Preprocess transforms input into the destination type of the inner schema.
+//
+//go:noinline
 func Preprocess[F any, T any](fn func(data F, ctx Ctx) (out T, err error), schema SchemaFor[T]) *PreprocessSchema[F, T] {
+	// noinline forces a heap allocation. Go 1.24 cannot make weak pointers to static values, which metadata needs.
 	return &PreprocessSchema[F, T]{fn: fn, schema: schema}
 }
 

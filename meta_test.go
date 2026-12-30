@@ -154,8 +154,8 @@ func TestEmbeddedSchemaMetadataMethods(t *testing.T) {
 	inner := String()
 	outer := &embeddedSchema{inner}
 	outer.Describe("description")
-	require.Equal(t, "description", inner.Description())
-	require.Equal(t, "description", outer.Description())
+	require.Equal(t, SchemaMetadata{zconst.MetaKeyDescription: "description"}, inner.GetMeta())
+	require.Equal(t, SchemaMetadata{zconst.MetaKeyDescription: "description"}, outer.GetMeta())
 }
 
 func TestDefaultZogMetaRegistryDoesNotKeepSchemasAlive(t *testing.T) {
@@ -187,6 +187,34 @@ func TestDroppedMetaRegistryWithIDCanBeCollected(t *testing.T) {
 	}, 5*time.Second, 10*time.Millisecond)
 }
 
+// These schemas are package-level and only wrap other package-level values, so without go:noinline on their constructors
+// the compiler allocates them statically. Go 1.24 cannot make weak pointers to static values.
+var (
+	staticInner      = String()
+	staticPtr        = Ptr(staticInner)
+	staticBoxed      = Boxed[string, string](staticInner, staticConvert, staticConvert)
+	staticPreprocess = Preprocess(staticConvert, staticInner)
+	staticCustom     = Use(nil)
+)
+
+func staticConvert(s string, _ Ctx) (string, error) { return s, nil }
+
+func TestPackageLevelSchemaMetadata(t *testing.T) {
+	for name, schema := range map[string]ZogSchema{
+		"Ptr":        staticPtr,
+		"Boxed":      staticBoxed,
+		"Preprocess": staticPreprocess,
+		"Use":        staticCustom,
+	} {
+		t.Run(name, func(t *testing.T) {
+			registry := NewMetaRegistry()
+			require.Nil(t, registry.Get(schema))
+			registry.Add(schema, SchemaMetadata{"a": 1})
+			require.Equal(t, SchemaMetadata{"a": 1}, registry.Get(schema))
+		})
+	}
+}
+
 type schemaWithMetadata[S ZogSchema] interface {
 	ZogSchema
 	Meta(k zconst.ZogMetaKey, v any) S
@@ -194,7 +222,6 @@ type schemaWithMetadata[S ZogSchema] interface {
 	Registry(r ZogMetaRegistry, k zconst.ZogMetaKey, v any) S
 	RegistryFunc(f func() (ZogMetaRegistry, SchemaMetadata)) S
 	Describe(description string) S
-	Description() string
 	GetMeta() SchemaMetadata
 }
 
@@ -298,15 +325,6 @@ func testSchemaMetadataMethods[S schemaWithMetadata[S]](t *testing.T, newSchema 
 		schema := newSchema()
 		require.Equal(t, schema, schema.Describe("description"))
 		require.Equal(t, SchemaMetadata{zconst.MetaKeyDescription: "description"}, GlobalMetaRegistry.Get(schema))
-	})
-
-	t.Run("Description", func(t *testing.T) {
-		schema := newSchema()
-		require.Empty(t, schema.Description())
-		schema.Meta(zconst.MetaKeyDescription, 1)
-		require.Empty(t, schema.Description())
-		schema.Describe("description")
-		require.Equal(t, "description", schema.Description())
 	})
 
 	t.Run("GetMeta", func(t *testing.T) {

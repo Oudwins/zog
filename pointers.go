@@ -36,7 +36,10 @@ func (v *PointerSchema[T]) metaRef() weakmap.Ref {
 }
 
 // Ptr creates a pointer ZogSchema
+//
+//go:noinline
 func Ptr[T any](schema SchemaFor[T]) *PointerSchema[T] {
+	// noinline forces a heap allocation. Go 1.24 cannot make weak pointers to static values, which metadata needs.
 	return &PointerSchema[T]{
 		schema: schema,
 	}

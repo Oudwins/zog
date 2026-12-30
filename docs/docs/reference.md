@@ -23,7 +23,6 @@ schema.Transform(fn)     // receives the destination pointer and context and ret
 schema.Meta(key, value)        // sets a metadata key in z.GlobalMetaRegistry
 schema.MetaFunc(fn)            // merges the metadata returned by fn into z.GlobalMetaRegistry
 schema.Describe(description)   // sets the description in z.GlobalMetaRegistry
-schema.Description()           // returns the description from z.GlobalMetaRegistry
 schema.GetMeta()               // returns a copy of the metadata from z.GlobalMetaRegistry
 schema.Registry(r, key, value) // sets a metadata key in registry r
 schema.RegistryFunc(fn)        // fn returns a registry and the metadata to merge into it
