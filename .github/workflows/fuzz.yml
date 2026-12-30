@@ -38,7 +38,8 @@ jobs:
         id: fuzz
         continue-on-error: true
         shell: bash # enables pipefail
-        run: go test -run '^$' -fuzz "^$TARGET\$" -fuzztime 10m . 2>&1 | tee fuzz.log
+        # By default Go can spend a minute shrinking each new input, which stalls the run once the cache is warm
+        run: go test -run '^$' -fuzz "^$TARGET\$" -fuzztime 10m -fuzzminimizetime 1s . 2>&1 | tee fuzz.log
 
       - name: Open an issue
         if: steps.fuzz.outcome == 'failure'
@@ -68,7 +69,7 @@ jobs:
 
           sed -n '/^--- FAIL/,$p' fuzz.log > trace.txt
           {
-            echo "[Nightly fuzzing]($RUN_URL) found an input that makes a valid schema panic at $GITHUB_SHA."
+            echo "[Nightly fuzzing]($RUN_URL) found an input that makes Zog panic at $GITHUB_SHA."
             echo
             echo "To reproduce, save this as \`$input\`:"
             echo

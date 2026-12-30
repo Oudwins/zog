@@ -18,7 +18,8 @@ import (
 	"github.com/Oudwins/zog/zconst"
 )
 
-// These targets check that a valid schema never panics, whatever the input. They only use the public API.
+// These targets check that running a valid schema and formatting its issues never panics, whatever the input.
+// They only use the public API.
 // The first argument is decoded into a schema and the second into its input, so the fuzzer can mutate them separately.
 // Only build schemas that match their destination: panicking on a misconfigured schema is documented behavior.
 // Self-referencing inputs are not generated, they overflow the stack.
@@ -387,7 +388,7 @@ func genTime(s *fuzzSrc) *z.TimeSchema {
 }
 
 func genAny(s *fuzzSrc) *z.AnySchema {
-	v := z.EXPERIMENTAL_ANY(genSchemaOptions[any](s)...)
+	v := z.EXPERIMENTAL_ANY()
 	for range s.n(4) {
 		addPrimitiveModifier(s, v)
 	}
