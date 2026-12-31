@@ -186,7 +186,6 @@ errs := schema.Parse("foo@bar.com,bar@foo.com", &dest) // dest = [foo@bar.com ba
 
 These are some of the things I want to add to zog before v1.0.0
 
-- Support for schema.Clone()
 - support for catch & default for structs & slices
 - Struct generation from the schemas
 

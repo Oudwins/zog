@@ -37,8 +37,15 @@ Metadata is merged: setting a key keeps the other keys and replaces only that ke
 Zog ships these standard keys in `zconst`: `MetaKeyID`, `MetaKeyTitle`, `MetaKeyDescription`, `MetaKeyDeprecated` and `MetaKeyExamples`. You can use any other string as a key.
 
 :::warning
-Like all Zog schema methods, the metadata methods modify the schema they are called on. Metadata belongs to the schema value, so if you reuse one schema in several places, every place shares the same metadata. Create a separate schema if you need different metadata.
+Like all Zog schema methods, the metadata methods modify the schema they are called on. Metadata belongs to the schema value, so if you reuse one schema in several places, every place shares the same metadata. Use [`Clone`](/reference#cloning-schemas) if you need different metadata.
 :::
+
+## Cloning
+
+`schema.Clone()` copies the metadata in `z.GlobalMetaRegistry` to the clone. Later changes to the metadata of one schema do not affect the other. Two things are not copied:
+
+- `zconst.MetaKeyID`, because an id can only belong to one schema.
+- Metadata in your own registries. Copy it with `r.Add(clone, r.Get(schema))`, after removing the id if there is one.
 
 ## Registries
 

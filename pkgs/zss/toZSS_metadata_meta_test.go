@@ -70,6 +70,15 @@ func TestTimeSchemaMeta_FormatIsSet(t *testing.T) {
 	assert.Equal(t, format, *doc.Root.Format)
 }
 
+func TestTimeSchemaMeta_FormatIsKeptByClone(t *testing.T) {
+	s := zog.Time(zog.Time.Format(time.RFC3339)).Clone()
+	doc := zog.EXPERIMENTAL_TO_ZSS[time.Time](s)
+
+	assertDocumentBasics(t, doc)
+	assert.NotNil(t, doc.Root.Format, "Format should be kept when cloning a schema")
+	assert.Equal(t, time.RFC3339, *doc.Root.Format)
+}
+
 func TestTimeSchemaMeta_FormatNotSetWhenNotConfigured(t *testing.T) {
 	s := zog.Time()
 	doc := zog.EXPERIMENTAL_TO_ZSS[time.Time](s)
