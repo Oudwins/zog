@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"cmp"
 	"reflect"
 	"slices"
 	"sync/atomic"
@@ -68,6 +69,9 @@ func (v *DynamicStructSchema) buildPlan(model reflect.Type, tag string) *structP
 		// Dynamic shapes have no order of their own, so use the order of the struct. Stable because an
 		// extension may target the same field as its base ("name" and "Name") and has to run after it
 		slices.SortStableFunc(plan.fields, func(a, b plannedField) int {
+			if !a.found && !b.found {
+				return cmp.Compare(a.name, b.name)
+			}
 			return slices.Compare(a.meta.Index, b.meta.Index)
 		})
 	}

@@ -227,6 +227,7 @@ func TestStructMissingFieldOrder(t *testing.T) {
 	for range 20 {
 		assert.Equal(t, want, missing(Struct(Shape{"x3": String(), "x1": String(), "x2": String()})))
 		assert.Equal(t, want, missing(Struct(Shape{}).Pick("x2", "x3", "x1")))
+		assert.Equal(t, want, missing(Struct(Shape{"x3": String()}).Extend(Shape{"x1": String(), "x2": String()})))
 	}
 }
 
