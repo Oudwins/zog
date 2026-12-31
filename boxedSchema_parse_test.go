@@ -989,3 +989,22 @@ func TestBoxedNilBoxPtrParse(t *testing.T) {
 		assert.Equal(t, "fallback", box.V)
 	})
 }
+
+// When the box type is itself a pointer, nil is a valid box. It is not treated as missing input, the unbox function decides what it means
+func TestBoxedPtrBoxNilIsHandledByUnboxParse(t *testing.T) {
+	s := Boxed(
+		String().Required(),
+		func(b *StringBox, ctx Ctx) (string, error) {
+			if b == nil {
+				return "from nil box", nil
+			}
+			return b.V, nil
+		},
+		func(s string, ctx Ctx) (*StringBox, error) { return &StringBox{V: s}, nil },
+	)
+
+	var in, box *StringBox
+	errs := s.Parse(in, &box)
+	assert.Empty(t, errs)
+	assert.Equal(t, &StringBox{V: "from nil box"}, box)
+}
