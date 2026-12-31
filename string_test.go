@@ -290,6 +290,15 @@ func TestStringHasPrefix(t *testing.T) {
 	assert.Equal(t, "prefix", dest)
 }
 
+func TestStringHasPrefixWithPlaceholderText(t *testing.T) {
+	field := String().HasPrefix("{{value}}")
+	var dest string
+
+	errs := field.Parse("not prefixed", &dest)
+	assert.Len(t, errs, 1)
+	assert.Equal(t, "string must start with {{value}}", errs[0].Message)
+}
+
 func TestStringHasPostfix(t *testing.T) {
 	field := String().HasSuffix("fix")
 	var dest string
