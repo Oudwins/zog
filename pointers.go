@@ -117,7 +117,9 @@ func (v *PointerSchema[T]) Validate(data **T, options ...ExecOption) ZogIssueLis
 	}
 	path := p.NewPathBuilder()
 	defer path.Free()
-	v.validate(ctx.NewValidateSchemaCtx(data, path, v.getType()))
+	sctx := ctx.NewValidateSchemaCtx(data, path, v.getType())
+	defer sctx.Free()
+	v.validate(sctx)
 	return errs.List
 }
 
@@ -139,7 +141,9 @@ func (v *PointerSchema[T]) validate(ctx *p.SchemaCtx) {
 	}
 	di := destPtr.Interface()
 	ctx.ValPtr = di
-	v.schema.validate(ctx.NewValidateSchemaCtx(di, ctx.Path, v.schema.getType()))
+	subCtx := ctx.NewValidateSchemaCtx(di, ctx.Path, v.schema.getType())
+	defer subCtx.Free()
+	v.schema.validate(subCtx)
 }
 
 // Validate Existing Pointer
