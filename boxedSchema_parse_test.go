@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -953,4 +954,79 @@ func TestBoxedSchemaInsideStructWithSliceParse(t *testing.T) {
 	v, _ := container.BoxedSlice.Value()
 	assert.Equal(t, []string{"xyz", "xyz"}, v)
 	assert.Equal(t, "test", container.OtherField)
+}
+
+// ============================================================================
+// Nil Box Input
+// ============================================================================
+
+func TestBoxedNilBoxPtrParse(t *testing.T) {
+	boxed := func(inner SchemaFor[string]) *BoxedSchema[StringBox, string] {
+		return Boxed(
+			inner,
+			func(b StringBox, ctx Ctx) (string, error) { return b.V, nil },
+			func(s string, ctx Ctx) (StringBox, error) { return StringBox{V: s}, nil },
+		)
+	}
+
+	t.Run("required", func(t *testing.T) {
+		var box StringBox
+		errs := boxed(String().Required()).Parse((*StringBox)(nil), &box)
+		if assert.Len(t, errs, 1) {
+			assert.Equal(t, zconst.IssueCodeRequired, errs[0].Code)
+		}
+	})
+	t.Run("optional", func(t *testing.T) {
+		var box StringBox
+		errs := boxed(String().Min(3)).Parse((*StringBox)(nil), &box)
+		assert.Empty(t, errs)
+		assert.Equal(t, StringBox{}, box)
+	})
+	t.Run("default", func(t *testing.T) {
+		var box StringBox
+		errs := boxed(String().Default("fallback")).Parse((*StringBox)(nil), &box)
+		assert.Empty(t, errs)
+		assert.Equal(t, "fallback", box.V)
+	})
+}
+
+func TestBoxedPtrBoxNilParse(t *testing.T) {
+	boxed := func(inner SchemaFor[string]) *BoxedSchema[*StringBox, string] {
+		return Boxed(
+			inner,
+			func(b *StringBox, ctx Ctx) (string, error) { return b.V, nil },
+			func(s string, ctx Ctx) (*StringBox, error) { return &StringBox{V: s}, nil },
+		)
+	}
+	var nilBox *StringBox
+
+	// B is *StringBox, so nil can come in as B or behind a *B
+	for name, input := range map[string]any{"B": nilBox, "pointer to B": &nilBox, "nil pointer to B": (**StringBox)(nil)} {
+		t.Run(name+"/required", func(t *testing.T) {
+			var box *StringBox
+			errs := boxed(String().Required()).Parse(input, &box)
+			if assert.Len(t, errs, 1) {
+				assert.Equal(t, zconst.IssueCodeRequired, errs[0].Code)
+			}
+		})
+		t.Run(name+"/optional", func(t *testing.T) {
+			var box *StringBox
+			errs := boxed(String().Min(3)).Parse(input, &box)
+			assert.Empty(t, errs)
+			assert.Equal(t, &StringBox{}, box)
+		})
+		t.Run(name+"/default", func(t *testing.T) {
+			var box *StringBox
+			errs := boxed(String().Default("fallback")).Parse(input, &box)
+			assert.Empty(t, errs)
+			assert.Equal(t, &StringBox{V: "fallback"}, box)
+		})
+	}
+
+	t.Run("not nil", func(t *testing.T) {
+		var box *StringBox
+		errs := boxed(String().Required()).Parse(&StringBox{V: "hello"}, &box)
+		assert.Empty(t, errs)
+		assert.Equal(t, &StringBox{V: "hello"}, box)
+	})
 }

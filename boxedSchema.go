@@ -1,6 +1,8 @@
 package zog
 
 import (
+	"reflect"
+
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
@@ -97,6 +99,9 @@ func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 	var innerData any
 	switch d := ctx.Data.(type) {
 	case B:
+		if isNilPtr(&d) {
+			break // missing input
+		}
 		// Unbox B to get T
 		unboxed, err := s.unbox(d, ctx)
 		if err != nil {
@@ -105,6 +110,9 @@ func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 		}
 		innerData = unboxed
 	case *B:
+		if d == nil || isNilPtr(d) {
+			break // missing input
+		}
 		// Dereference and unbox
 		unboxed, err := s.unbox(*d, ctx)
 		if err != nil {
@@ -136,6 +144,12 @@ func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 		*boxPtr = newBox
 	}
 	// TODO maybe some kind of flag that you executed process with boxFunc is nil
+}
+
+// isNilPtr reports whether B is a pointer type and b holds a nil one
+func isNilPtr[B any](b *B) bool {
+	v := reflect.ValueOf(b).Elem()
+	return v.Kind() == reflect.Pointer && v.IsNil()
 }
 
 func (s *BoxedSchema[B, T]) getType() zconst.ZogType {
