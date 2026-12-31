@@ -1,6 +1,6 @@
 package internals
 
-import "slices"
+import "strconv"
 
 // type PathBuilder string
 
@@ -18,11 +18,29 @@ import "slices"
 // 	return string(p)
 // }
 
-type PathBuilder []string
+// PathBuilder tracks the path to the value being executed. Rendering the path is left for when an issue needs it.
+type PathBuilder []pathSegment
+
+type pathSegment struct {
+	key  string
+	item int // position in a slice counting from 1. 0 if the segment is a key
+}
+
+func (s pathSegment) String() string {
+	if s.item == 0 {
+		return s.key
+	}
+	return "[" + strconv.Itoa(s.item-1) + "]"
+}
 
 func (p *PathBuilder) Push(path *string) *PathBuilder {
-	*p = append(*p, *path)
+	*p = append(*p, pathSegment{key: *path})
 	return p
+}
+
+// PushIndex adds the segment of a slice item, like [3]
+func (p *PathBuilder) PushIndex(idx int) {
+	*p = append(*p, pathSegment{item: idx + 1})
 }
 
 func (p *PathBuilder) Pop() {
@@ -36,11 +54,15 @@ func (p *PathBuilder) ToListClone() []string {
 	if len(*p) == 0 {
 		return nil
 	}
-	return slices.Clone(*p)
+	list := make([]string, len(*p))
+	for i, s := range *p {
+		list[i] = s.String()
+	}
+	return list
 }
 
 func (p *PathBuilder) String() string {
-	return FlattenPath(*p)
+	return FlattenPath(p.ToListClone())
 }
 
 func FlattenPath(s []string) string {

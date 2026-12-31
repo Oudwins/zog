@@ -295,3 +295,47 @@ func TestValidateSliceCatchDoesNotHideSiblingIssue(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateSliceNestedIssuePath(t *testing.T) {
+	cells := strings.Split(strings.Repeat("ok,", 11)+"x", ",")
+	errs := slicePathSchema.Validate(&slicePathTable{Rows: []slicePathRow{
+		{Cells: [][]string{{"ok"}}},
+		{Cells: [][]string{cells, {"ok"}}},
+	}})
+	assertSlicePathOutput(t, errs)
+}
+
+func TestValidateSliceLargeIndexIssuePath(t *testing.T) {
+	data := make([]int, 12346)
+	for i := range data {
+		data[i] = 1
+	}
+	data[12345] = 5
+	errs := Slice(Int().LT(5)).Validate(&data)
+	assert.Len(t, errs, 1)
+	assert.Equal(t, []string{"[12345]"}, errs[0].Path)
+	assert.Equal(t, "[12345]", errs[0].PathString())
+}
+
+func TestValidateSliceIssuePathKeptAfterValidate(t *testing.T) {
+	schema := Slice(Slice(String().Min(2)))
+	kept := schema.Validate(&[][]string{{"ok"}, {"ok", "ok", "x"}})[0].Path
+	for range 10 {
+		assert.Len(t, schema.Validate(&[][]string{{"x", "x"}, {"x"}}), 3)
+	}
+	assert.Equal(t, []string{"[1]", "[2]"}, kept)
+}
+
+func TestValidateSliceIssuePathCanBeModifiedAfterValidate(t *testing.T) {
+	schema := Slice(Slice(String().Min(2).Contains("y")))
+	data := [][]string{{"x", "x"}}
+	errs := schema.Validate(&data)
+	assert.Len(t, errs, 4)
+	errs[0].Path[0] = "changed"
+	errs[0].Path = append(errs[0].Path, "more")
+
+	assert.Equal(t, []string{"changed", "[0]", "more"}, errs[0].Path)
+	assert.Equal(t, []string{"[0]", "[0]"}, errs[1].Path)
+	assert.Equal(t, []string{"[0]", "[1]"}, errs[2].Path)
+	assert.Equal(t, []string{"[0]", "[0]"}, schema.Validate(&data)[0].Path)
+}

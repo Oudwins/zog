@@ -1,7 +1,6 @@
 package zog
 
 import (
-	"fmt"
 	"reflect"
 
 	"github.com/Oudwins/zog/conf"
@@ -102,9 +101,8 @@ func (v *SliceSchema[T]) validate(ctx *p.SchemaCtx) {
 	defer subCtx.Free()
 	for idx := 0; idx < refVal.Len(); idx++ {
 		item := refVal.Index(idx).Addr().Interface()
-		k := fmt.Sprintf("[%d]", idx)
 		subCtx.ValPtr = item
-		subCtx.Path.Push(&k)
+		subCtx.Path.PushIndex(idx)
 		subCtx.Exit = false
 		subCtx.CanCatch = false
 		v.schema.validate(subCtx)
@@ -178,10 +176,9 @@ func (v *SliceSchema[T]) process(ctx *p.SchemaCtx) {
 	for idx := 0; idx < refVal.Len(); idx++ {
 		item := refVal.Index(idx).Interface()
 		ptr := destVal.Index(idx).Addr().Interface()
-		k := fmt.Sprintf("[%d]", idx)
 		subCtx.Data = item
 		subCtx.ValPtr = ptr
-		subCtx.Path.Push(&k)
+		subCtx.Path.PushIndex(idx)
 		subCtx.Exit = false
 		subCtx.CanCatch = false
 		v.schema.process(subCtx)
