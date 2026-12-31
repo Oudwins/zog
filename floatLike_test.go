@@ -220,6 +220,19 @@ func TestFloatLikeOneOf(t *testing.T) {
 	}
 }
 
+func TestFloatLikeValidateOneOf(t *testing.T) {
+	enum := []TestCustomFloat{1.1, 2.2, 3.3}
+	listed, unlisted := TestCustomFloat(3.3), TestCustomFloat(4.4)
+
+	floatProc := FloatLike[TestCustomFloat]().OneOf(enum)
+	assert.Empty(t, floatProc.Validate(&listed))
+	assert.Len(t, floatProc.Validate(&unlisted), 1)
+
+	notProc := FloatLike[TestCustomFloat]().Not().OneOf(enum)
+	assert.Len(t, notProc.Validate(&listed), 1)
+	assert.Empty(t, notProc.Validate(&unlisted))
+}
+
 func TestFloatLikeComparisons(t *testing.T) {
 	tests := []struct {
 		name      string

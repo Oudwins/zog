@@ -223,6 +223,26 @@ func TestStringLikeOneOf(t *testing.T) {
 	}
 }
 
+func TestStringLikeNotOneOf(t *testing.T) {
+	strProc := StringLike[CustomString]().Not().OneOf([]CustomString{"a", "b", "c"})
+	var result CustomString
+	assert.Empty(t, strProc.Parse("z", &result))
+	assert.Len(t, strProc.Parse("c", &result), 1)
+}
+
+func TestStringLikeValidateOneOf(t *testing.T) {
+	enum := []CustomString{"a", "b", "c"}
+	listed, unlisted := CustomString("c"), CustomString("z")
+
+	strProc := StringLike[CustomString]().OneOf(enum)
+	assert.Empty(t, strProc.Validate(&listed))
+	assert.Len(t, strProc.Validate(&unlisted), 1)
+
+	notProc := StringLike[CustomString]().Not().OneOf(enum)
+	assert.Len(t, notProc.Validate(&listed), 1)
+	assert.Empty(t, notProc.Validate(&unlisted))
+}
+
 func TestStringLikeMinMaxLen(t *testing.T) {
 	strProc := StringLike[CustomString]().Min(2).Max(4).Len(3)
 	tests := []struct {

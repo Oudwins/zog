@@ -389,6 +389,13 @@ func TestStringOneOf(t *testing.T) {
 	assert.Equal(t, "custom required", errs[0].Message)
 }
 
+func TestStringNotOneOf(t *testing.T) {
+	field := String().Not().OneOf([]string{"apple", "banana"})
+	var dest string
+	assert.Empty(t, field.Parse("orange", &dest))
+	assert.Len(t, field.Parse("banana", &dest), 1)
+}
+
 func TestStringUUID(t *testing.T) {
 	field := String().UUID(Message("custom uuid msg"))
 	var dest string

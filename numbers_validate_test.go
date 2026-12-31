@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"math"
 	"testing"
 
 	"github.com/Oudwins/zog/pkgs/internals/tutils"
@@ -160,6 +161,24 @@ func TestValidateNumberOneOf(t *testing.T) {
 	}
 	assert.Equal(t, "custom", errs[0].Message)
 	assert.Equal(t, 4, dest)
+}
+
+func TestValidateNumberOneOfNaN(t *testing.T) {
+	tests := map[string]struct {
+		enum  []float64
+		value float64
+		match bool
+	}{
+		"NaN never matches NaN": {[]float64{1, math.NaN()}, math.NaN(), false},
+		"number after NaN":      {[]float64{math.NaN(), 1}, 1, true},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.match, len(Float64().OneOf(tc.enum).Validate(&tc.value)) == 0)
+			assert.Equal(t, tc.match, len(Float64().Not().OneOf(tc.enum).Validate(&tc.value)) == 1)
+		})
+	}
 }
 
 func TestValidateNumberEq(t *testing.T) {

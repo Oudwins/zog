@@ -1,6 +1,7 @@
 package zog
 
 import (
+	"math"
 	"testing"
 
 	"github.com/Oudwins/zog/zconst"
@@ -190,6 +191,29 @@ func TestNumberOneOf(t *testing.T) {
 	}
 	assert.Equal(t, "custom", errs[0].Message)
 	assert.Equal(t, 4, dest)
+}
+
+func TestNumberOneOfNaNAndNegativeZero(t *testing.T) {
+	negZero := math.Copysign(0, -1)
+	tests := map[string]struct {
+		enum  []float64
+		value float64
+		match bool
+	}{
+		"NaN never matches NaN":    {[]float64{1, math.NaN()}, math.NaN(), false},
+		"number after NaN":         {[]float64{math.NaN(), 1}, 1, true},
+		"negative zero is zero":    {[]float64{1, 0}, negZero, true},
+		"zero is negative zero":    {[]float64{1, negZero}, 0, true},
+		"negative zero not listed": {[]float64{1, 2}, negZero, false},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			var dest float64
+			assert.Equal(t, tc.match, len(Float64().OneOf(tc.enum).Parse(tc.value, &dest)) == 0)
+			assert.Equal(t, tc.match, len(Float64().Not().OneOf(tc.enum).Parse(tc.value, &dest)) == 1)
+		})
+	}
 }
 
 func TestNumberEq(t *testing.T) {
