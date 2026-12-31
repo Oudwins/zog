@@ -464,3 +464,27 @@ func TestValidateUnionAnySchemaBranch(t *testing.T) {
 	assert.Empty(t, errs)
 	assert.Equal(t, any(42), dest)
 }
+
+func TestValidateUnionSingleBranch(t *testing.T) {
+	validator := EXPERIMENTAL_UNION(Group(Int().GT(10)))
+
+	dest := 12
+	assert.Empty(t, validator.Validate(&dest))
+
+	dest = 5
+	errs := validator.Validate(&dest)
+	assert.Len(t, errs, 1)
+	assert.Equal(t, zconst.IssueCodeGT, errs[0].Code)
+}
+
+func TestValidateUnionDynamicSingleBranch(t *testing.T) {
+	validator := EXPERIMENTAL_UNION_DYNAMIC([]ZogSchema{Int().GT(10)})
+
+	dest := 12
+	assert.Empty(t, validator.Validate(&dest))
+
+	dest = 5
+	errs := validator.Validate(&dest)
+	assert.Len(t, errs, 1)
+	assert.Equal(t, zconst.IssueCodeGT, errs[0].Code)
+}

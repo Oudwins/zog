@@ -56,6 +56,8 @@ func outsideRange(opts ...z.SchemaOption) *z.UnionSchema[int] {
 
 Options apply to the union when it is built. Configure coercion on individual branches.
 
+Typed and dynamic unions need at least one branch. Creating one with an empty slice [panics](../philosophy/panics.md#schema-definition-errors).
+
 Use `z.UnionSelf[Node]` when a child can match any branch of the union.
 
 ```go
