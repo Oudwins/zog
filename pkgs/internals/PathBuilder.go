@@ -52,8 +52,8 @@ func (p *PathBuilder) String() string {
 func FlattenPath(s []string) string {
 	sb := NewStringBuilder()
 	defer FreeStringBuilder(sb)
-	for i, v := range s {
-		if i > 0 && s[i-1] != "" && v[0] != '[' {
+	for _, v := range s {
+		if sb.Len() > 0 && v != "" && v[0] != '[' {
 			sb.WriteString(".")
 		}
 		sb.WriteString(v)
