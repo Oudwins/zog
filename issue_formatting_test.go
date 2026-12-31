@@ -1,9 +1,11 @@
 package zog
 
 import (
+	"strings"
 	"testing"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -658,4 +660,41 @@ func TestPrettify_ComplexRealWorldExample(t *testing.T) {
 		"✖ Invalid input: expected string, received number\n  → at username\n" +
 		"✖ Invalid input: expected number, received string\n  → at favoriteNumbers[1]"
 	assert.Equal(t, expected, result)
+}
+
+// ============================================
+// Tests for empty path segments
+// ============================================
+
+func TestIssuesEmptyPathSegment(t *testing.T) {
+	tests := []struct {
+		path     []string
+		expected string
+	}{
+		{[]string{"a", ""}, "a"},
+		{[]string{"", "a"}, "a"},
+		{[]string{"a", "", "b"}, "a.b"},
+		{[]string{"a", "", "", "b"}, "a.b"},
+		{[]string{"a", "", "[0]"}, "a[0]"},
+		{[]string{"[0]", "", "b"}, "[0].b"},
+	}
+	for _, tt := range tests {
+		t.Run(strings.Join(tt.path, "/"), func(t *testing.T) {
+			issues := ZogIssueList{{Path: tt.path, Message: "is required"}}
+
+			assert.Equal(t, tt.expected, Issues.FlattenPath(tt.path))
+			assert.Equal(t, map[string][]string{tt.expected: {"is required"}}, Issues.Flatten(issues))
+			assert.Equal(t, map[string]ZogIssueList{tt.expected: issues}, Issues.GroupByFlattenedPath(issues))
+			assert.Equal(t, "✖ is required\n  → at "+tt.expected, Issues.Prettify(issues))
+		})
+	}
+
+	t.Run("only empty segments", func(t *testing.T) {
+		issues := ZogIssueList{{Path: []string{"", ""}, Message: "is required"}}
+
+		assert.Equal(t, "", Issues.FlattenPath(issues[0].Path))
+		assert.Equal(t, map[string][]string{zconst.ISSUE_KEY_ROOT: {"is required"}}, Issues.Flatten(issues))
+		assert.Equal(t, map[string]ZogIssueList{"": issues}, Issues.GroupByFlattenedPath(issues))
+		assert.Equal(t, "✖ is required", Issues.Prettify(issues))
+	})
 }
