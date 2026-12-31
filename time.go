@@ -79,20 +79,10 @@ func (t TimeFunc) Format(format string) SchemaOption {
 
 // Parses the data into the destination time.Time. Returns a list of errors
 func (v *TimeSchema) Parse(data any, dest *time.Time, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, dest, v.getType())
 	v.process(sctx)
-
-	return errs.List
+	return ctx.Finish()
 }
 
 // internal processes the data
@@ -102,19 +92,10 @@ func (v *TimeSchema) process(ctx *p.SchemaCtx) {
 
 // Validates an existing time.Time
 func (v *TimeSchema) Validate(data *time.Time, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, data, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, data, v.getType())
 	v.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to validate the data

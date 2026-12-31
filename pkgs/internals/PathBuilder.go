@@ -18,12 +18,6 @@ import "slices"
 // 	return string(p)
 // }
 
-func NewPathBuilder() *PathBuilder {
-	pb := PathBuilderPool.Get().(*PathBuilder)
-	*pb = (*pb)[:0]
-	return pb
-}
-
 type PathBuilder []string
 
 func (p *PathBuilder) Push(path *string) *PathBuilder {
@@ -59,8 +53,4 @@ func FlattenPath(s []string) string {
 		sb.WriteString(v)
 	}
 	return sb.String()
-}
-
-func (p *PathBuilder) Free() {
-	PathBuilderPool.Put(p)
 }

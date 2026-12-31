@@ -20,6 +20,15 @@ type ZogIssueList = p.ZogIssueList
 
 type CoercerFunc = conf.CoercerFunc
 
+// Every Parse and Validate starts with newExecCtx and returns the issues from ctx.Finish
+func newExecCtx(options []ExecOption) *p.ExecCtx {
+	ctx := p.NewExecCtx(conf.IssueFormatter)
+	for _, opt := range options {
+		opt(ctx)
+	}
+	return ctx
+}
+
 // ! TESTS
 
 // Test is the test object. It is the struct that represents an individual validation. For example `z.String().Min(3)` is a test that checks if the string is at least 3 characters long.

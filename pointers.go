@@ -47,20 +47,10 @@ func Ptr[T any](schema SchemaFor[T]) *PointerSchema[T] {
 
 // Parse the data into the destination pointer
 func (v *PointerSchema[T]) Parse(data any, dest **T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, dest, v.getType())
 	v.process(sctx)
-
-	return errs.List
+	return ctx.Finish()
 }
 
 func (v *PointerSchema[T]) process(ctx *p.SchemaCtx) {
@@ -108,19 +98,10 @@ func (v *PointerSchema[T]) process(ctx *p.SchemaCtx) {
 
 // Validates a pointer pointer
 func (v *PointerSchema[T]) Validate(data **T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewValidateSchemaCtx(data, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(nil, data, v.getType())
 	v.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 func (v *PointerSchema[T]) validate(ctx *p.SchemaCtx) {

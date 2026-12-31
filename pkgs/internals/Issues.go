@@ -123,13 +123,6 @@ type ErrsList struct {
 	List ZogIssueList
 }
 
-// internal only
-func NewErrsList() *ErrsList {
-	l := InternalIssueListPool.Get().(*ErrsList)
-	l.List = nil
-	return l
-}
-
 func (e *ErrsList) Add(err *ZogIssue) {
 	if e.List == nil {
 		e.List = make(ZogIssueList, 0, 4) // Slightly larger initial capacity
@@ -140,8 +133,4 @@ func (e *ErrsList) Add(err *ZogIssue) {
 
 func (e *ErrsList) IsEmpty() bool {
 	return len(e.List) == 0
-}
-
-func (e *ErrsList) Free() {
-	InternalIssueListPool.Put(e)
 }

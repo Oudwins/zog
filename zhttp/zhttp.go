@@ -155,10 +155,7 @@ func HttpParser[I, D any](s interface {
 // Parses JSON, Form & Query data from the request based on the Content-Type header and then parses it into dest with the wrapped schema.
 // If the request data cannot be parsed, a single root issue is returned and the schema is not run.
 func (h *HttpParserSchema[D]) Parse(r *http.Request, dest D, options ...zog.ExecOption) zog.ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
+	ctx := p.NewExecCtx(conf.IssueFormatter)
 	for _, opt := range options {
 		opt(ctx)
 	}
@@ -168,13 +165,10 @@ func (h *HttpParserSchema[D]) Parse(r *http.Request, dest D, options ...zog.Exec
 	data, issue := request(r)
 	if issue != nil {
 		ctx.AddIssue(issue.SetDType(u.GetType()))
-		return errs.List
+		return ctx.Finish()
 	}
 
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, u.GetType())
-	defer sctx.Free()
+	sctx := ctx.NewRootSchemaCtx(data, dest, u.GetType())
 	u.Process(sctx)
-	return errs.List
+	return ctx.Finish()
 }

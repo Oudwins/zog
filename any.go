@@ -3,7 +3,6 @@ package zog
 import (
 	"reflect"
 
-	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
@@ -49,19 +48,10 @@ func EXPERIMENTAL_ANY(opts ...SchemaOption) *AnySchema {
 
 // Parse data into destination pointer
 func (v *AnySchema) Parse(data any, dest *any, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, dest, v.getType())
 	v.process(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to process the data
@@ -115,20 +105,10 @@ func (v *AnySchema) process(ctx *p.SchemaCtx) {
 
 // Validate data against schema
 func (v *AnySchema) Validate(val *any, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(val, val, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(val, val, v.getType())
 	v.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to validate data

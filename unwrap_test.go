@@ -20,19 +20,13 @@ func TestUnwrapProcess(t *testing.T) {
 	defer u.Free()
 	assert.Equal(t, zconst.TypeStruct, u.GetType())
 
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	path := p.NewPathBuilder()
-	defer path.Free()
+	ctx := p.NewExecCtx(conf.IssueFormatter)
 
 	var user *User
-	sctx := ctx.NewSchemaCtx(map[string]any{"name": "John"}, &user, path, u.GetType())
-	defer sctx.Free()
+	sctx := ctx.NewRootSchemaCtx(map[string]any{"name": "John"}, &user, u.GetType())
 	u.Process(sctx)
 
-	assert.Empty(t, errs.List)
+	assert.Empty(t, ctx.Finish())
 	assert.Equal(t, "John", user.Name)
 }
 

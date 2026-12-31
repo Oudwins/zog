@@ -76,20 +76,10 @@ func (f *structField) resolve(model reflect.Type) (reflect.StructField, bool) {
 
 // Parses val into destPtr and validates each field based on the schema. Only supports val = map[string]any & dest = &struct
 func (v *DynamicStructSchema) Parse(data any, destPtr any, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, destPtr, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, destPtr, v.getType())
 	v.process(sctx)
-
-	return errs.List
+	return ctx.Finish()
 }
 
 func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
@@ -175,20 +165,10 @@ func structFieldName(key string) string {
 // Validate a struct pointer given the struct schema. Usage:
 // userSchema.Validate(&User, ...options)
 func (v *DynamicStructSchema) Validate(dataPtr any, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(dataPtr, dataPtr, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(dataPtr, dataPtr, v.getType())
 	v.validate(sctx)
-
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to validate the data

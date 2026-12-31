@@ -65,19 +65,10 @@ func BoolLike[T ~bool](opts ...SchemaOption) *BoolSchema[T] {
 
 // Parse data into destination pointer
 func (v *BoolSchema[T]) Parse(data any, dest *T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, dest, v.getType())
 	v.process(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to process the data
@@ -87,20 +78,10 @@ func (v *BoolSchema[T]) process(ctx *p.SchemaCtx) {
 
 // Validate data against schema
 func (v *BoolSchema[T]) Validate(val *T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(val, val, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(val, val, v.getType())
 	v.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to validate data

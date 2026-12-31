@@ -43,10 +43,14 @@ type Ctx interface {
 	HasErrored() bool
 }
 
-func NewExecCtx(errs *ErrsList, fmter IssueFmtFunc) *ExecCtx {
+// NewExecCtx takes the state of a single Parse or Validate call from the pool.
+// It resets everything here and not only in Finish, because a callback that kept its Ctx can still write to it after the call.
+func NewExecCtx(fmter IssueFmtFunc) *ExecCtx {
 	c := ExecCtxPool.Get().(*ExecCtx)
 	c.Fmter = fmter
-	c.Errors = errs
+	c.Errors = &c.errs
+	c.errs.List = nil
+	c.path = c.path[:0]
 	if c.m != nil {
 		clear(c.m)
 	}
@@ -57,6 +61,9 @@ type ExecCtx struct {
 	Fmter  IssueFmtFunc
 	Errors *ErrsList
 	m      map[string]any
+	errs   ErrsList
+	root   SchemaCtx
+	path   PathBuilder
 }
 
 func (c *ExecCtx) HasErrored() bool {
@@ -104,6 +111,18 @@ func (c *ExecCtx) FmtErr(e *ZogIssue) {
 	c.Fmter(e, c)
 }
 
+// NewRootSchemaCtx returns the schema context a call starts with. It is part of the ExecCtx, so do not free it.
+func (c *ExecCtx) NewRootSchemaCtx(val any, destPtr any, dtype zconst.ZogType) *SchemaCtx {
+	c.root = SchemaCtx{
+		ExecCtx: c,
+		Data:    val,
+		ValPtr:  destPtr,
+		Path:    &c.path,
+		DType:   dtype,
+	}
+	return &c.root
+}
+
 func (c *ExecCtx) NewSchemaCtx(val any, destPtr any, path *PathBuilder, dtype zconst.ZogType) *SchemaCtx {
 	c2 := SchemaCtxPool.Get().(*SchemaCtx)
 	c2.ExecCtx = c
@@ -130,8 +149,19 @@ func (c *ExecCtx) NewValidateSchemaCtx(valPtr any, path *PathBuilder, dtype zcon
 	return c2
 }
 
-func (c *ExecCtx) Free() {
+// Finish returns the collected issues, drops the references to user data and frees the context.
+// Do not defer it: the state of a call that panicked must not go back to the pool.
+func (c *ExecCtx) Finish() ZogIssueList {
+	issues := c.errs.List
+	c.errs.List = nil
+	if c.m != nil {
+		clear(c.m)
+	}
+	c.root.Data = nil
+	c.root.ValPtr = nil
+	c.root.Processor = nil
 	ExecCtxPool.Put(c)
+	return issues
 }
 
 type SchemaCtx struct {

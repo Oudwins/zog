@@ -3,7 +3,6 @@ package zog
 import (
 	"reflect"
 
-	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
@@ -64,41 +63,23 @@ func EXPERIMENTAL_UNION_DYNAMIC(schemas []ZogSchema, options ...SchemaOption) *D
 }
 
 func (u *DynamicUnionSchema) Parse(data any, dest any, options ...ExecOption) p.ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, u.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, dest, u.getType())
 	u.process(sctx)
-	if len(errs.List) == 0 {
-		return nil
+	if issues := ctx.Finish(); len(issues) > 0 {
+		return issues
 	}
-	return errs.List
+	return nil
 }
 
 func (u *DynamicUnionSchema) Validate(dest any, options ...ExecOption) p.ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(dest, dest, path, u.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(dest, dest, u.getType())
 	u.validate(sctx)
-	if len(errs.List) == 0 {
-		return nil
+	if issues := ctx.Finish(); len(issues) > 0 {
+		return issues
 	}
-	return errs.List
+	return nil
 }
 
 func (u *DynamicUnionSchema) process(ctx *p.SchemaCtx) {

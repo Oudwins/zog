@@ -59,20 +59,10 @@ func Slice[T any](schema SchemaFor[T], opts ...SchemaOption) *SliceSchema[T] {
 
 // Validates a slice
 func (v *SliceSchema[T]) Validate(data *[]T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, data, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, data, v.getType())
 	v.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to validate the data
@@ -133,20 +123,10 @@ func (v *SliceSchema[T]) validate(ctx *p.SchemaCtx) {
 
 // Parse decodes the input into a slice of T.
 func (v *SliceSchema[T]) Parse(data any, dest *[]T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, dest, v.getType())
 	v.process(sctx)
-
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to process the data

@@ -3,7 +3,6 @@ package zog
 import (
 	"fmt"
 
-	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
@@ -26,19 +25,10 @@ func CustomFunc[T any](fn func(ptr *T, ctx Ctx) bool, opts ...TestOption) *Custo
 }
 
 func (c *Custom[T]) Parse(data any, destPtr *T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, destPtr, path, c.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, destPtr, c.getType())
 	c.process(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 func (c *Custom[T]) process(ctx *p.SchemaCtx) {
@@ -64,19 +54,10 @@ func (c *Custom[T]) process(ctx *p.SchemaCtx) {
 }
 
 func (c *Custom[T]) Validate(dataPtr *T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(dataPtr, dataPtr, path, c.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(dataPtr, dataPtr, c.getType())
 	c.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 func (c *Custom[T]) validate(ctx *p.SchemaCtx) {

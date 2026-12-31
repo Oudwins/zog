@@ -1,7 +1,6 @@
 package zog
 
 import (
-	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
@@ -25,35 +24,17 @@ func Boxed[B any, T any](schema SchemaFor[T], unboxFunc UnboxFunc[B, T], boxFunc
 }
 
 func (s *BoxedSchema[B, T]) Parse(data any, dest *B, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, s.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, dest, s.getType())
 	s.process(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 func (s *BoxedSchema[B, T]) Validate(dest *B, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(*dest, dest, path, s.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(*dest, dest, s.getType())
 	s.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 func (s *BoxedSchema[B, T]) validate(ctx *p.SchemaCtx) {
