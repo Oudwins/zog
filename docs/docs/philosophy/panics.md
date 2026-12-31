@@ -47,6 +47,13 @@ var name *z.StringSchema[string] // nil
 z.Struct(UserShape{Name: name})  // this will panic. Leave the field out if you don't want to process it
 ```
 
+Unions need at least one schema. Zog panics if you create one with a nil or empty slice:
+
+```go
+z.EXPERIMENTAL_UNION[int](nil)                // this will panic
+z.EXPERIMENTAL_UNION_DYNAMIC([]z.ZogSchema{}) // this will panic
+```
+
 Schema metadata ids are also checked when they are set. Zog panics if a `zconst.MetaKeyID` value is not a string, or if the id already belongs to another schema in the same registry:
 
 ```go
