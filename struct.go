@@ -14,13 +14,13 @@ var _ ComplexZogSchema = &DynamicStructSchema{}
 
 // DynamicStructSchema resolves fields from a Shape against the destination at runtime.
 type DynamicStructSchema struct {
-	shape      Shape
 	fields     []structField
 	model      reflect.Type
 	processors []p.ZProcessor[any]
 	// defaultVal     any
 	required *p.Test[any]
 	strict   *p.Test[any]
+	plans    *structPlans
 	// catch          any
 }
 
@@ -40,7 +40,7 @@ func (v *DynamicStructSchema) metaRef() weakmap.Ref {
 
 // ! USER FACING FUNCTIONS
 
-// A map of field names to zog schemas
+// A map of field names to zog schemas. Struct() copies it, so later changes to the map do not affect the schema
 type Shape map[string]ZogSchema
 
 // Deprecated: use z.Struct(z.Shape{}) instead
@@ -51,27 +51,6 @@ type structField struct {
 	name   string
 	schema ZogSchema
 	meta   *reflect.StructField
-}
-
-// Dynamic schemas read the caller's map. Typed and derived schemas own their fields.
-func (v *DynamicStructSchema) allFields(yield func(structField) bool) {
-	for name, schema := range v.shape {
-		if !yield(structField{name: name, schema: schema}) {
-			return
-		}
-	}
-	for _, field := range v.fields {
-		if !yield(field) {
-			return
-		}
-	}
-}
-
-func (f *structField) resolve(model reflect.Type) (reflect.StructField, bool) {
-	if f.meta != nil {
-		return *f.meta, true
-	}
-	return model.FieldByName(structFieldName(f.name))
 }
 
 // Parses val into destPtr and validates each field based on the schema. Only supports val = map[string]any & dest = &struct
@@ -111,20 +90,27 @@ func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 	}
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.getType())
 	defer subCtx.Free()
-	var tracker *p.KeyTracker
-	if v.strict != nil {
-		tracker = p.NewKeyTracker(dataProv)
-		dataProv = tracker
-	}
-	for field := range v.allFields {
+	tag, hasKeys := p.ProviderTag(dataProv)
+	plan := v.planFor(structVal.Type(), tag)
+	present := 0 // Two fields reading the same input key are counted twice, which can hide unknown keys from Strict
+	for i := range plan.fields {
+		field := &plan.fields[i]
 		processor := field.schema
-		fieldMeta, ok := field.resolve(structVal.Type())
-		if !ok {
+		if !field.found {
 			ctx.AddIssue(ctx.IssueFromMissingStructField(structFieldName(field.name)))
 			continue
 		}
-		destPtr := structVal.FieldByIndex(fieldMeta.Index).Addr().Interface()
-		subValue, fieldKey := dataProv.GetByField(fieldMeta, field.name)
+		destPtr := structVal.FieldByIndex(field.meta.Index).Addr().Interface()
+		var subValue any
+		fieldKey := field.key
+		if hasKeys {
+			subValue = dataProv.Get(fieldKey)
+		} else {
+			subValue, fieldKey = dataProv.GetByField(field.meta, field.name)
+		}
+		if subValue != nil {
+			present++
+		}
 		subCtx.Data = subValue
 		subCtx.ValPtr = destPtr
 		subCtx.Path.Push(&fieldKey)
@@ -135,9 +121,8 @@ func (v *DynamicStructSchema) process(ctx *p.SchemaCtx) {
 		subCtx.Path.Pop()
 	}
 
-	if tracker != nil {
-		v.checkStrict(ctx, structVal.Type(), tracker)
-		tracker.Free()
+	if v.strict != nil {
+		v.checkStrict(ctx, plan, dataProv, present)
 	}
 
 	for _, processor := range v.processors {
@@ -193,21 +178,17 @@ func (v *DynamicStructSchema) validate(ctx *p.SchemaCtx) {
 	// 3.1 tests for struct fields
 	subCtx := ctx.NewSchemaCtx(ctx.Data, ctx.ValPtr, ctx.Path, v.getType())
 	defer subCtx.Free()
-	for field := range v.allFields {
-		fieldKey := field.name
+	plan := v.planFor(refVal.Type(), "")
+	for i := range plan.fields {
+		field := &plan.fields[i]
 		schema := field.schema
-		fieldMeta, ok := field.resolve(refVal.Type())
-		if !ok {
+		if !field.found {
 			panic(fmt.Sprintf("Struct is missing expected schema key: %s", structFieldName(field.name)))
 		}
-		destPtr := refVal.FieldByIndex(fieldMeta.Index).Addr().Interface()
-		fieldTag, ok := fieldMeta.Tag.Lookup(zconst.ZogTag)
-		if ok && fieldTag != "" {
-			fieldKey = fieldTag
-		}
+		destPtr := refVal.FieldByIndex(field.meta.Index).Addr().Interface()
 		subCtx.Data = destPtr
 		subCtx.ValPtr = destPtr
-		subCtx.Path.Push(&fieldKey)
+		subCtx.Path.Push(&field.key)
 		subCtx.DType = schema.getType()
 		subCtx.Exit = false
 		subCtx.CanCatch = false

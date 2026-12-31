@@ -27,14 +27,14 @@ var validateObjSchema = Struct(Shape{
 })
 
 func TestValidateStructShapeChanges(t *testing.T) {
-	shape := Shape{"Str": String()}
+	shape := Shape{"Str": String().Required()}
 	s := Struct(shape)
-	shape["Str"] = String().Required()
+	shape["Str"] = String()
 	picked := s.Pick("Str")
 	assert.NotEmpty(t, s.Validate(&validateObj{}))
 
 	delete(shape, "Str")
-	assert.Empty(t, s.Validate(&validateObj{}))
+	assert.NotEmpty(t, s.Validate(&validateObj{}))
 	assert.NotEmpty(t, picked.Validate(&validateObj{}))
 }
 

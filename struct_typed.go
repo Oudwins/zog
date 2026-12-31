@@ -1,7 +1,9 @@
 package zog
 
 import (
+	"cmp"
 	"reflect"
+	"slices"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
@@ -16,7 +18,13 @@ func Struct[S any](shape interface{ buildStruct(any) S }) S {
 }
 
 func (s Shape) buildStruct(_ any) *DynamicStructSchema {
-	return &DynamicStructSchema{shape: s}
+	fields := make([]structField, 0, len(s))
+	for name, schema := range s {
+		fields = append(fields, structField{name: name, schema: schema})
+	}
+	// Map order is random
+	slices.SortFunc(fields, func(a, b structField) int { return cmp.Compare(a.name, b.name) })
+	return &DynamicStructSchema{fields: fields, plans: &structPlans{}}
 }
 
 func (ZShapeFor[T]) buildStruct(shape any) *StructSchema[T] {
@@ -27,6 +35,7 @@ func (ZShapeFor[T]) buildStruct(shape any) *StructSchema[T] {
 	}
 	s := &StructSchema[T]{}
 	s.model = model
+	s.plans = &structPlans{}
 	s.fields = make([]structField, 0, v.NumField())
 	for i := 0; i < v.NumField(); i++ {
 		f := v.Type().Field(i)

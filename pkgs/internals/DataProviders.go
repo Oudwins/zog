@@ -167,31 +167,34 @@ func (e *EmptyDataProvider) Keys() iter.Seq[string] {
 	return NoKeys
 }
 
-// KeyTracker wraps a DataProvider and counts how many fields found a value in the input.
-// Two fields reading the same input key are counted twice, which can hide unknown keys
-type KeyTracker struct {
-	DataProvider
-	Present int
+// FieldTagger is implemented by providers whose GetByField does nothing more than Get(GetKeyFromField(field, fallback, tag)).
+// It lets struct schemas work out the keys once. Only implement it on types that other packages cannot embed, because
+// a type that embeds a FieldTagger and overrides GetByField would have its override skipped.
+type FieldTagger interface {
+	FieldTag() *string
 }
 
-func NewKeyTracker(dp DataProvider) *KeyTracker {
-	t := KeyTrackerPool.Get().(*KeyTracker)
-	t.DataProvider = dp
-	t.Present = 0
-	return t
-}
-
-func (t *KeyTracker) Free() {
-	t.DataProvider = nil
-	KeyTrackerPool.Put(t)
-}
-
-func (t *KeyTracker) GetByField(field reflect.StructField, fallback string) (any, string) {
-	val, key := t.DataProvider.GetByField(field, fallback)
-	if val != nil {
-		t.Present++
+// ProviderTag returns the tag a provider reads keys from. It is false if only GetByField knows the key of a field.
+func ProviderTag(dp DataProvider) (string, bool) {
+	var tag *string
+	switch d := dp.(type) {
+	case *MapDataProvider[any]:
+		tag = d.tag
+	case *MapDataProvider[string]:
+		tag = d.tag
+	case *EmptyDataProvider:
+		tag = d.tag
+	case *StructDataProvider:
+		tag = d.tag
+	case FieldTagger:
+		tag = d.FieldTag()
+	default:
+		return "", false
 	}
-	return val, key
+	if tag == nil {
+		return "", true
+	}
+	return *tag, true
 }
 
 func TryNewAnyDataProvider(val any) (DataProvider, error) {

@@ -1,6 +1,9 @@
 package zog
 
-import "slices"
+import (
+	"maps"
+	"slices"
+)
 
 // Merge combines schemas. Later fields override earlier ones and the last
 // schema supplies Strict. Nested schemas are shared.
@@ -20,18 +23,14 @@ func (v *DynamicStructSchema) Merge(other *DynamicStructSchema, others ...*Dynam
 
 func (v *DynamicStructSchema) cloneShallow() *DynamicStructSchema {
 	out := *v
-	out.shape = nil
-	out.fields = v.copyFields()
+	out.plans = &structPlans{}
+	out.fields = slices.Clone(v.fields)
 	out.processors = slices.Clone(v.processors)
 	return &out
 }
 
-func (v *DynamicStructSchema) copyFields() []structField {
-	return slices.AppendSeq(make([]structField, 0, len(v.shape)+len(v.fields)), v.allFields)
-}
-
 func (v *DynamicStructSchema) addFields(other *DynamicStructSchema) {
-	for f := range other.allFields {
+	for _, f := range other.fields {
 		i := slices.IndexFunc(v.fields, func(existing structField) bool { return existing.name == f.name })
 		if i < 0 {
 			v.fields = append(v.fields, f)
@@ -74,7 +73,7 @@ func (v *DynamicStructSchema) selectFields(pick bool, keys []any) *DynamicStruct
 	})
 	if pick && v.model == nil {
 		// Dynamic Pick retains unknown keys for field resolution at execution.
-		for name := range selected {
+		for _, name := range slices.Sorted(maps.Keys(selected)) {
 			out.fields = append(out.fields, structField{name: name})
 		}
 	}
