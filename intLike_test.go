@@ -219,6 +219,19 @@ func TestIntLikeOneOf(t *testing.T) {
 	}
 }
 
+func TestIntLikeValidateOneOf(t *testing.T) {
+	enum := []TestCustomInt{1, 2, 3}
+	listed, unlisted := TestCustomInt(3), TestCustomInt(4)
+
+	intProc := IntLike[TestCustomInt]().OneOf(enum)
+	assert.Empty(t, intProc.Validate(&listed))
+	assert.Len(t, intProc.Validate(&unlisted), 1)
+
+	notProc := IntLike[TestCustomInt]().Not().OneOf(enum)
+	assert.Len(t, notProc.Validate(&listed), 1)
+	assert.Empty(t, notProc.Validate(&unlisted))
+}
+
 func TestIntLikeComparisons(t *testing.T) {
 	tests := []struct {
 		name      string

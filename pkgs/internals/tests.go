@@ -1,7 +1,7 @@
 package internals
 
 import (
-	"reflect"
+	"slices"
 
 	zconst "github.com/Oudwins/zog/zconst"
 	"golang.org/x/exp/constraints"
@@ -163,14 +163,9 @@ func Len[T LengthCapable[any]](n int) (Test[*T], BoolTFunc[*T]) {
 	return t, fn
 }
 
-func In[T any](values []T) (Test[*T], BoolTFunc[*T]) {
+func In[T comparable](values []T) (Test[*T], BoolTFunc[*T]) {
 	fn := func(val *T, ctx Ctx) bool {
-		for _, value := range values {
-			if reflect.DeepEqual(*val, value) {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(values, *val)
 	}
 
 	t := Test[*T]{
