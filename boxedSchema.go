@@ -105,6 +105,9 @@ func (s *BoxedSchema[B, T]) process(ctx *p.SchemaCtx) {
 		}
 		innerData = unboxed
 	case *B:
+		if d == nil {
+			break // missing input
+		}
 		// Dereference and unbox
 		unboxed, err := s.unbox(*d, ctx)
 		if err != nil {

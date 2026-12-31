@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -953,4 +954,57 @@ func TestBoxedSchemaInsideStructWithSliceParse(t *testing.T) {
 	v, _ := container.BoxedSlice.Value()
 	assert.Equal(t, []string{"xyz", "xyz"}, v)
 	assert.Equal(t, "test", container.OtherField)
+}
+
+// ============================================================================
+// Nil Box Input
+// ============================================================================
+
+func TestBoxedNilBoxPtrParse(t *testing.T) {
+	boxed := func(inner SchemaFor[string]) *BoxedSchema[StringBox, string] {
+		return Boxed(
+			inner,
+			func(b StringBox, ctx Ctx) (string, error) { return b.V, nil },
+			func(s string, ctx Ctx) (StringBox, error) { return StringBox{V: s}, nil },
+		)
+	}
+
+	t.Run("required", func(t *testing.T) {
+		var box StringBox
+		errs := boxed(String().Required()).Parse((*StringBox)(nil), &box)
+		if assert.Len(t, errs, 1) {
+			assert.Equal(t, zconst.IssueCodeRequired, errs[0].Code)
+		}
+	})
+	t.Run("optional", func(t *testing.T) {
+		var box StringBox
+		errs := boxed(String().Min(3)).Parse((*StringBox)(nil), &box)
+		assert.Empty(t, errs)
+		assert.Equal(t, StringBox{}, box)
+	})
+	t.Run("default", func(t *testing.T) {
+		var box StringBox
+		errs := boxed(String().Default("fallback")).Parse((*StringBox)(nil), &box)
+		assert.Empty(t, errs)
+		assert.Equal(t, "fallback", box.V)
+	})
+}
+
+// When the box type is itself a pointer, nil is a valid box. It is not treated as missing input, the unbox function decides what it means
+func TestBoxedPtrBoxNilIsHandledByUnboxParse(t *testing.T) {
+	s := Boxed(
+		String().Required(),
+		func(b *StringBox, ctx Ctx) (string, error) {
+			if b == nil {
+				return "from nil box", nil
+			}
+			return b.V, nil
+		},
+		func(s string, ctx Ctx) (*StringBox, error) { return &StringBox{V: s}, nil },
+	)
+
+	var in, box *StringBox
+	errs := s.Parse(in, &box)
+	assert.Empty(t, errs)
+	assert.Equal(t, &StringBox{V: "from nil box"}, box)
 }
