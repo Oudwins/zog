@@ -52,20 +52,10 @@ func EXPERIMENTAL_MAP[K p.ZogPrimitive, V any](keySchema SchemaFor[K], valueSche
 
 // Validates a map
 func (v *MapSchema[K, V]) Validate(data *map[K]V, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, data, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, data, v.getType())
 	v.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to validate the data
@@ -142,20 +132,10 @@ func (v *MapSchema[K, V]) validate(ctx *p.SchemaCtx) {
 
 // Parse the data into the destination map
 func (v *MapSchema[K, V]) Parse(data any, dest *map[K]V, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, v.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, dest, v.getType())
 	v.process(sctx)
-
-	return errs.List
+	return ctx.Finish()
 }
 
 // Internal function to process the data

@@ -3,7 +3,6 @@ package zog
 import (
 	"fmt"
 
-	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
@@ -74,33 +73,15 @@ func (s *PreprocessSchema[F, T]) metaRef() weakmap.Ref {
 }
 
 func (s *PreprocessSchema[F, T]) Parse(data F, destPtr *T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, destPtr, path, s.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, destPtr, s.getType())
 	s.process(sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 func (s *PreprocessSchema[F, T]) Validate(data *T, options ...ExecOption) ZogIssueList {
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range options {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, data, path, s.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(options)
+	sctx := ctx.NewRootSchemaCtx(data, data, s.getType())
 	s.validate(sctx)
-	return errs.List
+	return ctx.Finish()
 }

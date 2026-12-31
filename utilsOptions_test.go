@@ -12,29 +12,29 @@ import (
 )
 
 func TestWithCtxValue(t *testing.T) {
-	var ctx = p.NewExecCtx(nil, nil)
+	var ctx = p.NewExecCtx(nil)
 	WithCtxValue("foo", "bar")(ctx)
 	assert.Equal(t, "bar", ctx.Get("foo"))
 }
 
 func TestWithCtxValueNotPersistedAcrossExecCtxReuse(t *testing.T) {
-	ctx1 := p.NewExecCtx(nil, nil)
+	ctx1 := p.NewExecCtx(nil)
 	ctx1.Set("secret", "should_not_leak")
 	assert.Equal(t, "should_not_leak", ctx1.Get("secret"))
-	ctx1.Free()
+	ctx1.Finish()
 
 	// Prove that there is no longer a leak when pulling execution context out of
 	// the pool. Previously this would not erase the map of data stored on the
 	// context. It was possible to store a value on a context, free that context,
 	// then see that value appear on subsequent context usages elsewhere. This
 	// test should prove that that won't happen.
-	ctx2 := p.NewExecCtx(nil, nil)
+	ctx2 := p.NewExecCtx(nil)
 	assert.Nil(t, ctx2.Get("secret"))
-	ctx2.Free()
+	ctx2.Finish()
 }
 
 func TestWithIssueFormatter(t *testing.T) {
-	var ctx = p.NewExecCtx(p.NewErrsList(), nil)
+	var ctx = p.NewExecCtx(nil)
 	WithIssueFormatter(func(e *p.ZogIssue, p Ctx) {
 		e.SetMessage("foo")
 	})(ctx)

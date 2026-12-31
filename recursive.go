@@ -3,7 +3,6 @@ package zog
 import (
 	"sync"
 
-	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	zss "github.com/Oudwins/zog/pkgs/zss/core"
@@ -80,19 +79,10 @@ func (l *LazySchema[T]) Validate(dest *T, opts ...ExecOption) ZogIssueList {
 
 func (l *lazySchema) execute(data, dest any, opts []ExecOption, run func(ZogSchema, *p.SchemaCtx)) ZogIssueList {
 	s := l.get()
-	errs := p.NewErrsList()
-	defer errs.Free()
-	ctx := p.NewExecCtx(errs, conf.IssueFormatter)
-	defer ctx.Free()
-	for _, opt := range opts {
-		opt(ctx)
-	}
-	path := p.NewPathBuilder()
-	defer path.Free()
-	sctx := ctx.NewSchemaCtx(data, dest, path, s.getType())
-	defer sctx.Free()
+	ctx := newExecCtx(opts)
+	sctx := ctx.NewRootSchemaCtx(data, dest, s.getType())
 	run(s, sctx)
-	return errs.List
+	return ctx.Finish()
 }
 
 func (RecursiveSchema[S]) bind(r RecursiveSchema[S]) RecursiveSchema[S] { return r }

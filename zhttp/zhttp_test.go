@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	z "github.com/Oudwins/zog"
+	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
 )
@@ -662,4 +663,45 @@ func TestHttpParserRequestParseIssueUsesWrappedSchemaType(t *testing.T) {
 		assert.Equal(t, zconst.TypeStruct, errs[0].Dtype)
 		assert.Equal(t, "invalid json body", errs[0].Message)
 	}
+}
+
+// Runs a request with test as the only test of its schema
+func parseWithTest(test func(ctx z.Ctx) bool, options ...z.ExecOption) z.ZogIssueList {
+	req, _ := http.NewRequest("GET", "/test?name=a", nil)
+	var d struct{ Name string }
+	s := z.Struct(z.Shape{"name": z.String().TestFunc(func(val *string, ctx z.Ctx) bool { return test(ctx) })})
+	return HttpParser(s).Parse(req, &d, options...)
+}
+
+func TestHttpParserReturnedIssuesAreNotReused(t *testing.T) {
+	fail := func(ctx z.Ctx) bool { return false }
+	first := parseWithTest(fail)
+	assert.Len(t, first, 1)
+	issue, copied := first[0], *first[0]
+	for range 100 {
+		assert.Len(t, parseWithTest(fail), 1)
+	}
+	assert.Same(t, issue, first[0])
+	assert.Equal(t, copied, *issue)
+}
+
+func TestHttpParserKeptCtxDoesNotLeakState(t *testing.T) {
+	for range 100 {
+		var kept z.Ctx
+		parseWithTest(func(ctx z.Ctx) bool { kept = ctx; return true }, z.WithCtxValue("key", "secret"))
+		kept.AddIssue(kept.Issue().SetMessage("late"))
+
+		var got any
+		assert.Empty(t, parseWithTest(func(ctx z.Ctx) bool { got = ctx.Get("key"); return true }))
+		assert.Nil(t, got)
+	}
+}
+
+func TestHttpParserPanicDoesNotReuseState(t *testing.T) {
+	p.ClearPools()
+	defer p.ClearPools()
+	assert.PanicsWithValue(t, "boom", func() { parseWithTest(func(ctx z.Ctx) bool { panic("boom") }) })
+	// Without New, Get only returns what a call put back
+	p.ExecCtxPool.New = nil
+	assert.Nil(t, p.ExecCtxPool.Get())
 }

@@ -7,7 +7,7 @@ import (
 
 var ExecCtxPool = sync.Pool{
 	New: func() any {
-		return &ExecCtx{}
+		return &ExecCtx{path: make(PathBuilder, 0, 5)}
 	},
 }
 
@@ -17,22 +17,9 @@ var SchemaCtxPool = sync.Pool{
 	},
 }
 
-var InternalIssueListPool = sync.Pool{
-	New: func() any {
-		return &ErrsList{}
-	},
-}
-
 var ZogIssuePool = sync.Pool{
 	New: func() any {
 		return &ZogIssue{}
-	},
-}
-
-var PathBuilderPool = sync.Pool{
-	New: func() any {
-		pb := make(PathBuilder, 0, 5)
-		return &pb
 	},
 }
 
@@ -65,7 +52,7 @@ func FreeStringBuilder(sb *strings.Builder) {
 func ClearPools() {
 	ExecCtxPool = sync.Pool{
 		New: func() any {
-			return &ExecCtx{}
+			return &ExecCtx{path: make(PathBuilder, 0, 5)}
 		},
 	}
 	SchemaCtxPool = sync.Pool{
@@ -73,20 +60,9 @@ func ClearPools() {
 			return &SchemaCtx{}
 		},
 	}
-	InternalIssueListPool = sync.Pool{
-		New: func() any {
-			return &ErrsList{}
-		},
-	}
 	ZogIssuePool = sync.Pool{
 		New: func() any {
 			return &ZogIssue{}
-		},
-	}
-	PathBuilderPool = sync.Pool{
-		New: func() any {
-			pb := make(PathBuilder, 0, 5)
-			return &pb
 		},
 	}
 	StringBuilderPool = sync.Pool{
