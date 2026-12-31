@@ -51,8 +51,13 @@ type StructDataProvider struct {
 }
 
 func (s *StructDataProvider) Get(key string) any {
-	field := s.value.FieldByName(key)
-	if !field.IsValid() {
+	meta, ok := s.value.Type().FieldByName(key)
+	if !ok || !meta.IsExported() {
+		return nil
+	}
+	// Errors when the field is promoted from a nil embedded pointer
+	field, err := s.value.FieldByIndexErr(meta.Index)
+	if err != nil {
 		return nil
 	}
 	return field.Interface()
@@ -64,11 +69,7 @@ func (s *StructDataProvider) GetByField(field reflect.StructField, fallback stri
 }
 
 func (s *StructDataProvider) GetNestedProvider(key string) DataProvider {
-	field := s.value.FieldByName(key)
-	if !field.IsValid() {
-		return nil
-	}
-	dataProvider, _ := TryNewAnyDataProvider(field.Interface())
+	dataProvider, _ := TryNewAnyDataProvider(s.Get(key))
 	return dataProvider
 }
 
