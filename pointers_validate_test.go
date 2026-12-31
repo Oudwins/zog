@@ -3,6 +3,7 @@ package zog
 import (
 	"testing"
 
+	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/tutils"
 	"github.com/Oudwins/zog/zconst"
 	"github.com/stretchr/testify/assert"
@@ -184,4 +185,40 @@ func TestValidatePtrToSlice(t *testing.T) {
 	assert.Equal(t, 10, *(*dest)[0])
 	assert.Equal(t, 20, *(*dest)[1])
 	assert.Equal(t, 30, *(*dest)[2])
+}
+
+func TestValidatePtrReusesContexts(t *testing.T) {
+	val := 10
+	p1 := &val
+	p2 := &p1
+	p3 := &p2
+	var null *int
+	single := Ptr(Int())
+	nested := Ptr(Ptr(Ptr(Int())))
+
+	tests := map[string]struct {
+		contexts int // contexts each call takes from the pool
+		validate func() ZogIssueList
+	}{
+		"nil pointer":     {1, func() ZogIssueList { return single.Validate(&null) }},
+		"nested pointers": {4, func() ZogIssueList { return nested.Validate(&p3) }},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			created := 0
+			newCtx := p.SchemaCtxPool.New
+			p.SchemaCtxPool.New = func() any {
+				created++
+				return newCtx()
+			}
+			defer func() { p.SchemaCtxPool.New = newCtx }()
+
+			const runs = 1000
+			for range runs {
+				assert.Empty(t, tt.validate())
+			}
+			// Not zero because the race detector makes pools drop a quarter of the objects at random
+			assert.Less(t, created, runs*tt.contexts/2)
+		})
+	}
 }
