@@ -578,3 +578,53 @@ func TestStructCatchDoesNotHideSiblingIssue(t *testing.T) {
 		}
 	}
 }
+
+type unexportedSource struct{ name string }
+
+type EmbeddedSource struct{ Name string }
+
+type embeddedPtrSource struct{ *EmbeddedSource }
+
+func TestStructParseUnreadableSourceField(t *testing.T) {
+	type unexportedDest struct {
+		Name string `zog:"name"`
+	}
+	type promotedDest struct{ Name string }
+
+	run := func(name string, parse func(schema ZogSchema) (string, ZogIssueList)) {
+		t.Run(name+"/required", func(t *testing.T) {
+			_, errs := parse(String().Required())
+			if assert.Len(t, errs, 1) {
+				assert.Equal(t, zconst.IssueCodeRequired, errs[0].Code)
+			}
+		})
+		t.Run(name+"/optional", func(t *testing.T) {
+			got, errs := parse(String().Min(3))
+			assert.Empty(t, errs)
+			assert.Empty(t, got)
+		})
+		t.Run(name+"/default", func(t *testing.T) {
+			got, errs := parse(String().Default("fallback"))
+			assert.Empty(t, errs)
+			assert.Equal(t, "fallback", got)
+		})
+	}
+
+	run("unexported", func(schema ZogSchema) (string, ZogIssueList) {
+		var dest unexportedDest
+		errs := Struct(Shape{"Name": schema}).Parse(unexportedSource{name: "Ada"}, &dest)
+		return dest.Name, errs
+	})
+	run("nil embedded pointer", func(schema ZogSchema) (string, ZogIssueList) {
+		var dest promotedDest
+		errs := Struct(Shape{"Name": schema}).Parse(embeddedPtrSource{}, &dest)
+		return dest.Name, errs
+	})
+}
+
+func TestStructParsePromotedSourceField(t *testing.T) {
+	var dest struct{ Name string }
+	errs := Struct(Shape{"Name": String().Required()}).Parse(embeddedPtrSource{&EmbeddedSource{Name: "Ada"}}, &dest)
+	assert.Empty(t, errs)
+	assert.Equal(t, "Ada", dest.Name)
+}
