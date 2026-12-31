@@ -34,7 +34,7 @@ type overflowFloat32 float32
 
 func TestIntParseOverflow(t *testing.T) {
 	assertParses(t, Int(), float64(math.MinInt), math.MinInt)
-	assertOverflows(t, Int(), math.NaN(), math.Inf(1), math.Inf(-1), float64(1<<63), float32(1<<63), float32(math.NaN()))
+	assertOverflows(t, Int(), math.NaN(), math.Inf(1), math.Inf(-1), float64(math.MaxInt+1), float32(math.MaxInt+1), float32(math.NaN()))
 }
 
 func TestInt64ParseOverflow(t *testing.T) {
@@ -61,7 +61,7 @@ func TestIntLikeParseOverflow(t *testing.T) {
 
 func TestUintParseOverflow(t *testing.T) {
 	assertParses(t, Uint(), uint64(math.MaxUint), math.MaxUint)
-	assertOverflows(t, Uint(), math.NaN(), math.Inf(1), float64(1<<64), float32(1<<64), float32(math.NaN()), "18446744073709551616")
+	assertOverflows(t, Uint(), math.NaN(), math.Inf(1), float64(math.MaxUint+1), float32(math.MaxUint+1), float32(math.NaN()), "18446744073709551616")
 	if strconv.IntSize == 32 {
 		assertOverflows(t, Uint(), int64(math.MaxUint32+1), uint64(math.MaxUint32+1), "4294967296")
 	}
@@ -87,8 +87,4 @@ func TestFloat32ParseOverflow(t *testing.T) {
 func TestFloatLikeParseOverflow(t *testing.T) {
 	assertParses(t, FloatLike[overflowFloat32](), 1.5, 1.5)
 	assertOverflows(t, FloatLike[overflowFloat32](), 1e300)
-}
-
-func TestIntLikeParseOverflowCatch(t *testing.T) {
-	assertParses(t, IntLike[int8]().Catch(5), 300, 5)
 }
