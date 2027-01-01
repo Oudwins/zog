@@ -1,6 +1,7 @@
 package internals
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,5 +23,13 @@ func TestStructDataProviderGetNestedProvider(t *testing.T) {
 	for _, key := range []string{"unexported", "Promoted", "missing"} {
 		assert.Nil(t, dp.Get(key), key)
 		assert.Equal(t, &EmptyDataProvider{}, dp.GetNestedProvider(key), key)
+	}
+}
+
+func TestGetKeyFromFieldEmptyTags(t *testing.T) {
+	jsonTag := "json"
+	for _, structTag := range []reflect.StructTag{`zog:""`, `json:"" zog:""`, `json:",omitempty" zog:""`} {
+		field := reflect.StructField{Name: "City", Tag: structTag}
+		assert.Equal(t, "City", GetKeyFromField(field, "City", &jsonTag), structTag)
 	}
 }
