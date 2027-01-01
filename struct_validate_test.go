@@ -261,3 +261,13 @@ func TestValidateStructCatchDoesNotHideSiblingIssue(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateStructEmptyZogTag(t *testing.T) {
+	type Address struct {
+		City string `zog:""`
+	}
+	s := Struct(Shape{"City": String().Required()})
+
+	errs := s.Validate(&Address{})
+	assert.Equal(t, map[string][]string{"City": {"is required"}}, Issues.Flatten(errs))
+}

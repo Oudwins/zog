@@ -21,7 +21,7 @@ func GetKeyFromField(field reflect.StructField, fallback string, tag *string) st
 		}
 	}
 	fieldTag, ok := field.Tag.Lookup(zconst.ZogTag)
-	if ok {
+	if ok && fieldTag != "" {
 		return fieldTag
 	}
 	return fallback

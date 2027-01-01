@@ -202,7 +202,7 @@ func (v *DynamicStructSchema) validate(ctx *p.SchemaCtx) {
 		}
 		destPtr := refVal.FieldByIndex(fieldMeta.Index).Addr().Interface()
 		fieldTag, ok := fieldMeta.Tag.Lookup(zconst.ZogTag)
-		if ok {
+		if ok && fieldTag != "" {
 			fieldKey = fieldTag
 		}
 		subCtx.Data = destPtr

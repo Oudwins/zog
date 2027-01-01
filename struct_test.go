@@ -628,3 +628,18 @@ func TestStructParsePromotedSourceField(t *testing.T) {
 	assert.Empty(t, errs)
 	assert.Equal(t, "Ada", dest.Name)
 }
+
+func TestStructEmptyZogTag(t *testing.T) {
+	type Address struct {
+		City string `zog:""`
+	}
+	s := Struct(Shape{"City": String().Required()})
+
+	var a Address
+	errs := s.Parse(map[string]any{"City": "Rome"}, &a)
+	assert.Empty(t, errs)
+	assert.Equal(t, "Rome", a.City)
+
+	errs = s.Parse(map[string]any{}, &Address{})
+	assert.Equal(t, map[string][]string{"City": {"is required"}}, Issues.Flatten(errs))
+}
