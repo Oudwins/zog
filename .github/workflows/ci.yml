@@ -38,3 +38,31 @@ jobs:
         uses: golangci/golangci-lint-action@v4
         with:
           version: v1.64.8
+  lean:
+    name: lean proofs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 1.26.x
+      - name: Install elan
+        run: |
+          curl -sSfL -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.2.1/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "4e717523217af592fa2d7b9c479410a31816c065d66ccbf0c2149337cfec0f5c  elan.tar.gz" | sha256sum -c
+          tar xzf elan.tar.gz -C "$RUNNER_TEMP"
+          rm elan.tar.gz
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      # Building the go2lean library takes minutes, checking our proofs takes seconds
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan/toolchains
+            .lake
+          key: lean-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - run: make verify
+      - name: Check the generated model is committed
+        run: git diff --exit-code

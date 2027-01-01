@@ -1,0 +1,16 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"url": "https://github.com/kitproj/go2lean",
+   "type": "git",
+   "subDir": "lean",
+   "scope": "",
+   "rev": "5ed541067a4aabbfc0ce2cd66f4a621a55c6caf1",
+   "name": "go2lean",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "v0.38.0",
+   "inherited": false,
+   "configFile": "lakefile.toml"}],
+ "name": "zog",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

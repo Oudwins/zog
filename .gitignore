@@ -4,3 +4,6 @@ playground
 .direnv
 *.cov
 *.out
+
+# Lean build output
+.lake/

@@ -10,6 +10,10 @@ test-cover:
 lint:
 	@go run github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8 run
 
+# Checks the Lean proofs. Needs elan (https://github.com/leanprover/elan), the first run takes a few minutes
+verify:
+	@go run github.com/kitproj/go2lean/cmd/go2lean@v0.38.0 check ./internal/intrange
+
 docs-install:
 	cd ./docs && npm i
 docs-dev:

@@ -72,6 +72,10 @@ Most important thing is to please try to keep the code style consistent with the
 
 - All features should have tests, preferably with 100% coverage.
 
+### Lean proofs
+
+The functions in `internal/intrange` have `//lean:` contracts, which CI proves for every input with [go2lean](https://github.com/kitproj/go2lean). If you change them, run `make verify` and commit the updated `intrange_gen.lean`. You may also have to update the proofs in `intrange_proofs.lean`. The proofs cover the range checks only, not the coercers that call them.
+
 ### Merging PRs
 
 PRs will only be merged if:
@@ -104,6 +108,10 @@ PRs will only be merged if:
 **`make lint`**
 
 - Runs golangcilint
+
+**`make verify`**
+
+- Checks the Lean proofs (requires [elan](https://github.com/leanprover/elan))
 
 ## License
 
