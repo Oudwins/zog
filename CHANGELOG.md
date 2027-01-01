@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.30.0](https://github.com/Oudwins/zog/compare/v0.24.0...v0.30.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* the minimum Go version is now 1.24, which weak pointers need.
+* [v] infer struct validation destinations from typed shapes ([#243](https://github.com/Oudwins/zog/issues/243))
+
+### Features
+
+* [v] generate typed schema shapes from Go structs ([#245](https://github.com/Oudwins/zog/issues/245)) ([2027b4f](https://github.com/Oudwins/zog/commit/2027b4f40ed4aff14ed5c9af0575832c6be51031))
+* [v] infer struct validation destinations from typed shapes ([#243](https://github.com/Oudwins/zog/issues/243)) ([695e93f](https://github.com/Oudwins/zog/commit/695e93f29b645b060c0875445931d634ae159ba2))
+* [v] schema metadata support ([#230](https://github.com/Oudwins/zog/issues/230)) ([6c3171f](https://github.com/Oudwins/zog/commit/6c3171f4f9b64aa1e3014590c545f8a8d155ff18))
+* [v] stable $defs and root self-refs for recursive ZSS schemas ([#240](https://github.com/Oudwins/zog/issues/240)) ([6ae3403](https://github.com/Oudwins/zog/commit/6ae34037a07cfbcf7c92f87dc3a1eeb6036b391e))
+* add String().MAC() validator ([#242](https://github.com/Oudwins/zog/issues/242)) ([f7bba05](https://github.com/Oudwins/zog/commit/f7bba05b280eb9f080de5daf7227550263eb157e))
+
+
+### Bug Fixes
+
+* [v] check out Go files with LF line endings on Windows ([#281](https://github.com/Oudwins/zog/issues/281)) ([621f328](https://github.com/Oudwins/zog/commit/621f3288e2fe9512c3d09cabede98561b141cb7b))
+* [v] compare OneOf values without reflection ([#295](https://github.com/Oudwins/zog/issues/295)) ([bb319ed](https://github.com/Oudwins/zog/commit/bb319ed8b058bc3064a4bd9725b775b69d21f2c9))
+* [v] ignore empty zog struct tags ([#308](https://github.com/Oudwins/zog/issues/308)) ([ed86447](https://github.com/Oudwins/zog/commit/ed864470fdc40106d334b1856d9eea79dea19f6d))
+* [v] panic when a union has no schemas instead of accepting any input ([#294](https://github.com/Oudwins/zog/issues/294)) ([1a59050](https://github.com/Oudwins/zog/commit/1a590503d70b75d4d7b4bf58f0f45557046a3761)), closes [#265](https://github.com/Oudwins/zog/issues/265)
+* [v] render issue messages in one pass ([#299](https://github.com/Oudwins/zog/issues/299)) ([6196411](https://github.com/Oudwins/zog/commit/6196411b0f65bd7a034cc52183b96f30aa546eb1))
+* [v] return an issue when a number does not fit instead of changing it ([#305](https://github.com/Oudwins/zog/issues/305)) ([fa2d76d](https://github.com/Oudwins/zog/commit/fa2d76d189b231642785360fa6fe3e8199f5000f))
+* [v] return pointer schema contexts to the pool in Validate ([#300](https://github.com/Oudwins/zog/issues/300)) ([80f18c0](https://github.com/Oudwins/zog/commit/80f18c0b1d3b26f022795861089875fa4cdb5c0b))
+* [v] stop Boxed.Parse panicking on nil boxes ([#292](https://github.com/Oudwins/zog/issues/292)) ([ee9d7ef](https://github.com/Oudwins/zog/commit/ee9d7ef21c35debdf0d1d332ed6ff0b83f083b77))
+* [v] stop Catch on one field, item or entry from affecting the next ([#289](https://github.com/Oudwins/zog/issues/289)) ([01e9501](https://github.com/Oudwins/zog/commit/01e9501cff601787960ea00efeb37b92a68a1ad7)), closes [#262](https://github.com/Oudwins/zog/issues/262)
+* [v] stop issue formatting panicking on empty path segments ([#293](https://github.com/Oudwins/zog/issues/293)) ([b77b529](https://github.com/Oudwins/zog/commit/b77b52955b04fdf4857ae61534936c997553a7df))
+* [v] stop schema metadata crashing on Go 1.24 ([ee94d06](https://github.com/Oudwins/zog/commit/ee94d06812a2eabbb9ed95255d4cec257876c56d))
+* [v] stop Struct.Parse panicking on unexported input struct fields ([#291](https://github.com/Oudwins/zog/issues/291)) ([15d2f2b](https://github.com/Oudwins/zog/commit/15d2f2bbc23c7d43fbe4b6e1e2322618ffd61b1c))
+
+
+### Performance Improvements
+
+* [v] build slice paths only when an issue needs them ([#296](https://github.com/Oudwins/zog/issues/296)) ([6467d44](https://github.com/Oudwins/zog/commit/6467d44b18dc337c8e788d4d4641689f534a2f8b))
+* [v] run each Parse and Validate on one pooled state ([#297](https://github.com/Oudwins/zog/issues/297)) ([bcbce0c](https://github.com/Oudwins/zog/commit/bcbce0c02ae5b759bc65d1d576425935306cfafe))
+
+
+### Miscellaneous Chores
+
+* release 0.30.0 ([a1d0e55](https://github.com/Oudwins/zog/commit/a1d0e55f1e2829e328b4d3d8000397a9a16f13bc))
+
 ## [0.24.0](https://github.com/Oudwins/zog/compare/v0.23.0...v0.24.0) (2026-12-13)
 
 
