@@ -1,7 +1,12 @@
 package zog
 
 import (
+	"fmt"
+	"math"
+	"reflect"
+
 	"github.com/Oudwins/zog/conf"
+	"github.com/Oudwins/zog/internal/intrange"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
 	"github.com/Oudwins/zog/zconst"
@@ -41,6 +46,21 @@ func (v *NumberSchema[T]) metaRef() weakmap.Ref {
 	return weakmap.NewRef(v)
 }
 
+// Describes T for the range checks in intrange
+func numberKind[T Numeric]() (bits uint, signed bool, isInt bool) {
+	v := reflect.ValueOf(T(0))
+	return uint(v.Type().Bits()), v.CanInt(), v.CanInt() || v.CanUint()
+}
+
+// Converts n to T. Fails if a finite n becomes infinite because T is too small
+func floatTo[T Numeric](n float64) (any, error) {
+	x := T(n)
+	if math.IsInf(float64(x), 0) && !math.IsInf(n, 0) {
+		return nil, fmt.Errorf("float64 value %g overflows %T", n, x)
+	}
+	return x, nil
+}
+
 // ! USER FACING FUNCTIONS
 
 // Deprecated: Use Float64 instead
@@ -56,7 +76,7 @@ func FloatLike[T Numeric](opts ...SchemaOption) *NumberSchema[T] {
 			if err != nil {
 				return nil, err
 			}
-			return T(x.(float64)), nil
+			return floatTo[T](x.(float64))
 		},
 	}
 	for _, opt := range opts {
@@ -83,7 +103,7 @@ func Float32(opts ...SchemaOption) *NumberSchema[float32] {
 				return nil, err
 			}
 			if n, ok := x.(float64); ok {
-				return float32(n), nil
+				return floatTo[float32](n)
 			}
 			return x, nil
 		},
@@ -106,13 +126,18 @@ func Int(opts ...SchemaOption) *NumberSchema[int] {
 }
 
 func IntLike[T Numeric](opts ...SchemaOption) *NumberSchema[T] {
+	bits, signed, isInt := numberKind[T]()
 	s := &NumberSchema[T]{
 		coercer: func(data any) (any, error) {
 			x, err := conf.Coercers.Int(data)
 			if err != nil {
 				return nil, err
 			}
-			return T(x.(int)), nil
+			n := x.(int)
+			if isInt && !intrange.Fits(int64(n), bits, signed) {
+				return nil, fmt.Errorf("int value %d overflows %T", n, T(0))
+			}
+			return T(n), nil
 		},
 	}
 	for _, opt := range opts {
@@ -148,6 +173,9 @@ func Int32(opts ...SchemaOption) *NumberSchema[int32] {
 				return nil, err
 			}
 			if n, ok := x.(int); ok {
+				if !intrange.Fits(int64(n), 32, true) {
+					return nil, fmt.Errorf("int value %d overflows int32", n)
+				}
 				return int32(n), nil
 			}
 			return x, nil
@@ -172,13 +200,18 @@ func Uint(opts ...SchemaOption) *NumberSchema[uint] {
 }
 
 func UintLike[T Numeric](opts ...SchemaOption) *NumberSchema[T] {
+	bits, signed, isInt := numberKind[T]()
 	s := &NumberSchema[T]{
 		coercer: func(data any) (any, error) {
 			x, err := conf.Coercers.Uint(data)
 			if err != nil {
 				return nil, err
 			}
-			return T(x.(uint)), nil
+			n := x.(uint)
+			if isInt && !intrange.FitsUint(uint64(n), bits, signed) {
+				return nil, fmt.Errorf("uint value %d overflows %T", n, T(0))
+			}
+			return T(n), nil
 		},
 	}
 	for _, opt := range opts {
