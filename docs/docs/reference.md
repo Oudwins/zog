@@ -18,6 +18,7 @@ schema.DefaultFunc(fn)   // sets default value for field using a function
 schema.Catch(value)      // sets catch value for field
 schema.CatchFunc(fn)     // sets catch value for field using a function
 schema.Transform(fn)     // receives the destination pointer and context and returns an error
+schema.Clone()           // returns a copy you can add rules to without changing the original. See Cloning schemas
 
 // METADATA METHODS (see Advanced > Metadata)
 schema.Meta(key, value)        // sets a metadata key in z.GlobalMetaRegistry
@@ -43,6 +44,24 @@ branches := z.Group(z.Int().LT(0), z.Int().GT(10))
 branches = append(branches, z.Int().EQ(5))
 schema := z.EXPERIMENTAL_UNION(branches)
 ```
+
+## Cloning schemas
+
+Schema methods modify the schema they are called on. Use `Clone` to build a variant of a schema without changing the original.
+
+```go
+email := z.String().Email()
+workEmail := email.Clone().HasSuffix("@company.com") // email does not get the new test
+```
+
+Clones are shallow. The clone of a struct, slice, map, pointer or union shares its child schemas with the original, so changing a child affects both. To change a field, clone its schema and replace it with `Extend`.
+
+```go
+user := z.Struct(UserShape{Email: email})
+workUser := user.Extend(UserShape{Email: email.Clone().HasSuffix("@company.com")})
+```
+
+The clone starts with a copy of the [metadata](/advanced/metadata) in `z.GlobalMetaRegistry`, except for the id.
 
 ## Options
 

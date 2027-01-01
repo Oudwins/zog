@@ -30,12 +30,11 @@ var nodeSchema = z.EXPERIMENTAL_RECURSIVE(func(self z.StructSelf[Node]) *z.Struc
 
 `self()` carries the `Node` destination through `z.Ptr` and `z.Slice`. Both `nodeSchema.Parse(input, &node)` and `nodeSchema.Validate(&node)` take a `*Node`.
 
-To change the rules for a child, pass an updater to `self`. It receives the concrete schema, so methods like `Strict` are available. A shallow copy is enough to set `Strict` on the child alone. It still shares nested schemas and may share the backing array for rules. Use `Extend` to copy a struct schema before appending tests or transforms.
+To change the rules for a child, pass an updater to `self`. It receives the concrete schema, so methods like `Strict` are available. Use `Clone` to change the child alone. The clone still shares its nested schemas with the original.
 
 ```go
 child := self(func(s *z.StructSchema[Node]) *z.StructSchema[Node] {
-    c := *s
-    return c.Strict()
+    return s.Clone().Strict()
 })
 ```
 
