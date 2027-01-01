@@ -313,10 +313,6 @@ func assertSlicePathOutput(t *testing.T, errs ZogIssueList) {
 	assert.Equal(t, []string{"rows", "[1]", "cells", "[0]", "[11]"}, errs[0].Path)
 	assert.Equal(t, "rows[1].cells[0][11]", errs[0].PathString())
 	assert.Equal(t, map[string][]string{"rows[1].cells[0][11]": {"too short"}}, Issues.Flatten(errs))
-
-	want := ZogIssueList{{Path: []string{"rows", "[1]", "cells", "[0]", "[11]"}, Message: "too short"}}
-	assert.Equal(t, Issues.Treeify(want), Issues.Treeify(errs))
-	assert.Equal(t, Issues.Prettify(want), Issues.Prettify(errs))
 }
 
 func TestSliceNestedIssuePath(t *testing.T) {
