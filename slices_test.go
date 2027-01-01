@@ -293,3 +293,72 @@ func TestSliceTransformErrorDoesNotSkipSiblingTests(t *testing.T) {
 	assert.True(t, tutils.HasPath(errs, "[1]"))
 	assert.True(t, tutils.HasPath(errs, "[2]"))
 }
+
+type slicePathRow struct {
+	Cells [][]string
+}
+
+type slicePathTable struct {
+	Rows []slicePathRow
+}
+
+var slicePathSchema = Struct(Shape{"rows": Slice(Struct(Shape{"cells": Slice(Slice(String().Min(2, Message("too short"))))}))})
+
+// Every way of reading the path of the only invalid cell, rows[1].cells[0][11]
+func assertSlicePathOutput(t *testing.T, errs ZogIssueList) {
+	t.Helper()
+	if !assert.Len(t, errs, 1) {
+		return
+	}
+	assert.Equal(t, []string{"rows", "[1]", "cells", "[0]", "[11]"}, errs[0].Path)
+	assert.Equal(t, "rows[1].cells[0][11]", errs[0].PathString())
+	assert.Equal(t, map[string][]string{"rows[1].cells[0][11]": {"too short"}}, Issues.Flatten(errs))
+}
+
+func TestSliceNestedIssuePath(t *testing.T) {
+	cells := strings.Split(strings.Repeat("ok,", 11)+"x", ",")
+	var dest slicePathTable
+	errs := slicePathSchema.Parse(map[string]any{"rows": []any{
+		map[string]any{"cells": [][]string{{"ok"}}},
+		map[string]any{"cells": [][]string{cells, {"ok"}}},
+	}}, &dest)
+	assertSlicePathOutput(t, errs)
+}
+
+func TestSliceLargeIndexIssuePath(t *testing.T) {
+	data := make([]int, 12346)
+	for i := range data {
+		data[i] = 1
+	}
+	data[12345] = 5
+	var dest []int
+	errs := Slice(Int().LT(5)).Parse(data, &dest)
+	assert.Len(t, errs, 1)
+	assert.Equal(t, []string{"[12345]"}, errs[0].Path)
+	assert.Equal(t, "[12345]", errs[0].PathString())
+}
+
+func TestSliceIssuePathKeptAfterParse(t *testing.T) {
+	schema := Slice(Slice(String().Min(2)))
+	var dest [][]string
+	kept := schema.Parse([][]string{{"ok"}, {"ok", "ok", "x"}}, &dest)[0].Path
+	for range 10 {
+		assert.Len(t, schema.Parse([][]string{{"x", "x"}, {"x"}}, &dest), 3)
+	}
+	assert.Equal(t, []string{"[1]", "[2]"}, kept)
+}
+
+func TestSliceIssuePathCanBeModifiedAfterParse(t *testing.T) {
+	schema := Slice(Slice(String().Min(2).Contains("y")))
+	data := [][]string{{"x", "x"}}
+	var dest [][]string
+	errs := schema.Parse(data, &dest)
+	assert.Len(t, errs, 4)
+	errs[0].Path[0] = "changed"
+	errs[0].Path = append(errs[0].Path, "more")
+
+	assert.Equal(t, []string{"changed", "[0]", "more"}, errs[0].Path)
+	assert.Equal(t, []string{"[0]", "[0]"}, errs[1].Path)
+	assert.Equal(t, []string{"[0]", "[1]"}, errs[2].Path)
+	assert.Equal(t, []string{"[0]", "[0]"}, schema.Parse(data, &dest)[0].Path)
+}
