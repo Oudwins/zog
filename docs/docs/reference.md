@@ -283,7 +283,7 @@ merged := names.Merge(withHome)
 
 Pick and Omit accept field names or a `map[string]bool` and retain the same destination type. Extend and Merge return shallow copies. Later fields replace earlier ones, and Merge takes Strict from the last schema. Strict rejects unknown keys only during parsing of map-like input, including JSON and HTTP. A field excluded from the shape counts as unknown.
 
-**Dynamic shapes.** Use `z.Struct(z.Shape{"Name": z.String()})` for keys chosen at runtime. It returns a `*z.DynamicStructSchema` with runtime destination checks. Changes to the original shape map affect the schema. Use `Extend(z.Shape{...})` to add fields to a separate schema. When using a dynamic child in a typed container, supply its destination explicitly with `z.Bind`. Only dynamic schemas can be bound. Go checks the container type, while the dynamic child's rules and field names are checked at runtime.
+**Dynamic shapes.** Use `z.Struct(z.Shape{"Name": z.String()})` for keys chosen at runtime. It returns a `*z.DynamicStructSchema` with runtime destination checks. The shape is fixed when you call `z.Struct`, so later changes to the map do not affect the schema. Use `Extend(z.Shape{...})` to create a new schema with more fields. When using a dynamic child in a typed container, supply its destination explicitly with `z.Bind`. Only dynamic schemas can be bound. Go checks the container type, while the dynamic child's rules and field names are checked at runtime.
 
 ```go
 legacy := z.Struct(z.Shape{"Name": z.String().Required()})

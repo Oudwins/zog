@@ -92,6 +92,11 @@ func (u urlDataProvider) GetByField(field reflect.StructField, fallback string) 
 	return u.Get(key), key
 }
 
+// Implements p.FieldTagger
+func (u urlDataProvider) FieldTag() *string {
+	return u.tag
+}
+
 func (u urlDataProvider) GetNestedProvider(key string) p.DataProvider {
 	return u
 }

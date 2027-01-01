@@ -705,3 +705,24 @@ func TestHttpParserPanicDoesNotReuseState(t *testing.T) {
 	p.ExecCtxPool.New = nil
 	assert.Nil(t, p.ExecCtxPool.Get())
 }
+
+func TestRequestOneSchemaWithEveryTag(t *testing.T) {
+	type Person struct {
+		Name string `json:"json_name" query:"query_name" form:"form_name"`
+	}
+	schema := HttpParser(z.Struct(z.Shape{"name": z.String().Required()}).Strict())
+	for range 2 {
+		for _, tt := range []struct{ method, target, body, contentType string }{
+			{method: "GET", target: "/?query_name=alice"},
+			{method: "POST", target: "/", body: "form_name=alice", contentType: "application/x-www-form-urlencoded"},
+			{method: "POST", target: "/", body: `{"json_name":"alice"}`, contentType: "application/json"},
+		} {
+			req, err := http.NewRequest(tt.method, tt.target, strings.NewReader(tt.body))
+			assert.NoError(t, err)
+			req.Header.Set("Content-Type", tt.contentType)
+			var person Person
+			assert.Empty(t, schema.Parse(req, &person))
+			assert.Equal(t, "alice", person.Name)
+		}
+	}
+}

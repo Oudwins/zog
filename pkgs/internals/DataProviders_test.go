@@ -33,3 +33,29 @@ func TestGetKeyFromFieldEmptyTags(t *testing.T) {
 		assert.Equal(t, "City", GetKeyFromField(field, "City", &jsonTag), structTag)
 	}
 }
+
+// Struct schemas skip GetByField for the providers that report a tag, so both ways have to agree
+func TestProviderTagMatchesGetByField(t *testing.T) {
+	type input struct{ Name string }
+	field, _ := reflect.TypeFor[struct {
+		Name string `json:"Name" zog:"other"`
+	}]().FieldByName("Name")
+	tag := "json"
+	for _, dp := range []DataProvider{
+		NewMapDataProvider(map[string]any{"Name": "a", "other": "b"}, &tag),
+		NewMapDataProvider(map[string]any{"Name": "a", "other": "b"}, nil),
+		NewMapDataProvider(map[string]string{"Name": "a", "other": "b"}, &tag),
+		NewMapDataProvider(map[string]any{}, &tag),
+		&StructDataProvider{value: reflect.ValueOf(input{Name: "a"}), tag: &tag},
+		&StructDataProvider{value: reflect.ValueOf(input{Name: "a"})},
+	} {
+		tag, ok := ProviderTag(dp)
+		assert.True(t, ok)
+		val, key := dp.GetByField(field, "fallback")
+		assert.Equal(t, key, GetKeyFromField(field, "fallback", &tag))
+		assert.Equal(t, val, dp.Get(key))
+	}
+
+	_, ok := ProviderTag(struct{ *MapDataProvider[any] }{})
+	assert.False(t, ok, "a provider that embeds one of ours may override GetByField")
+}

@@ -46,12 +46,12 @@ func TestStructShapeChanges(t *testing.T) {
 	shape["In"] = Int().Required()
 
 	var dest obj
-	assert.Empty(t, s.Parse(map[string]any{"In": "42"}, &dest))
-	assert.Equal(t, 42, dest.In)
+	assert.Empty(t, s.Parse(map[string]any{"Str": "hello"}, &dest))
+	assert.Equal(t, "hello", dest.Str)
 	assert.NotEmpty(t, s.Parse(map[string]any{"In": 42, "Str": "extra"}, &obj{}))
 	fields := ToZSS(s).Root.Fields
 	assert.Len(t, fields, 1)
-	assert.Contains(t, fields, "In")
+	assert.Contains(t, fields, "Str")
 }
 
 func TestStructExample(t *testing.T) {

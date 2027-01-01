@@ -31,6 +31,11 @@ func (e *envDataProvider) GetByField(field reflect.StructField, fallback string)
 	return e.Get(key), key
 }
 
+// Implements p.FieldTagger
+func (e *envDataProvider) FieldTag() *string {
+	return &envTag
+}
+
 func (e *envDataProvider) GetNestedProvider(key string) p.DataProvider {
 	return e
 }

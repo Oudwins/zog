@@ -2,6 +2,7 @@ package zenv
 
 import (
 	"os"
+	"reflect"
 	"testing"
 
 	z "github.com/Oudwins/zog"
@@ -177,4 +178,29 @@ func TestEnvDataProviderGetUnderlying(t *testing.T) {
 	provider := NewDataProvider()
 	underlying := provider.GetUnderlying()
 	assert.Nil(t, underlying)
+}
+
+func TestEnvSchemaSharedWithOtherInput(t *testing.T) {
+	type Config struct {
+		Name string `env:"TEST_SHARED_NAME" zog:"name"`
+	}
+	t.Setenv("TEST_SHARED_NAME", "from env")
+	schema := z.Struct(z.Shape{"Name": z.String().Required()})
+	for range 2 {
+		var config Config
+		assert.Empty(t, schema.Parse(NewDataProvider(), &config))
+		assert.Equal(t, "from env", config.Name)
+		assert.Empty(t, schema.Parse(map[string]any{"name": "from map"}, &config))
+		assert.Equal(t, "from map", config.Name)
+	}
+}
+
+func TestEnvDataProviderGetByField(t *testing.T) {
+	t.Setenv("TEST_FIELD_NAME", "hello")
+	field, _ := reflect.TypeFor[struct {
+		Name string `env:"TEST_FIELD_NAME"`
+	}]().FieldByName("Name")
+	val, key := NewDataProvider().GetByField(field, "name")
+	assert.Equal(t, "hello", val)
+	assert.Equal(t, "TEST_FIELD_NAME", key)
 }

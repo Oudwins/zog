@@ -301,7 +301,7 @@ func shallowCopyMapFromFunc[K comparable, V any](defaultFunc func() map[K]V) any
 
 func (s *DynamicStructSchema) toZSS(ctx *ZSSSerializeCtx) *zss.ZSSSchema {
 	rvP := reflect.ValueOf(s.processors)
-	fields := s.copyFields()
+	fields := slices.Clone(s.fields)
 	j := zss.ZSSSchema{
 		Kind:       zconst.TypeStruct,
 		Required:   toZSSRequired(s.required, zconst.TypeStruct),

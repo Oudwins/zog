@@ -2,7 +2,6 @@ package zog
 
 import (
 	"maps"
-	"reflect"
 	"slices"
 
 	p "github.com/Oudwins/zog/pkgs/internals"
@@ -10,25 +9,25 @@ import (
 )
 
 // Adds an unrecognized_keys issue if the input has keys the shape did not ask for
-func (v *DynamicStructSchema) checkStrict(ctx *p.SchemaCtx, structType reflect.Type, t *p.KeyTracker) {
+func (v *DynamicStructSchema) checkStrict(ctx *p.SchemaCtx, plan *structPlan, dp p.DataProvider, present int) {
 	// Fast path: every input key matched a shape key
-	if t.Present >= t.Len() {
+	if present >= dp.Len() {
 		return
 	}
 
 	// Slow path: walk the shape again to find the input keys it knows. Known keys set to null also land here
-	known := make(map[string]struct{}, len(v.shape)+len(v.fields))
-	for f := range v.allFields {
-		field, ok := f.resolve(structType)
-		if !ok {
+	known := make(map[string]struct{}, len(plan.fields))
+	for i := range plan.fields {
+		f := &plan.fields[i]
+		if !f.found {
 			continue
 		}
-		_, k := t.DataProvider.GetByField(field, f.name)
+		_, k := dp.GetByField(f.meta, f.name)
 		known[k] = struct{}{}
 	}
 
 	var keys []string
-	for k := range t.Keys() {
+	for k := range dp.Keys() {
 		if _, ok := known[k]; !ok {
 			keys = append(keys, k)
 		}
@@ -45,5 +44,5 @@ func (v *DynamicStructSchema) checkStrict(ctx *p.SchemaCtx, structType reflect.T
 		test.Params = map[string]any{}
 	}
 	test.Params[zconst.IssueCodeUnrecognizedKeys] = keys
-	ctx.AddIssue(ctx.IssueFromTest(&test, t.GetUnderlying()))
+	ctx.AddIssue(ctx.IssueFromTest(&test, dp.GetUnderlying()))
 }
