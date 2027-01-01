@@ -1,6 +1,9 @@
 package zog
 
 import (
+	"fmt"
+	"math"
+
 	"github.com/Oudwins/zog/conf"
 	p "github.com/Oudwins/zog/pkgs/internals"
 	"github.com/Oudwins/zog/pkgs/internals/weakmap"
@@ -41,6 +44,26 @@ func (v *NumberSchema[T]) metaRef() weakmap.Ref {
 	return weakmap.NewRef(v)
 }
 
+// Converts n to T. Fails if T is an integer type that cannot hold n
+func intTo[T Numeric, N int | uint](n N) (any, error) {
+	x := T(n)
+	isInt := T(1)/2 == 0
+	// A number that does not fit comes back different, or with another sign (-1 as a uint64 is -1 again as an int)
+	if isInt && (N(x) != n || (x < 0) != (n < 0)) {
+		return nil, fmt.Errorf("%T value %d overflows %T", n, n, x)
+	}
+	return x, nil
+}
+
+// Converts n to T. Fails if a finite n becomes infinite because T is too small
+func floatTo[T Numeric](n float64) (any, error) {
+	x := T(n)
+	if math.IsInf(float64(x), 0) && !math.IsInf(n, 0) {
+		return nil, fmt.Errorf("float64 value %g overflows %T", n, x)
+	}
+	return x, nil
+}
+
 // ! USER FACING FUNCTIONS
 
 // Deprecated: Use Float64 instead
@@ -56,7 +79,7 @@ func FloatLike[T Numeric](opts ...SchemaOption) *NumberSchema[T] {
 			if err != nil {
 				return nil, err
 			}
-			return T(x.(float64)), nil
+			return floatTo[T](x.(float64))
 		},
 	}
 	for _, opt := range opts {
@@ -83,7 +106,7 @@ func Float32(opts ...SchemaOption) *NumberSchema[float32] {
 				return nil, err
 			}
 			if n, ok := x.(float64); ok {
-				return float32(n), nil
+				return floatTo[float32](n)
 			}
 			return x, nil
 		},
@@ -112,7 +135,7 @@ func IntLike[T Numeric](opts ...SchemaOption) *NumberSchema[T] {
 			if err != nil {
 				return nil, err
 			}
-			return T(x.(int)), nil
+			return intTo[T](x.(int))
 		},
 	}
 	for _, opt := range opts {
@@ -148,7 +171,7 @@ func Int32(opts ...SchemaOption) *NumberSchema[int32] {
 				return nil, err
 			}
 			if n, ok := x.(int); ok {
-				return int32(n), nil
+				return intTo[int32](n)
 			}
 			return x, nil
 		},
@@ -178,7 +201,7 @@ func UintLike[T Numeric](opts ...SchemaOption) *NumberSchema[T] {
 			if err != nil {
 				return nil, err
 			}
-			return T(x.(uint)), nil
+			return intTo[T](x.(uint))
 		},
 	}
 	for _, opt := range opts {
