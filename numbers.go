@@ -3,7 +3,7 @@ package zog
 import (
 	"fmt"
 	"math"
-	"reflect"
+	"unsafe"
 
 	"github.com/Oudwins/zog/conf"
 	"github.com/Oudwins/zog/internal/intrange"
@@ -48,8 +48,9 @@ func (v *NumberSchema[T]) metaRef() weakmap.Ref {
 
 // Describes T for the range checks in intrange
 func numberKind[T Numeric]() (bits uint, signed bool, isInt bool) {
-	v := reflect.ValueOf(T(0))
-	return uint(v.Type().Bits()), v.CanInt(), v.CanInt() || v.CanUint()
+	one := T(1)
+	// -1 wraps around to a positive number in unsigned types, and 1/2 is 0 only in integers
+	return uint(unsafe.Sizeof(one)) * 8, -one < 0, one/2 == 0
 }
 
 // Converts n to T. Fails if a finite n becomes infinite because T is too small
