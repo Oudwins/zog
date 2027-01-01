@@ -137,12 +137,14 @@ var DefaultCoercers = struct {
 		case uint8:
 			return int(v), nil
 		case float64:
-			if v > math.MaxInt || v < math.MinInt {
+			// NaN fails every comparison, so check that v is in range and negate.
+			// It is < MaxInt+1 because MaxInt rounds up to MaxInt+1 as a float64, so <= MaxInt would let that through
+			if !(v >= math.MinInt && v < math.MaxInt+1) {
 				return nil, fmt.Errorf("float64 value %g overflows int", v)
 			}
 			return int(v), nil
 		case float32:
-			if float64(v) > math.MaxInt || float64(v) < math.MinInt {
+			if !(float64(v) >= math.MinInt && float64(v) < math.MaxInt+1) {
 				return nil, fmt.Errorf("float32 value %g overflows int", v)
 			}
 			return int(v), nil
@@ -177,6 +179,9 @@ var DefaultCoercers = struct {
 			if v < 0 {
 				return nil, fmt.Errorf("input data is an unsupported type to coerce to uint: %v", data)
 			}
+			if uint64(v) > math.MaxUint {
+				return nil, fmt.Errorf("int64 value %d overflows uint", v)
+			}
 			return uint(v), nil
 		case int32:
 			if v < 0 {
@@ -194,6 +199,9 @@ var DefaultCoercers = struct {
 			}
 			return uint(v), nil
 		case uint64:
+			if v > math.MaxUint {
+				return nil, fmt.Errorf("uint64 value %d overflows uint", v)
+			}
 			return uint(v), nil
 		case uint32:
 			return uint(v), nil
@@ -205,10 +213,16 @@ var DefaultCoercers = struct {
 			if v < 0 {
 				return nil, fmt.Errorf("input data is an unsupported type to coerce to uint: %v", data)
 			}
+			if !(v < math.MaxUint+1) {
+				return nil, fmt.Errorf("float64 value %g overflows uint", v)
+			}
 			return uint(v), nil
 		case float32:
 			if v < 0 {
 				return nil, fmt.Errorf("input data is an unsupported type to coerce to uint: %v", data)
+			}
+			if !(float64(v) < math.MaxUint+1) {
+				return nil, fmt.Errorf("float32 value %g overflows uint", v)
 			}
 			return uint(v), nil
 		case bool:
@@ -218,7 +232,7 @@ var DefaultCoercers = struct {
 				return uint(0), nil
 			}
 		case string:
-			convVal, err := strconv.ParseUint(v, 10, 64)
+			convVal, err := strconv.ParseUint(v, 10, strconv.IntSize)
 			if err != nil {
 				return nil, fmt.Errorf("failed to coerce string to uint: %v", err)
 			}
