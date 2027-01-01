@@ -22,25 +22,25 @@ import "strconv"
 type PathBuilder []pathSegment
 
 type pathSegment struct {
-	key  string
-	item int // position in a slice counting from 1. 0 if the segment is a key
+	key   string
+	index int // position in a slice, or -1 if the segment is a key
 }
 
 func (s pathSegment) String() string {
-	if s.item == 0 {
+	if s.index == -1 {
 		return s.key
 	}
-	return "[" + strconv.Itoa(s.item-1) + "]"
+	return "[" + strconv.Itoa(s.index) + "]"
 }
 
 func (p *PathBuilder) Push(path *string) *PathBuilder {
-	*p = append(*p, pathSegment{key: *path})
+	*p = append(*p, pathSegment{key: *path, index: -1})
 	return p
 }
 
 // PushIndex adds the segment of a slice item, like [3]
 func (p *PathBuilder) PushIndex(idx int) {
-	*p = append(*p, pathSegment{item: idx + 1})
+	*p = append(*p, pathSegment{index: idx})
 }
 
 func (p *PathBuilder) Pop() {
