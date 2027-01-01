@@ -65,4 +65,5 @@ jobs:
           key: lean-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       - run: make verify
       - name: Check the generated model is committed
-        run: git diff --exit-code
+        # git diff skips untracked files, add -N makes it see a generated file that was never committed
+        run: git add -N . && git diff --exit-code
